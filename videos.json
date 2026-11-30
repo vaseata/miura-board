@@ -2,16 +2,49 @@
  "_note": "YouTube 検索の結果。yt_fetch.py が管理。手で足すなら python3 yt_fetch.py <videoId>",
  "videos": [
   {
-   "id": "MOkZUavnHM4",
-   "title": "Miura Beach Live Cam Japan 24/7 🌊 Ocean Waves for Sleep & Study | 三浦海岸ライブカメラ 24時間 波の音・海・睡眠・作業用",
-   "channel": "湾岸Go (TOKYO BAY LIVE CAMERA)",
+   "id": "k16KcLV48Vw",
+   "title": "Post-Rain Drive to Jōgashima Island | Rough Waves, Golden Sun ☀️ 雨上がりの城ヶ島へドライブ｜荒波から晴天へ",
+   "channel": "Pui Oh-Thai Mom of 5 in Japan",
+   "published_text": "6 時間前",
+   "views": "10回視聴",
+   "length": "7:29",
+   "published": "2026-12-01",
+   "fetched": "2026-12-01",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "49NubJ78KWU",
+   "title": "【LIVE】三浦海岸ライブカメラ(Live Camera in Miura Beach)",
+   "channel": "WITH SEA",
    "published_text": "",
    "views": "",
    "length": "",
    "live": true,
-   "published": "2026-11-29",
-   "fetched": "2026-11-29",
+   "published": "2026-12-01",
+   "fetched": "2026-12-01",
    "q": "三浦海岸"
+  },
+  {
+   "id": "O__rwnH7Ay0",
+   "title": "海が血で染まったから「油壺」なのか ― 地名の由来を検証する",
+   "channel": "トシデン堂",
+   "published_text": "8 時間前",
+   "views": "3回視聴",
+   "length": "6:31",
+   "published": "2026-12-01",
+   "fetched": "2026-12-01",
+   "q": "油壺"
+  },
+  {
+   "id": "8psr1KBhhZU",
+   "title": "2026年11月29日三浦市三崎朝市",
+   "channel": "びんちゃん貧乏な",
+   "published_text": "1 日前",
+   "views": "2,534回視聴",
+   "length": "13:54",
+   "published": "2026-11-30",
+   "fetched": "2026-12-01",
+   "q": "三浦市"
   },
   {
    "id": "7TMxUIL1SeA",
@@ -188,39 +221,6 @@
    "published": "2026-11-21",
    "fetched": "2026-11-21",
    "q": "城ヶ島"
-  },
-  {
-   "id": "8-NXxNal7Qg",
-   "title": "【女子ライダーのリアル】バイクを始めたきっかけは？城ヶ島ツーリングで本音トーク！",
-   "channel": "はんめちゃんねる",
-   "published_text": "13 時間前",
-   "views": "318回視聴",
-   "length": "12:00",
-   "published": "2026-11-21",
-   "fetched": "2026-11-21",
-   "q": "城ヶ島"
-  },
-  {
-   "id": "zTW_K_tlH_0",
-   "title": "サーフで2日連続釣ったイナダを一流フレンチに預けたら、衝撃の皿になった【三浦海岸】",
-   "channel": "格連坊の3分フィッシング",
-   "published_text": "13 時間前",
-   "views": "509回視聴",
-   "length": "15:15",
-   "published": "2026-11-21",
-   "fetched": "2026-11-21",
-   "q": "三浦海岸"
-  },
-  {
-   "id": "RPJTnJy-m8c",
-   "title": "【城ヶ島 三崎港】釣り場めぐりの旅をしたら珍しい魚が釣れました",
-   "channel": "湾釣り日記",
-   "published_text": "13 時間前",
-   "views": "496回視聴",
-   "length": "10:04",
-   "published": "2026-11-21",
-   "fetched": "2026-11-21",
-   "q": "三崎港"
   }
  ]
 }
