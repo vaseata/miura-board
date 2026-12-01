@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-113@vaseata.github.io
+DTSTAMP:20261201T220249Z
+DTSTART:20261228T200000Z
+DTEND:20261229T030000Z
+RRULE:FREQ=DAILY;COUNT=2
+SUMMARY:三崎朝市 年末特別セール
+LOCATION:三崎朝市会場（三浦市三崎）
+DESCRIPTION:12/29（火）・30（水）5時〜12時、三崎朝市会場
+ で年末特別セール。三崎まぐろや野菜など。新港駐車
+ 場は有料（買ったお店で駐車割引券）\n出典: https://www.m
+ iura-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.12.pdf\n
+ 最近の三浦: https://vaseata.github.io/miura-board/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR

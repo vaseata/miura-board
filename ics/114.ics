@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-114@vaseata.github.io
+DTSTAMP:20261201T220249Z
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+SUMMARY:三浦海岸初日の出 新春みかん投げ
+LOCATION:三浦海岸砂浜
+DESCRIPTION:2027年1/1（金・祝）7時から、三浦海岸の砂浜で
+ 元旦恒例の「新春みかん投げ」。初日の出を拝んだあ
+ と縁起物のみかんを配る（三浦市観光協会）\n出典: http
+ s://www.miura-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.
+ 12.pdf\n最近の三浦: https://vaseata.github.io/miura-board/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR

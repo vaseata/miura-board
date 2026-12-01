@@ -3522,6 +3522,120 @@
      "opened": "2026-11-30"
     }
    ]
+  },
+  {
+   "id": 112,
+   "date": "2026-12-05",
+   "area": "油壺",
+   "category": "出来事",
+   "headline": "小網代の森、12/5から公開再開",
+   "headline_en": "Koajiro Forest reopens from 12/5",
+   "fact": "三浦市は12/1、台風25号の被害で全面閉鎖していた小網代の森（管理は神奈川県）を、12/5（土）から公開再開すると発表。利用ルールは県のページで確認、駐車場は三浦市市民交流拠点駐車場",
+   "talk": "小網代の森、12/5から入れるようになったそうです。台風のあと2か月以上閉まっていました",
+   "confidence": "🟢",
+   "image": "koajiro_forest",
+   "tags": [
+    "自然",
+    "散歩"
+   ],
+   "sources": [
+    {
+     "url": "https://www.city.miura.kanagawa.jp/kurashi/gomi_kankyo/1/2/9024.html",
+     "title": "三浦市「小網代の森」2026-12-01更新",
+     "opened": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "id": 113,
+   "date": "2026-12-29",
+   "end": "2026-12-30",
+   "area": "三崎",
+   "category": "イベント",
+   "headline": "12/29・30 三崎朝市の年末特別セール",
+   "headline_en": "12/29-30 Misaki Morning Market year-end sale",
+   "fact": "12/29（火）・30（水）5時〜12時、三崎朝市会場で年末特別セール。三崎まぐろや野菜など。新港駐車場は有料（買ったお店で駐車割引券）",
+   "talk": "年末の29・30日は、三崎朝市が昼の12時まで特別セールをやるそうです",
+   "confidence": "🟢",
+   "image": "misaki_harbor",
+   "tags": [
+    "食",
+    "朝市",
+    "マグロ"
+   ],
+   "cal": {
+    "title": "三崎朝市 年末特別セール",
+    "place": "三崎朝市会場（三浦市三崎）",
+    "start": "05:00",
+    "end": "12:00"
+   },
+   "sources": [
+    {
+     "url": "https://www.miura-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.12.pdf",
+     "title": "三浦市観光協会だより 2026年12月号（391号）",
+     "opened": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "id": 114,
+   "date": "2027-01-01",
+   "area": "三浦海岸",
+   "category": "イベント",
+   "headline": "1/1 三浦海岸の初日の出と新春みかん投げ",
+   "headline_en": "1/1 New Year sunrise and mikan toss at Miura Kaigan",
+   "fact": "2027年1/1（金・祝）7時から、三浦海岸の砂浜で元旦恒例の「新春みかん投げ」。初日の出を拝んだあと縁起物のみかんを配る（三浦市観光協会）",
+   "talk": "元旦は三浦海岸で初日の出のあと、みかん投げがあるそうです",
+   "confidence": "🟢",
+   "image": "miura_beach",
+   "tags": [
+    "海",
+    "伝統",
+    "正月"
+   ],
+   "cal": {
+    "title": "三浦海岸初日の出 新春みかん投げ",
+    "place": "三浦海岸砂浜",
+    "start": "07:00"
+   },
+   "sources": [
+    {
+     "url": "https://www.miura-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.12.pdf",
+     "title": "三浦市観光協会だより 2026年12月号（391号）",
+     "opened": "2026-12-02"
+    }
+   ]
+  },
+  {
+   "id": 115,
+   "date": "2027-01-10",
+   "area": "三崎",
+   "category": "イベント",
+   "headline": "1/10 三崎朝市の初市、まぐろ1本の抽選会も",
+   "headline_en": "1/10 Misaki Morning Market's first market of 2027",
+   "fact": "2027年1/10（日）5時〜8時、三崎朝市会場で初市。まぐろ1本が当たる大抽選会もある",
+   "talk": "1/10は三崎朝市の初市で、まぐろ1本が当たる抽選があるそうです",
+   "confidence": "🟢",
+   "image": "misaki_harbor",
+   "tags": [
+    "食",
+    "朝市",
+    "マグロ",
+    "正月"
+   ],
+   "cal": {
+    "title": "三崎朝市 2027年初市",
+    "place": "三崎朝市会場（三浦市三崎）",
+    "start": "05:00",
+    "end": "08:00"
+   },
+   "sources": [
+    {
+     "url": "https://www.miura-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.12.pdf",
+     "title": "三浦市観光協会だより 2026年12月号（391号）",
+     "opened": "2026-12-02"
+    }
+   ]
   }
  ]
 }

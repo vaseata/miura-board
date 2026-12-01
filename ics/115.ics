@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-115@vaseata.github.io
+DTSTAMP:20261201T220249Z
+DTSTART:20270109T200000Z
+DTEND:20270109T230000Z
+SUMMARY:三崎朝市 2027年初市
+LOCATION:三崎朝市会場（三浦市三崎）
+DESCRIPTION:2027年1/10（日）5時〜8時、三崎朝市会場で初市
+ 。まぐろ1本が当たる大抽選会もある\n出典: https://www.miu
+ ra-info.ne.jp/wp-content/uploads//2026/12/協会だより-2026.12.pdf\n最
+ 近の三浦: https://vaseata.github.io/miura-board/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR
