@@ -1,0 +1,27 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-117@vaseata.github.io
+DTSTAMP:20261203T220208Z
+DTSTART:20261215T010000Z
+DTEND:20261215T100000Z
+SUMMARY:「三浦半島、まるごと旅体験。」地域まるごとホ
+ テル＠三浦半島 出張フェア
+LOCATION:KITTE丸の内 地下1階 東京シティアイ パフォーマン
+ スゾーン（東京都千代田区丸の内2-7-2）
+DESCRIPTION:神奈川県が12/15（火）10時〜19時、KITTE丸の内 地
+ 下1階 東京シティアイで「三浦半島、まるごと旅体験。
+ 」地域まるごとホテル＠三浦半島 出張フェアを開く。
+ 採択エリアに三崎港エリア（三崎宿・海南神社・だ粋
+ ・うらりマルシェ・にじいろさかな号）と三崎エリア
+ （TAP INN MIURA・みうら海王・魚市場食堂・くろば亭・三
+ 富染物店）。紹介パネル・物産展。申込不要（県記者
+ 発表 12/1）\n※申込不要\n出典: https://www.pref.kanagawa.jp/docs
+ /y2w/prs/r5003753.html\n最近の三浦: https://vaseata.github.io/miura-b
+ oard/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR
