@@ -2,15 +2,48 @@
  "_note": "YouTube 検索の結果。yt_fetch.py が管理。手で足すなら python3 yt_fetch.py <videoId>",
  "videos": [
   {
-   "id": "MOkZUavnHM4",
-   "title": "Miura Beach Live Cam Japan 24/7 🌊 Ocean Waves for Sleep & Study | 三浦海岸ライブカメラ 24時間 波の音・海・睡眠・作業用",
-   "channel": "湾岸Go (TOKYO BAY LIVE CAMERA)",
+   "id": "4wdaZeQikCk",
+   "title": "【城ヶ島】今シーズン初の城ヶ島で、地磯の洗礼を受ける(11月下旬)",
+   "channel": "釣りキチたっちゃんの週末釣行記",
+   "published_text": "12 時間前",
+   "views": "349回視聴",
+   "length": "4:43",
+   "published": "2026-12-05",
+   "fetched": "2026-12-05",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "9uZEL55GiTI",
+   "title": "【結婚記念日vlog💐】ふふ城ヶ島で過ごす1泊２日♨️入籍して1年のお祝いディナー🥂✨",
+   "channel": "宮﨑葉苗 / Hanae Miyazaki",
+   "published_text": "10 時間前",
+   "views": "2,109回視聴",
+   "length": "25:57",
+   "published": "2026-12-05",
+   "fetched": "2026-12-05",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "xvulHM0LmJI",
+   "title": "【4K空撮】黄金色に染まる城ヶ島｜太平洋の荒波が創り出した絶景の記録",
+   "channel": "minerin",
+   "published_text": "16 時間前",
+   "views": "38回視聴",
+   "length": "1:49",
+   "published": "2026-12-05",
+   "fetched": "2026-12-05",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "49NubJ78KWU",
+   "title": "【LIVE】三浦海岸ライブカメラ(Live Camera in Miura Beach)",
+   "channel": "WITH SEA",
    "published_text": "",
    "views": "",
    "length": "",
    "live": true,
-   "published": "2026-12-04",
-   "fetched": "2026-12-04",
+   "published": "2026-12-05",
+   "fetched": "2026-12-05",
    "q": "三浦海岸"
   },
   {
@@ -188,39 +221,6 @@
    "published": "2026-11-23",
    "fetched": "2026-11-23",
    "q": "城ヶ島"
-  },
-  {
-   "id": "A5xHgtNZSdA",
-   "title": "2026年11月22日三浦市金田湾朝市",
-   "channel": "びんちゃん貧乏な",
-   "published_text": "22 時間前",
-   "views": "862回視聴",
-   "length": "4:48",
-   "published": "2026-11-23",
-   "fetched": "2026-11-23",
-   "q": "三浦市"
-  },
-  {
-   "id": "R3hxjGmspPo",
-   "title": "三崎でまぐろ！三崎漁港の◯つね美味しすぎた｜Ninjaで海沿い社畜グルメ旅｜kawasaki ZX-14R",
-   "channel": "社畜Rider【やりがい搾取される毎日】",
-   "published_text": "19 時間前",
-   "views": "29回視聴",
-   "length": "1:11",
-   "published": "2026-11-22",
-   "fetched": "2026-11-22",
-   "q": "三崎 マグロ"
-  },
-  {
-   "id": "9cbb7iMq_Zw",
-   "title": "初陣：11月小網代 丸十丸／カワハギ釣りに挑戦",
-   "channel": "ダイタイトヅラヅラ、ふるさとの明日をハックする【PICOS公式】",
-   "published_text": "13 時間前",
-   "views": "117回視聴",
-   "length": "9:28",
-   "published": "2026-11-22",
-   "fetched": "2026-11-22",
-   "q": "小網代"
   }
  ]
 }
