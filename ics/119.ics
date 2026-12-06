@@ -1,0 +1,24 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-119@vaseata.github.io
+DTSTAMP:20261206T220216Z
+DTSTART;VALUE=DATE:20261206
+DTEND;VALUE=DATE:20261213
+SUMMARY:三浦市青少年姉妹都市国際交流事業パネル展
+LOCATION:三浦市民交流センターニナイテ（ベイシア2階）
+ 多目的スペース
+DESCRIPTION:12/6（日）10時〜12/12（土）16時、三浦市民交流
+ センターニナイテ（ベイシア2階）多目的スペースで「
+ 三浦市青少年姉妹都市国際交流事業パネル展」。2026年8
+ 月にオーストラリア・ウォーナンブール市へ行った派
+ 遣団の活動報告\n※初日12/6は10時から、最終日12/12は16
+ 時まで\n出典: https://www.city.miura.kanagawa.jp/shiseijoho/kokunai_k
+ okusai_koryu/5212.html\n最近の三浦: https://vaseata.github.io/miura-b
+ oard/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR

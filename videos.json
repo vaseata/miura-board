@@ -2,6 +2,51 @@
  "_note": "YouTube 検索の結果。yt_fetch.py が管理。手で足すなら python3 yt_fetch.py <videoId>",
  "videos": [
   {
+   "id": "MOkZUavnHM4",
+   "title": "Miura Beach Live Cam Japan 24/7 🌊 Ocean Waves for Sleep & Study | 三浦海岸ライブカメラ 24時間 波の音・海・睡眠・作業用",
+   "channel": "湾岸Go (TOKYO BAY LIVE CAMERA)",
+   "published_text": "",
+   "views": "",
+   "length": "",
+   "live": true,
+   "published": "2026-12-07",
+   "fetched": "2026-12-07",
+   "q": "三浦海岸"
+  },
+  {
+   "id": "5JVtVYPN0r0",
+   "title": "2026年12月6日三浦市三崎朝市",
+   "channel": "びんちゃん貧乏な",
+   "published_text": "22 時間前",
+   "views": "3,103回視聴",
+   "length": "15:39",
+   "published": "2026-12-07",
+   "fetched": "2026-12-07",
+   "q": "三浦半島 三崎"
+  },
+  {
+   "id": "-abUNoLN4gs",
+   "title": "＃2【神奈川県】三崎港でフカセ夜釣り",
+   "channel": "ハシクラの休日",
+   "published_text": "11 時間前",
+   "views": "13回視聴",
+   "length": "4:52",
+   "published": "2026-12-07",
+   "fetched": "2026-12-07",
+   "q": "三浦半島 三崎"
+  },
+  {
+   "id": "zTIarcL5KXQ",
+   "title": "「HONDA GROM125｜横須賀の海沿いを走る。大人の休日ツーリング」　横須賀駅辺りからスタートしてドブ板通り、三笠公園、観音崎、三浦海岸、城ケ島、油壺、葉山とユルユルと走ってきました。最後は夕日",
+   "channel": "おとこのおばさん",
+   "published_text": "1 日前",
+   "views": "37回視聴",
+   "length": "24:44",
+   "published": "2026-12-06",
+   "fetched": "2026-12-07",
+   "q": "油壺"
+  },
+  {
    "id": "4wdaZeQikCk",
    "title": "【城ヶ島】今シーズン初の城ヶ島で、地磯の洗礼を受ける(11月下旬)",
    "channel": "釣りキチたっちゃんの週末釣行記",
@@ -35,15 +80,36 @@
    "q": "城ヶ島"
   },
   {
-   "id": "49NubJ78KWU",
-   "title": "【LIVE】三浦海岸ライブカメラ(Live Camera in Miura Beach)",
-   "channel": "WITH SEA",
-   "published_text": "",
-   "views": "",
-   "length": "",
-   "live": true,
+   "id": "Lep_ED971js",
+   "title": "何も考えず猫島へ。｜40歳、城ヶ島ひとり旅",
+   "channel": "はるなトーク　〜HARUNA Talk〜",
+   "published_text": "2 日前",
+   "views": "16,198回視聴",
+   "length": "23:12",
    "published": "2026-12-05",
-   "fetched": "2026-12-05",
+   "fetched": "2026-12-07",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "MIr62v3S4xM",
+   "title": "【三浦海岸沖】ベイト＝当たりの法則！激渋な小潮の海でブレードジグに襲いかかる強烈バイトと大格闘 #kayakfishing #カヤックフィッシング #boatfishing #青物 #ジギング",
+   "channel": "三浦で釣りタイ",
+   "published_text": "2 日前",
+   "views": "2,462回視聴",
+   "length": "26:44",
+   "published": "2026-12-05",
+   "fetched": "2026-12-07",
+   "q": "三浦海岸"
+  },
+  {
+   "id": "GxYq7YtEe1M",
+   "title": "三浦半島ツーリング / トライアンフ Scrambler 1200 X",
+   "channel": "ヒトリライダー",
+   "published_text": "3 日前",
+   "views": "330回視聴",
+   "length": "23:47",
+   "published": "2026-12-04",
+   "fetched": "2026-12-07",
    "q": "三浦海岸"
   },
   {
@@ -102,6 +168,17 @@
    "q": "三浦市"
   },
   {
+   "id": "p1fxaHrKg5o",
+   "title": "【神奈川・三浦半島】海が見える絶景低山「三浦富士」へ！手軽に歩けてみかん狩りも楽しむ休日ハイク",
+   "channel": "まるまるの登山　50歳からの夫婦登山",
+   "published_text": "8 日前",
+   "views": "102回視聴",
+   "length": "8:23",
+   "published": "2026-11-29",
+   "fetched": "2026-12-07",
+   "q": "三浦海岸"
+  },
+  {
    "id": "7TMxUIL1SeA",
    "title": "【小網代湾・丸十丸】4代目の若船長に教わるカワハギ釣り！神経締め＆頭の唐揚げまで",
    "channel": "ふるさとの明日をハックする【PICOS公式】、ダイタイトヅラヅラ",
@@ -144,83 +221,6 @@
    "published": "2026-11-26",
    "fetched": "2026-11-26",
    "q": "三浦市"
-  },
-  {
-   "id": "R3bCfFcS7Fs",
-   "title": "東京からわずか1時間なのに、なぜ三浦半島の真ん中は真っ暗で鉄道が通らないのか？",
-   "channel": "その土地の秘密 | 地理と歴史",
-   "published_text": "1 日前",
-   "views": "20,263回視聴",
-   "length": "11:40",
-   "published": "2026-11-26",
-   "fetched": "2026-11-27",
-   "q": "小網代"
-  },
-  {
-   "id": "5vNshmGzJ14",
-   "title": "三浦市三崎港　みやげ屋うらり#三崎港  #三浦半島#三浦市  #城ヶ島  #三崎  #港 #道の駅  #みやげ",
-   "channel": "八天城香芸能神社☆海外旅行☆交通系旅",
-   "published_text": "6 時間前",
-   "views": "2回視聴",
-   "length": "3:08",
-   "published": "2026-11-25",
-   "fetched": "2026-11-25",
-   "q": "三崎港"
-  },
-  {
-   "id": "wqf2foMhHp4",
-   "title": "三浦市「京急なんか要らんｗ」→結果、消滅可能性都市にw【世界の反応・ゆっくり解説】",
-   "channel": "ナレノハテ",
-   "published_text": "3 日前",
-   "views": "6,696回視聴",
-   "length": "18:59",
-   "published": "2026-11-25",
-   "fetched": "2026-11-28",
-   "q": "三浦市"
-  },
-  {
-   "id": "kOoRZuufG9Q",
-   "title": "【バイクツーリング#4＆神社巡り】三浦半島ツーリング＋森戸神社＆海南神社訪問",
-   "channel": "Shige's Outdoor",
-   "published_text": "3 日前",
-   "views": "122回視聴",
-   "length": "19:47",
-   "published": "2026-11-25",
-   "fetched": "2026-11-28",
-   "q": "三浦市"
-  },
-  {
-   "id": "6vOF4dzz3Q4",
-   "title": "【デートvlog】まぐろきっぷで行った三崎港vlog🐟ﾍｹ太郎ｻﾝﾅﾐﾀﾞﾅﾐﾀﾞ🐹🐹🐹 #デートvlog #三崎港 #三浦半島 #vlog ",
-   "channel": "kiriko sensei",
-   "published_text": "8 時間前",
-   "views": "11回視聴",
-   "length": "10:05",
-   "published": "2026-11-24",
-   "fetched": "2026-11-24",
-   "q": "三崎港"
-  },
-  {
-   "id": "q4uuYmZKVB4",
-   "title": "三浦半島ツーリング＋森戸神社＆海南神社訪問",
-   "channel": "Shige's Outdoor",
-   "published_text": "15 時間前",
-   "views": "29回視聴",
-   "length": "19:58",
-   "published": "2026-11-24",
-   "fetched": "2026-11-24",
-   "q": "三浦半島 三崎"
-  },
-  {
-   "id": "UKucFjYTIMc",
-   "title": "Jogashima Drive 4K | 城ヶ島・三崎ドライブ | 港町の風景とフィッシュアンドチップスを楽しむ旅",
-   "channel": "Shore_Moment Drive",
-   "published_text": "12 時間前",
-   "views": "22回視聴",
-   "length": "1:04:42",
-   "published": "2026-11-23",
-   "fetched": "2026-11-23",
-   "q": "城ヶ島"
   }
  ]
 }

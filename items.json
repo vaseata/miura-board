@@ -3710,6 +3710,35 @@
      "opened": "2026-12-04"
     }
    ]
+  },
+  {
+   "id": 119,
+   "date": "2026-12-06",
+   "end": "2026-12-12",
+   "area": "三浦市",
+   "category": "イベント",
+   "headline": "12/6〜12 ニナイテで姉妹都市派遣団のパネル展",
+   "headline_en": "12/6-12 Youth exchange panel exhibition on sister city Warrnambool at Ninaite",
+   "fact": "12/6（日）10時〜12/12（土）16時、三浦市民交流センターニナイテ（ベイシア2階）多目的スペースで「三浦市青少年姉妹都市国際交流事業パネル展」。2026年8月にオーストラリア・ウォーナンブール市へ行った派遣団の活動報告",
+   "talk": "今週はベイシアの2階で、オーストラリアの姉妹都市に派遣された三浦の青少年の報告展をやっているそうです",
+   "confidence": "🟢",
+   "image": null,
+   "tags": [
+    "交流",
+    "展示"
+   ],
+   "cal": {
+    "title": "三浦市青少年姉妹都市国際交流事業パネル展",
+    "place": "三浦市民交流センターニナイテ（ベイシア2階）多目的スペース",
+    "note": "初日12/6は10時から、最終日12/12は16時まで"
+   },
+   "sources": [
+    {
+     "url": "https://www.city.miura.kanagawa.jp/shiseijoho/kokunai_kokusai_koryu/5212.html",
+     "title": "三浦市 2026-12-04",
+     "opened": "2026-12-07"
+    }
+   ]
   }
  ]
 }
