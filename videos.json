@@ -2,15 +2,37 @@
  "_note": "YouTube 検索の結果。yt_fetch.py が管理。手で足すなら python3 yt_fetch.py <videoId>",
  "videos": [
   {
-   "id": "MOkZUavnHM4",
-   "title": "Miura Beach Live Cam Japan 24/7 🌊 Ocean Waves for Sleep & Study | 三浦海岸ライブカメラ 24時間 波の音・海・睡眠・作業用",
-   "channel": "湾岸Go (TOKYO BAY LIVE CAMERA)",
+   "id": "r5aiKG6syiQ",
+   "title": "【城ヶ島】ウェディング前撮り | 結婚式オープニングムービー | 不思議",
+   "channel": "Wedding328",
+   "published_text": "8 時間前",
+   "views": "7回視聴",
+   "length": "2:06",
+   "published": "2026-12-08",
+   "fetched": "2026-12-08",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "Xlhn7PdlvLM",
+   "title": "この姿は、今のうちかもしれない｜三浦半島・城ヶ島 馬の背洞門とウミウ展望台 冬の海【4K】｜Journey #113",
+   "channel": "Northofkamakura",
+   "published_text": "19 時間前",
+   "views": "27回視聴",
+   "length": "4:27",
+   "published": "2026-12-08",
+   "fetched": "2026-12-08",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "49NubJ78KWU",
+   "title": "【LIVE】三浦海岸ライブカメラ(Live Camera in Miura Beach)",
+   "channel": "WITH SEA",
    "published_text": "",
    "views": "",
    "length": "",
    "live": true,
-   "published": "2026-12-07",
-   "fetched": "2026-12-07",
+   "published": "2026-12-08",
+   "fetched": "2026-12-08",
    "q": "三浦海岸"
   },
   {
@@ -33,6 +55,28 @@
    "length": "4:52",
    "published": "2026-12-07",
    "fetched": "2026-12-07",
+   "q": "三浦半島 三崎"
+  },
+  {
+   "id": "NtV12Gk2qyc",
+   "title": "【城ヶ島を空中散歩】撮影ミスで1時間の大作に！？8倍速で蘇った晩秋の城ヶ島・絶景フライト",
+   "channel": "今日もどこかの海と空",
+   "published_text": "1 日前",
+   "views": "90回視聴",
+   "length": "7:41",
+   "published": "2026-12-07",
+   "fetched": "2026-12-08",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "PWxYQEM9DxE",
+   "title": "【神奈川・三浦半島】岩礁のみち 海と岩畳の絶景さんぽ 松輪〜盗人狩〜三崎港｜4K Miura Peninsula Coastal Walk",
+   "channel": "コメ",
+   "published_text": "1 日前",
+   "views": "38回視聴",
+   "length": "28:23",
+   "published": "2026-12-07",
+   "fetched": "2026-12-08",
    "q": "三浦半島 三崎"
   },
   {
@@ -177,50 +221,6 @@
    "published": "2026-11-29",
    "fetched": "2026-12-07",
    "q": "三浦海岸"
-  },
-  {
-   "id": "7TMxUIL1SeA",
-   "title": "【小網代湾・丸十丸】4代目の若船長に教わるカワハギ釣り！神経締め＆頭の唐揚げまで",
-   "channel": "ふるさとの明日をハックする【PICOS公式】、ダイタイトヅラヅラ",
-   "published_text": "12 時間前",
-   "views": "301回視聴",
-   "length": "19:27",
-   "published": "2026-11-28",
-   "fetched": "2026-11-28",
-   "q": "小網代"
-  },
-  {
-   "id": "0l-zIHRXx0M",
-   "title": "2026.11.15 三崎海外港　伊三郎丸　船長が必殺仕事人だった。。ライト深海五目釣り",
-   "channel": "TM動画",
-   "published_text": "13 時間前",
-   "views": "1,465回視聴",
-   "length": "13:03",
-   "published": "2026-11-28",
-   "fetched": "2026-11-28",
-   "q": "三崎港"
-  },
-  {
-   "id": "BhhXM1C4Gxk",
-   "title": "三浦半島1DAYきっぷでゆく一人旅",
-   "channel": "しらたま",
-   "published_text": "1 時間前",
-   "views": "25回視聴",
-   "length": "2:30",
-   "published": "2026-11-27",
-   "fetched": "2026-11-27",
-   "q": "城ヶ島"
-  },
-  {
-   "id": "chzYE0UbDzA",
-   "title": "第3回｜三浦市でデートするならどこ？💕🌊 MiU WAVEの放課後 〜今日も波まかせ！〜",
-   "channel": "MiU-La プロジェクト",
-   "published_text": "7 時間前",
-   "views": "19回視聴",
-   "length": "15:36",
-   "published": "2026-11-26",
-   "fetched": "2026-11-26",
-   "q": "三浦市"
   }
  ]
 }
