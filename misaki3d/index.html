@@ -306,6 +306,8 @@
   #loading i { width: 28px; height: 28px; border-radius: 999px; border: 3px solid rgba(10,90,140,.2); border-top-color: #0A5A8C; animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #shoplist .n2 .buy { color: #0A5A8C; font-weight: 700; }
+  #shoplist .n2 .yamori { color: var(--kaki, #B4501A); font-weight: 700; }
+  #detail .note { margin: 10px 0 8px; font-size: 13px; line-height: 1.7; }
   @media (max-width: 700px) {
     #brand { padding: 0; width: auto; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
     #brand .bt, #brand .bs { display: none; }
@@ -332,7 +334,7 @@
 <div id="cross"></div>
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
-  <div class="bs">家守のおすすめのお店と、港町を空から</div>
+  <div class="bs">おすすめのお店と、港町を空から</div>
   <div class="brow"><button type="button" id="tourBtn">▶ ひとまわり<small>約1分</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
 </div>
 <div id="help" class="panel min" role="dialog" aria-label="操作の説明">
@@ -1010,10 +1012,11 @@ if (hash.get("cam")) {
 }
 window.drone = drone; window.__renderOnce = () => { renderer.render(scene, camera); }; window.goPort = goPort; window.goJoga = goJoga;
 
-// ---------- お店（家守 華さんのおすすめ。三浦A邸サイトの spots.json から） ----------
+// ---------- お店（家守 華さんのおすすめと、ヤヌキのおすすめ。三浦A邸サイトの spots.json から。k＝家守のおすすめ） ----------
 const shops = await (await fetch("data/shops.json")).json().catch(() => []);
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hearts = (r, m) => "♥".repeat(r) + "♡".repeat(Math.max(0, m - r));
+const heartsHtml = s => s.rating ? `<span class="hearts" aria-label="家守の評価 ${s.rating}／${s.rating_max}">${hearts(s.rating, s.rating_max)}</span>` : "";
 const pinLayer = document.getElementById("pins");
 {
   // 同じ建物に入っているお店（同じ座標）は、札の高さをずらして重ねない
@@ -1189,7 +1192,7 @@ function orbitStep(dt) {
 const listEl = document.getElementById("shoplist");
 const nKnown = shops.filter(s => s.sched).length;
 const shortPrice = p => (String(p || "").split(/[／、（(]/)[0] || "").trim().slice(0, 14);
-listEl.innerHTML = `<h2><span class="ttl">家守のおすすめ</span><span id="listCount">${shops.length}軒</span><button type="button" id="listToggle">たたむ</button></h2>
+listEl.innerHTML = `<h2><span class="ttl">おすすめのお店</span><span id="listCount">${shops.length}軒</span><button type="button" id="listToggle">たたむ</button></h2>
   <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
     <input type="search" id="q" placeholder="店名・料理・地名で探す" aria-label="お店と地名を探す" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="検索を消す" hidden>×</button></div>
   <div id="qPlaces" hidden></div>
@@ -1198,20 +1201,21 @@ listEl.innerHTML = `<h2><span class="ttl">家守のおすすめ</span><span id="
     <button type="button" data-f="食べる" aria-pressed="true">食べる</button>
     <button type="button" data-f="買う" aria-pressed="true">買う</button>
     <button type="button" data-f="open" aria-pressed="false">今やっている</button>
+    <button type="button" data-f="k" aria-pressed="false">家守おすすめ</button>
   </div>
   <div class="fnote" id="fnote" hidden></div>
   <div class="legend">番号は三崎港から近い順</div>
   <ol>${shops.map(s => `<li data-id="${s.id}" style="--c:${s.color}" tabindex="0">
     <b>${s.no}</b>
     <span class="nm"><span class="n1">${esc(s.name)}</span><span class="n2"></span></span>
-    <span class="hearts" aria-label="家守の評価 ${s.rating}／${s.rating_max}">${hearts(s.rating, s.rating_max)}</span></li>`).join("")}</ol>`;
+    ${heartsHtml(s)}</li>`).join("")}</ol>`;
 listEl.querySelectorAll("li").forEach(li => {
   const go = () => { const s = shops.find(o => o.id === li.dataset.id); openDetail(s); flyTo(s, true); };
   li.addEventListener("click", go);
   li.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
 });
-// 絞り込み：食べる／買う／今やっている（営業時間が読めるお店だけ。日本時間で判定）
-const filt = { "食べる": true, "買う": true, open: false };
+// 絞り込み：食べる／買う／今やっている（営業時間が読めるお店だけ。日本時間で判定）／家守おすすめ（k）
+const filt = { "食べる": true, "買う": true, open: false, k: false };
 const jst = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
     .formatToParts(new Date()).map(o => [o.type, o.value]));
@@ -1220,11 +1224,11 @@ const jst = () => {
 const isOpen = s => { if (!s.sched) return false; const t = jst(); return (s.sched[t.d] || []).some(([a, b]) => t.m >= a && t.m < b); };
 // 検索：ひらがな・カタカナ・大文字小文字・空白の違いをならして、部分一致
 const norm = t => String(t ?? "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・ー\-]/g, "");
-for (const s of shops) s.hay = norm([s.name, s.cat, s.comment.join(" "), s.price, s.address, s.hours].join(" "));
+for (const s of shops) s.hay = norm([s.name, s.cat, s.comment.join(" "), s.note, s.k ? "家守おすすめ" : "", s.price, s.address, s.hours].join(" "));
 for (const p of places) p.hay = norm(p.name + " " + p.words);
 let query = "";
 const hit = s => !query || s.hay.includes(query);
-const shown = s => filt[s.cat] !== false && (!filt.open || isOpen(s)) && hit(s);
+const shown = s => filt[s.cat] !== false && (!filt.open || isOpen(s)) && (!filt.k || s.k) && hit(s);
 function applyFilter() {
   let n = 0;
   for (const s of shops) {
@@ -1232,6 +1236,7 @@ function applyFilter() {
     const li = listEl.querySelector(`li[data-id="${s.id}"]`);
     li.classList.toggle("off", !v);
     const o = s.sched ? isOpen(s) : null, parts = [];
+    if (s.k) parts.push(`<span class="yamori">家守おすすめ</span>`);
     if (s.cat === "買う") parts.push(`<span class="buy">買う</span>`);
     if (o !== null) parts.push(`<span class="st ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`);
     if (s.price) parts.push(`<span class="pr">${esc(shortPrice(s.price))}</span>`);
@@ -1288,8 +1293,8 @@ function openDetail(s) {
   detailEl.style.setProperty("--c", s.color);
   const o = s.sched ? isOpen(s) : null;
   detailEl.innerHTML = `<h3><b>${s.no}</b><span>${esc(s.name)}</span></h3>
-    <div class="cat"><span class="tag">${esc(s.cat)}</span>${o === null ? "" : `<span class="tag ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`}<span class="hearts" aria-label="家守の評価 ${s.rating}／${s.rating_max}">${hearts(s.rating, s.rating_max)}</span></div>
-    ${s.comment.length ? `<figure class="hana"><figcaption>家守の華さん</figcaption>${s.comment.map(esc).join("<br>")}</figure>` : ""}
+    <div class="cat"><span class="tag">${esc(s.cat)}</span>${o === null ? "" : `<span class="tag ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`}${s.k ? `<span class="tag">家守おすすめ</span>` : ""}${heartsHtml(s)}</div>
+    ${s.comment.length ? `<figure class="hana"><figcaption>家守の華さん</figcaption>${s.comment.map(esc).join("<br>")}</figure>` : s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
@@ -1397,7 +1402,7 @@ if (hash.get("shop")) {
 // 各場所：見る先(tx,tz)、カメラの向き(yaw。0=北を見る)、見る先からの水平距離 d、地面からの高さ h、とどまる秒数
 const TOUR = [
   { t: "三崎港", p: "マグロの水揚げで知られる港です。柿色の札が食べるお店、青い札が買うお店（番号は港から近い順）。", at: M.misaki_port, yaw: Math.PI, d: 420, h: 220, hold: 6 },
-  { t: "港のまわりのお店", p: "お店は港の通りに集まっています。札を押すと、家守の華さんのひとことが出ます。", at: M.misaki_port, yaw: Math.PI * 0.72, d: 170, h: 70, hold: 6 },
+  { t: "港のまわりのお店", p: "お店は港の通りに集まっています。札を押すと、お店のことが出ます（家守のおすすめには華さんのひとことも）。", at: M.misaki_port, yaw: Math.PI * 0.72, d: 170, h: 70, hold: 6 },
   // 城ヶ島大橋：南東の海の上（高さ50m・北西向き）から、ドローンのように橋へ寄りながら少し下がり、左へ振って富士山を入れる
   { t: "城ヶ島大橋", p: "三崎と城ヶ島を結ぶ長さ575mの橋。海の上の赤い桁は、日本で初めて使われた鋼の箱桁です（1960年開通・Wikipedia）。晴れた日は、海の向こうの山並みの上に富士山（約85km）。5月1日頃と8月11日頃は、夕日が山頂に沈むダイヤモンド富士（富士山とともに）。",
     at: M.jogashima_bridge, hold: 13,
