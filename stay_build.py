@@ -190,8 +190,8 @@ SECTIONS = [
     ]),
 ]
 
-MORE = [("お店・名所", "../guide/"), ("最近の三浦", "../index.html"), ("歴史さんぽ", "../history/"), ("三崎の人", "../guide/hito/"), ("映えスポット", "../guide/hae/")]
-MORE_EN = ["Eat & See", "Miura News", "History walk", "People of Misaki", "Photo spots"]
+MORE = [("お店・名所", "../guide/"), ("最近の三浦", "../index.html"), ("歴史さんぽ", "../history/"), ("三崎の人", "../guide/hito/"), ("映えスポット", "../guide/hae/"), ("三崎3Dマップ", "../misaki3d/")]
+MORE_EN = ["Eat & See", "Miura News", "History walk", "People of Misaki", "Photo spots", "Misaki 3D map (JP)"]
 
 SECTION_ID = {"到着前": "mae", "到着したら": "toochaku", "滞在中": "taizai", "困ったとき・出発": "komatta"}
 STEPS = [("mae", "到着前", "来る前に"), ("toochaku", "着いたら", "家の中"), ("taizai", "滞在中", "暮らす・たのしむ"), ("komatta", "困った・出発", "いざというとき")]

@@ -633,7 +633,7 @@ PAGES_EN = {
             ("p", "The Misaki morning market is held **every Sunday from 5:00 to 8:30**, except at New Year. Go early for the best choice."),
             ("h2", "Midday: tuna at the port", "hiru"),
             ("p", "In Misaki, lunch means tuna. The house manager's map shows where to eat. You can buy fish and vegetables at **Urari Marche (9 min walk)**. Many nearby shops are closed on Tuesdays and Wednesdays, and Wednesday has the fewest."),
-            ("links", [("The house manager's map", "../guide/map-preview.html")]),
+            ("links", [("The house manager's map", "../guide/map-preview.html"), ("Misaki 3D map (in Japanese)", "../misaki3d/")]),
             ("h2", "Tide at Jogashima", "shio"),
             ("tide",),
             ("h2", "Wind on Jogashima Bridge", "kaze"),
