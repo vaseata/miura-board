@@ -196,7 +196,9 @@ def build_lang():
         LB = (dict(h="Hours", c="Days off", u="Temporarily closed", p="Price", a="Address", g="Getting there", w="From A-tei", se="Season")
               if E else dict(h="営業", c="休み", u="臨時休業", p="料金", a="場所", g="行き方", w="A邸から", se="季節"))
         if s.get("hours"): rows.append((LB["h"], s["hours"]))
-        rows.append((LB["c"], closed_text(s) + ((f' ({s["closed_note"]})' if E else f'（{s["closed_note"]}）') if s.get("closed_note") else "")))
+        # 2026-12-09：見る・歩く／季節で休みが分からない所（公園・海辺・寺など）は「定休日 要確認」を出さない
+        if not (s["category"] in ("見る・歩く", "季節") and s.get("closed") is None and not s.get("closed_note")):
+            rows.append((LB["c"], closed_text(s) + ((f' ({s["closed_note"]})' if E else f'（{s["closed_note"]}）') if s.get("closed_note") else "")))
         if s.get("closed_until"): rows.append((LB["u"], f'until {jdate(d(s["closed_until"]))}' if E else f'{jdate(d(s["closed_until"]))} まで'))
         if s.get("price"): rows.append((LB["p"], s["price"]))
         if s.get("address"): rows.append((LB["a"], s["address"]))
