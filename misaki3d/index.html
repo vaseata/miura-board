@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>三崎3Dベース（試作・フェーズ2.6）</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe6f3; font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; }
@@ -41,7 +41,7 @@
   #shoplist li { display: flex; gap: 6px; align-items: center; padding: 3px 2px; border-top: 1px solid #e6e8eb; cursor: pointer; font-size: 12.5px; }
   #shoplist li:hover { background: #eef4f8; }
   #shoplist li b { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 999px; background: var(--c); color: #fff; font-size: 12px; }
-  #shoplist li .hearts { margin-left: auto; color: #B4501A; font-size: 11px; white-space: nowrap; }
+  #shoplist li .hearts { margin-left: auto; color: #B05230; font-size: 11px; white-space: nowrap; }
   #shoplist .legend { font-size: 11.5px; color: #4F6070; margin: 2px 0 4px; }
   #shoplist .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin: 0 3px 0 6px; vertical-align: -1px; }
   #shoplist.min ol, #shoplist.min .legend { display: none; }
@@ -51,8 +51,8 @@
   #detail h3 { margin: 0 0 2px; font-size: 16px; display: flex; gap: 6px; align-items: center; }
   #detail h3 b { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 999px; background: var(--c); color: #fff; font-size: 13px; }
   #detail .cat { font-size: 12px; color: #4F6070; }
-  #detail .hearts { color: #B4501A; }
-  #detail .hana { margin: 6px 0; padding: 6px 8px; border-left: 3px solid #B4501A; background: #FBEDE3; font-size: 13px; }
+  #detail .hearts { color: #B05230; }
+  #detail .hana { margin: 6px 0; padding: 6px 8px; border-left: 3px solid #D97757; background: #FCEEE8; font-size: 13px; }
   #detail dl { display: grid; grid-template-columns: 4.5em 1fr; gap: 2px 8px; margin: 6px 0; font-size: 12.5px; }
   #detail dt { color: #4F6070; }
   #detail dd { margin: 0; }
@@ -105,7 +105,7 @@
     #pad { bottom: 36px; grid-template-columns: repeat(3, 46px); }
   }
   /* ---------- 2026-12-08 見た目の洗練：すりガラスのパネル、尾つきの札、二段の一覧 ---------- */
-  :root { --sea: #0A5A8C; --kaki: #B4501A; --ink: #16263f; --sub: #5a6b7c; --glass: rgba(255,255,255,.80); --line: rgba(22,38,63,.09); --shadow: 0 10px 30px rgba(12,28,52,.18), 0 1px 3px rgba(12,28,52,.12); }
+  :root { --sea: #0A5A8C; --kaki: #D97757; --kaki-ink: #B05230; --ink: #16263f; --sub: #5a6b7c; --glass: rgba(255,255,255,.80); --line: rgba(22,38,63,.09); --shadow: 0 10px 30px rgba(12,28,52,.18), 0 1px 3px rgba(12,28,52,.12); }
   body.night { --glass: rgba(16,26,44,.74); --ink: #eef2f7; --sub: #a9b6c6; --line: rgba(255,255,255,.10); --shadow: 0 10px 30px rgba(0,0,0,.45); }
   html, body { font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; }
   .panel { background: var(--glass); color: var(--ink); border: 1px solid rgba(255,255,255,.55); border-radius: 14px; box-shadow: var(--shadow);
@@ -160,21 +160,21 @@
   #shoplist .n2 > span + span::before { content: "・"; margin-right: 6px; color: var(--line); }
   .st.open { color: #0A7A5A; font-weight: 700; } body.night .st.open { color: #7fe0bf; }
   #shoplist li .hearts { font-size: 10px; letter-spacing: -.5px; }
-  #shoplist li .hearts, #detail .hearts { color: var(--kaki); } body.night #shoplist li .hearts, body.night #detail .hearts { color: #f0a070; }
+  #shoplist li .hearts, #detail .hearts { color: var(--kaki-ink); } body.night #shoplist li .hearts, body.night #detail .hearts { color: #F0A487; }
   /* 詳細 */
   #detail { padding: 16px 18px 14px; width: min(400px, calc(100vw - 24px)); }
   #detail h3 { font-weight: 700; font-size: 19px; gap: 10px; margin: 0 0 6px; line-height: 1.3; }
   #detail h3 b { font-family: "Zen Kaku Gothic New", sans-serif; min-width: 28px; height: 28px; font-size: 13px; flex: none; }
   #detail .cat { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
-  #detail .tag { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); font-weight: 700; }
+  #detail .tag { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--ct, var(--c)); font-weight: 700; }
   #detail .tag.open { background: rgba(10,122,90,.12); color: #0A7A5A; } #detail .tag.shut { background: rgba(90,107,124,.12); color: var(--sub); }
-  body.night #detail .tag { color: #f2c6a8; } body.night #detail .tag.open { color: #7fe0bf; }
+  body.night #detail .tag { color: #F5C2AE; } body.night #detail .tag.open { color: #7fe0bf; }
   #detail .hearts { margin-left: auto; font-size: 13px; }
   #detail .hana { margin: 12px 0 10px; padding: 10px 12px 10px 14px; border: 0; border-left: 3px solid var(--kaki); border-radius: 0 10px 10px 0;
-                  background: rgba(180,80,26,.07); font-size: 13.5px; line-height: 1.7; }
-  body.night #detail .hana { background: rgba(240,160,112,.10); }
-  #detail .hana figcaption { font-size: 11px; font-weight: 700; color: var(--kaki); margin-bottom: 2px; letter-spacing: .04em; }
-  body.night #detail .hana figcaption { color: #f0a070; }
+                  background: rgba(217,119,87,.09); font-size: 13.5px; line-height: 1.7; }
+  body.night #detail .hana { background: rgba(240,164,135,.10); }
+  #detail .hana figcaption { font-size: 11px; font-weight: 700; color: var(--kaki-ink); margin-bottom: 2px; letter-spacing: .04em; }
+  body.night #detail .hana figcaption { color: #F0A487; }
   #detail dl { grid-template-columns: 3.6em 1fr; gap: 4px 10px; margin: 8px 0; font-size: 12.5px; }
   #detail dt { color: var(--sub); }
   #detail a { color: var(--sea); font-size: 12.5px; }
@@ -207,7 +207,7 @@
   .plc.area { font-weight: 700; font-size: 15px; letter-spacing: .22em; color: #0A5A8C; }
   .plc.spot::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: currentColor; margin-right: 5px; vertical-align: 2px; box-shadow: 0 0 0 2px #fff; }
   .plc.flash { animation: plcFlash 1.2s ease 2; }
-  @keyframes plcFlash { 50% { color: #B4501A; transform: translate(-50%, -50%) scale(1.25); } }
+  @keyframes plcFlash { 50% { color: #D97757; transform: translate(-50%, -50%) scale(1.25); } }
   body.night .plc { color: #e8eef6; text-shadow: 0 0 2px #0b1730, 0 0 5px #0b1730, 0 0 9px rgba(5,12,28,.9); }
   body.night .plc.area { color: #9fd0f2; }
   body.night .plc.spot::before { box-shadow: 0 0 0 2px #0b1730; }
@@ -251,6 +251,24 @@
   #pins .pin.sel .drop { transform: scale(1.2); }
   #pins .pin.hit { box-shadow: none; }
   #pins .pin.hit .lbl { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--c), 0 6px 18px rgba(12,28,52,.3); }
+  /* 2026-12-09 店名の札：屋根の下に出る札（ピンは3Dで回る）。遠いお店は札を出さずピンだけ
+     色は三浦A邸のデザインシステム「大漁旗」：地 paper・文字 ink・枠 hair・札の角 radius-sm 4px・選んだ札は sea（文字 on-sea）。
+     ピンの色はお店の種類（食べる＝Claude のロゴのオレンジ #D97757（文字は #B05230）・買う＝sea #0A5A8C。2026-12-09 ヤヌキ判断で柿から変更）。赤（tuna）は使わない（A邸の家のピンだけ） */
+  #pins .pin, #pins .pin:hover, #pins .pin.sel, #pins .pin.hit { transform: translate(-50%, 10px); display: flex; flex-direction: row; align-items: center; gap: 4px;
+    padding: 3px 8px; background: #ffffff; border: 1px solid #d9e1e8; border-radius: 4px; outline: 0; cursor: pointer; color: #14202b;
+    box-shadow: 0 2px 6px rgba(20,32,43,.18); font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; }
+  #pins .pin .bn { display: block; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+  body.night #pins .pin { background: #0e1820; border-color: #25384a; color: #e8eef3; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+  #pins .pin .more { display: none; margin: 0; padding: 0 5px; min-width: 18px; height: 16px; border-radius: 999px;
+    background: #e6f0f6; color: #0a5a8c; font: 700 10px/16px "Zen Kaku Gothic New", sans-serif; text-align: center; }
+  body.night #pins .pin .more { background: #12303f; color: #6bb6e3; }
+  #pins .pin.has .more { display: block; }
+  #pins .pin.far { display: none !important; }
+  #pins .pin.sel { background: #0a5a8c; border-color: #0a5a8c; color: #ffffff; box-shadow: 0 3px 10px rgba(20,32,43,.3); }
+  body.night #pins .pin.sel { background: #6bb6e3; border-color: #6bb6e3; color: #0e1820; }
+  #pins .pin.sel .more { background: #ffffff; color: #0a5a8c; }
+  #pins .pin.hit { outline: 2px solid #0a5a8c; outline-offset: 2px; }
+  body.night #pins .pin.hit { outline-color: #6bb6e3; }
   #topBtns { position: fixed; right: 12px; top: 56px; display: flex; gap: 8px; z-index: 10; }
   #topBtns .panel { position: static; }
   #viewBtn { height: 36px; padding: 0 14px; border: 0; font: inherit; font-size: 13px; font-weight: bold; color: var(--sea); cursor: pointer; background: var(--glass); border-radius: 999px; }
@@ -306,7 +324,7 @@
   #loading i { width: 28px; height: 28px; border-radius: 999px; border: 3px solid rgba(10,90,140,.2); border-top-color: #0A5A8C; animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #shoplist .n2 .buy { color: #0A5A8C; font-weight: 700; }
-  #shoplist .n2 .yamori { color: var(--kaki, #B4501A); font-weight: 700; }
+  #shoplist .n2 .yamori { color: var(--kaki-ink, #B05230); font-weight: 700; }
   #detail .note { margin: 10px 0 8px; font-size: 13px; line-height: 1.7; }
   @media (max-width: 700px) {
     #brand { padding: 0; width: auto; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -322,6 +340,105 @@
     body.dopen #pad, body.dopen #mini, body.dopen #credit { display: none; }
     body.dopen #mini { display: none; }
   }
+  /* ---------- 2026-12-09 スマホ：下から引き出すシート1枚（body.m＝幅700px以下。案は research/mobile_sheet_mock.html） ---------- */
+  #moreBtn, #moreMenu, #flyBtn, #hint, #sheetBack, #qCancel, .grab, #detail .x, #detail .pg, #detail .sum, #detail .strip { display: none; }
+  body.m { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --peek: 132px; }
+  /* 上の段：▶ひとまわり ／ 光 ・ ⋯ */
+  body.m #brand { top: calc(10px + var(--sat)); left: 10px; }
+  body.m #helpBtn, body.m #help { display: none; }
+  body.m #topBtns { top: calc(10px + var(--sat)); right: 10px; gap: 8px; }
+  body.m #todBtn { height: 44px; padding: 0 14px; border: 0; font: inherit; font-size: 14px; font-weight: 700; }
+  body.m #todBtn .pre { display: none; }
+  body.m #moreBtn { display: block; width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--glass); color: var(--ink); font: 700 18px/1 sans-serif; cursor: pointer; }
+  body.m #moreMenu:not([hidden]) { display: grid; position: fixed; top: calc(60px + var(--sat)); right: 10px; z-index: 14; padding: 6px; gap: 4px; min-width: 190px; }
+  body.m #moreMenu button { position: static; display: flex; align-items: center; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; box-shadow: none;
+    color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.m #moreMenu button + button { border-top: 1px solid var(--line); border-radius: 0; }
+  body.m #moreMenu .pre { display: inline; }
+  body.m #moreMenu #tobiBtn[aria-pressed="true"] { background: transparent; color: var(--sea); font-weight: 700; }
+  /* 全体の地図：①のときだけ、上の段の下の左に小さく */
+  body.m #mini { top: calc(62px + var(--sat)); bottom: auto; left: 10px; }
+  body.m:not(.sh-peek) #mini, body.m.touring #mini { display: none; }
+  /* ✈ 飛ぶ：①のときだけ。押すと飛ぶボタン */
+  body.m.sh-peek:not(.touring) #flyBtn { display: block; position: fixed; right: 10px; bottom: calc(var(--peek) + var(--sab) + 12px); z-index: 9; height: 44px; padding: 0 16px; border: 0;
+    border-radius: 999px; background: var(--glass); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  body.m.sh-peek.flyon:not(.touring) #flyBtn { background: var(--sea); color: #fff; }
+  body.m #pad { display: none; }
+  body.m.sh-peek.flyon:not(.touring) #pad { display: grid; right: 10px; bottom: calc(var(--peek) + var(--sab) + 66px); }
+  /* はじめて開いた時の一言 */
+  body.m #hint:not([hidden]) { display: flex; position: fixed; left: 10px; right: 10px; top: calc(62px + var(--sat)); z-index: 15; align-items: center; gap: 8px; padding: 10px 6px 10px 14px; font-size: 13.5px; line-height: 1.5; }
+  body.m #hint button { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--sub); font-size: 18px; cursor: pointer; }
+  /* シートの共通：下にくっつき、上の角だけ丸い。高さは見えている高さ（dvh）で測り、iPhone の下の余白を足す */
+  body.m #shoplist, body.m #detail { left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-height: none; margin: 0; border-radius: 18px 18px 0 0;
+    border-bottom: 0; z-index: 12; overflow-x: hidden; overscroll-behavior: contain; transition: height .28s cubic-bezier(.2,.8,.2,1); }
+  body.m .grab { display: block; position: sticky; top: 0; z-index: 2; height: 22px; margin: 0 -16px; cursor: grab; touch-action: none; }
+  body.m .grab::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 5px; margin-left: -20px; border-radius: 999px; background: rgba(22,38,63,.22); }
+  body.m.night .grab::before { background: rgba(255,255,255,.28); }
+  body.m #detail::before { display: none; }
+  /* 一覧のシート：① ふだん ② 半分 ／ 全部 */
+  body.m #shoplist { display: flex; flex-direction: column; padding: 0 16px calc(10px + var(--sab)); overflow-y: hidden; }
+  body.m #shoplist > * { flex: none; }
+  body.m #shoplist .grab { order: 0; } body.m #shoplist .search { order: 1; } body.m #qCancel { order: 1; }
+  body.m #shoplist h2 { order: 2; } body.m #credit { order: 3; }
+  body.m #shoplist > :not(.grab):not(.search):not(h2):not(#credit):not(#qCancel) { order: 4; }
+  body.m #shoplist h2 { margin: 2px 2px 0; }
+  body.m #listToggle { display: none; }
+  body.m #shoplist .search { margin: 0 0 8px; touch-action: none; }
+  body.m #credit { position: static; padding: 0 2px 6px; background: none; border: 0; box-shadow: none; font-size: 10.5px; color: var(--sub); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.m.sh-peek #shoplist { height: calc(var(--peek) + var(--sab)); cursor: pointer; }
+  body.m.sh-peek #shoplist > :not(.grab):not(.search):not(h2):not(#credit) { visibility: hidden; }
+  body.m.sh-list #shoplist { height: 50dvh; overflow-y: auto; }
+  body.m.sh-listfull #shoplist { height: calc(100dvh - 56px - var(--sat)); overflow-y: auto; }
+  body.m.sh-listfull #shoplist .search { display: flex; }
+  body.m.sh-listfull #qCancel { display: block; position: absolute; right: 12px; top: 22px; height: 40px; border: 0; background: none; color: var(--sea); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  body.m.sh-listfull #shoplist .search { margin-right: 84px; }
+  body.m #shoplist .chips button { position: relative; height: 36px; }
+  body.m #shoplist .chips button::after { content: ""; position: absolute; inset: -4px 0; }   /* 押せる範囲は 44px */
+  body.m #shoplist li { min-height: 52px; }
+  body.m:not(.sh-peek):not(.sh-list):not(.sh-listfull) #shoplist { display: none; }
+  /* お店のシート：③ カード（中身の高さ）④ 詳細（上 56px だけ地図）／ 帯 */
+  body.m #detail { display: none; flex-direction: column; padding: 0 16px calc(12px + var(--sab)); overflow-y: auto; }
+  body.m #detail.open { display: flex; }
+  body.m #detail > * { order: 5; flex: none; }
+  body.m #detail .grab { order: 0; } body.m #detail h3 { order: 1; padding-right: 44px; } body.m #detail .cat { order: 2; }
+  body.m #detail .row { order: 3; } body.m #detail .sum { order: 4; display: block; } body.m #detail .strip { order: 6; }
+  body.m #detail .x { display: flex; align-items: center; justify-content: center; position: absolute; top: 10px; right: 8px; z-index: 3; width: 44px; height: 44px; border: 0; border-radius: 999px;
+    background: none; color: var(--sub); font: 400 22px/1 sans-serif; cursor: pointer; }
+  body.m #detail .x::before { content: ""; position: absolute; inset: 8px; border-radius: 999px; background: var(--line); z-index: -1; }
+  body.m #detail h3 { font-size: 18px; margin: 0 0 6px; }
+  body.m #detail .row { margin: 12px 0 0; }
+  body.m #detail .row #dClose { display: none; }
+  body.m #detail .pg { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink);
+    font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+  body.m #detail .sum p { margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
+  body.m #detail .sum .s1 { display: flex; gap: 8px; align-items: baseline; }
+  body.m #detail .sum .s1 q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.m #detail .sum .s1 span { flex: none; font-size: 11px; font-weight: 700; color: var(--kaki-ink); }
+  body.m.night #detail .sum .s1 span { color: #F0A487; }
+  body.m #detail .sum .s2 { color: var(--sub); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.m #detail .sum .more { margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--sub); }
+  body.m #detail .sum .more::before { content: "︿ "; }
+  body.m.sh-card #detail { height: auto; max-height: 62dvh; }
+  body.m.sh-card #detail > :not(.grab):not(.x):not(h3):not(.cat):not(.row):not(.sum),
+  body.m.sh-card #detail.bld > .sum { display: none; }
+  body.m.sh-card #detail.bld > :not(.grab):not(.x):not(h3):not(.sum):not(.strip):not(dl) { display: revert; }
+  body.m.sh-card #detail.bld > dl { display: grid; }
+  body.m.sh-full #detail { height: calc(100dvh - 56px - var(--sat)); }
+  body.m.sh-full #detail > .sum, body.m #detail > .strip { display: none; }
+  body.m.sh-strip #detail { height: auto; }
+  body.m.sh-strip #detail > :not(.grab):not(.x):not(h3):not(.strip) { display: none; }
+  body.m.sh-strip #detail > .strip { display: flex; gap: 8px; margin: 4px 0 0; }
+  body.m #detail .strip button { flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  body.m #detail .strip #sNext { background: var(--sea); border-color: var(--sea); color: #fff; }
+  body.m.sh-strip #detail h3 { font-size: 16px; margin-bottom: 2px; }
+  /* ④の上の地図（56px）：押すと③に戻るだけ */
+  body.m.sh-full #sheetBack, body.m.sh-listfull #sheetBack { display: block; position: fixed; left: 0; right: 0; top: 0; height: calc(56px + var(--sat)); z-index: 11; }
+  body.m.sh-full #brand, body.m.sh-full #topBtns, body.m.sh-listfull #brand, body.m.sh-listfull #topBtns { visibility: hidden; }
+  /* お店を選んだら、ほかの札は薄く */
+  body.m.dopen #pins .pin:not(.sel) { opacity: .5; }
+  /* ひとまわりの説明は下の帯に */
+  body.m #caption { top: auto; bottom: 0; left: 0; right: 0; width: 100%; transform: none; border-radius: 18px 18px 0 0; padding: 14px 16px calc(12px + var(--sab)); z-index: 12; }
+  body.m.touring #shoplist { display: none; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
@@ -354,9 +471,13 @@
 </div>
 
 <div id="caption" class="panel" aria-live="polite"></div>
-<div id="topBtns"><button type="button" id="viewBtn" class="panel" title="地面を 写真／絵地図 で切り替える"><span class="pre">地図：</span><span id="viewLbl">写真</span></button><button type="button" id="todBtn" class="panel" title="押すと 自動→朝→昼→夕→夜 と切り替わる">光：—</button><button type="button" id="tobiBtn" class="panel" aria-pressed="false" title="鳶（トンビ）の鳴き声を出す／止める"><span class="pre">鳶の声：</span><span id="tobiLbl">オフ</span></button></div>
+<div id="topBtns"><button type="button" id="viewBtn" class="panel" title="地面を 写真／絵地図 で切り替える"><span class="pre">地図：</span><span id="viewLbl">写真</span></button><button type="button" id="todBtn" class="panel" title="押すと 自動→朝→昼→夕→夜 と切り替わる">光：—</button><button type="button" id="tobiBtn" class="panel" aria-pressed="false" title="鳶（トンビ）の鳴き声を出す／止める"><span class="pre">鳶の声：</span><span id="tobiLbl">オフ</span></button><button type="button" id="moreBtn" class="panel" aria-label="ほかの設定" aria-expanded="false" aria-controls="moreMenu">⋯</button></div>
+<div id="moreMenu" class="panel" hidden></div>
+<button type="button" id="flyBtn" class="panel" aria-pressed="false" aria-controls="pad">✈ 飛ぶ</button>
+<div id="hint" class="panel" hidden role="status"><span>指でなぞると向きが変わる・2本指で寄る。下のシートを引き上げると一覧</span><button type="button" id="hintX" aria-label="閉じる">×</button></div>
+<div id="sheetBack" aria-hidden="true"></div>
 <div id="pad" class="panel" aria-label="飛ぶためのボタン">
-  <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#B4501A"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
+  <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#D97757"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
   <button type="button" data-k="ArrowLeft" title="左に回る"><b>↶</b>左回り</button>
   <button type="button" data-k="KeyW" title="前へ"><b>▲</b>前へ</button>
   <button type="button" data-k="ArrowRight" title="右に回る"><b>↷</b>右回り</button>
@@ -1019,34 +1140,24 @@ const hearts = (r, m) => "♥".repeat(r) + "♡".repeat(Math.max(0, m - r));
 const heartsHtml = s => s.rating ? `<span class="hearts" aria-label="家守の評価 ${s.rating}／${s.rating_max}">${hearts(s.rating, s.rating_max)}</span>` : "";
 const pinLayer = document.getElementById("pins");
 {
-  // 同じ建物に入っているお店（同じ座標）は、札の高さをずらして重ねない
+  // 2026-12-09 ヤヌキ判断：お店は屋根の上でゆっくり回る平らなピン（3Dの物。下の「お店のピン」）と、
+  // 屋根の下に出る白い店名の札（この HTML）。同じ建物に入っているお店（同じ座標）は、ピンの高さをずらして重ねない
   const stack = {};
-  const P = [], C = [];
   for (const s of shops) {
     const k = Math.round(s.x) + "," + Math.round(s.z);
     const n = stack[k] = (stack[k] ?? -1) + 1;
     s.gy = groundAt(s.x, s.z);
-    s.top = s.gy + 26 + n * 9;
-    const col = new THREE.Color(s.color);
-    // 地面から札までの細い線（1px。柱にしない）
-    P.push(s.x, s.gy + 0.5, s.z, s.x, s.top, s.z);
-    C.push(col.r, col.g, col.b, col.r, col.g, col.b);
+    s.stackN = n;
+    s.top = s.gy + 26 + n * 9;   // 建物が分かったあと（下の「お店のピン」）で屋根の高さに合わせ直す
     const el = document.createElement("div");
     el.className = "pin"; el.style.setProperty("--c", s.color);
-    el.innerHTML = `<span class="lbl"><span class="tx"><span class="nm">${esc(s.name)}</span><span class="sub">${esc(s.cat)}</span></span><i class="more"></i></span>
-      <svg class="drop" viewBox="0 0 26 35" aria-hidden="true"><path d="M13 34C13 34 1.5 20.5 1.5 12.5a11.5 11.5 0 0 1 23 0C24.5 20.5 13 34 13 34z" style="fill:var(--c)" stroke="#fff" stroke-width="1.4"/><circle cx="13" cy="12.5" r="7.4" fill="#fff"/><text x="13" y="16" text-anchor="middle" font-size="${s.no > 9 ? 9.5 : 10.5}" font-weight="700" font-family="Zen Kaku Gothic New,Hiragino Sans,sans-serif" style="fill:var(--c)">${s.no}</text></svg>`;
+    el.innerHTML = `<span class="bn">${esc(s.name)}</span><i class="more"></i>`;
     el.title = s.name;
     el.addEventListener("click", ev => { ev.stopPropagation(); openDetail(s); flyTo(s, true); });
     // 「ほかN軒」を押すと、重なっている札がばらけるところまで近づく
     el.querySelector(".more").addEventListener("click", ev => { ev.stopPropagation(); flyToGroup(s.group); });
     pinLayer.appendChild(el);
     s.el = el; s.v = new THREE.Vector3(s.x, s.top, s.z);
-  }
-  if (P.length) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
-    scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 })));
   }
 }
 
@@ -1069,7 +1180,7 @@ for (const p of places) {
 }
 function updatePlaces() {
   const W = innerWidth, H = innerHeight, boxes = [];
-  for (const s of shops) if (s.el.style.display !== "none" && s.sx !== undefined) boxes.push([s.sx - 70, s.sy - 82, s.sx + 70, s.sy + 2]);
+  for (const s of shops) if (s.el.style.display !== "none" && s.sx !== undefined) if (!s.far) boxes.push([s.sx - s.name.length * 6.5 - 12, s.sy + 6, s.sx + s.name.length * 6.5 + 12, s.sy + 34]);
   // 広い地名を先に。近い順
   const vis = [];
   for (const p of places) {
@@ -1141,8 +1252,63 @@ if (home) {
     s.bld = best;
   }
 }
-const hlMat = new THREE.MeshBasicMaterial({ color: 0xB4501A, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-const hlLineMat = new THREE.LineBasicMaterial({ color: 0xB4501A, transparent: true, opacity: 1 });
+// ---------- お店のピン（2026-12-09 ヤヌキ判断：光の柱はやめ、平らなピンが屋根の上でゆっくり回る） ----------
+// ピンはお店の色のしずく形に白い丸と番号（Canvas に描いて板に貼る。裏にも同じ板を貼り、回っても番号が読める）
+function pinTexture(color, no) {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 168;
+  const x = c.getContext("2d");
+  const P = new Path2D("M64 160 C64 160 10 96 10 58 A54 54 0 0 1 118 58 C118 96 64 160 64 160 Z");
+  x.fillStyle = color; x.fill(P);
+  x.lineWidth = 7; x.strokeStyle = "#fff"; x.lineJoin = "round"; x.stroke(P);
+  x.fillStyle = "rgba(0,0,0,.16)"; x.beginPath(); x.arc(64, 58, 31, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#fff"; x.beginPath(); x.arc(64, 55, 29, 0, Math.PI * 2); x.fill();
+  x.fillStyle = color; x.textAlign = "center"; x.textBaseline = "middle";
+  x.font = `900 ${no > 9 ? 30 : 36}px "Zen Kaku Gothic New", "Hiragino Sans", sans-serif`; x.fillText(String(no), 64, 57);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const PIN_W = 7, PIN_H = PIN_W * 168 / 128;
+const pinGeo = new THREE.PlaneGeometry(PIN_W, PIN_H); pinGeo.translate(0, PIN_H / 2, 0);
+const shadowGeo = new THREE.CircleGeometry(1, 32); shadowGeo.rotateX(-Math.PI / 2);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0b1626, transparent: true, opacity: .28, depthWrite: false });
+const pinRoot = new THREE.Group(); scene.add(pinRoot);
+const pinMeshes = []; window.__shops = shops;
+await document.fonts?.ready;
+for (const s of shops) {
+  // 屋根の上に立てる（建物が分からないお店は地面から）
+  // 屋根の高さは、建物の輪郭の地面のいちばん低い所＋高さ（建物の描き方と同じ）
+  if (s.bld) { let base = Infinity; const pts = s.bld[1]; for (let k = 0; k < pts.length; k += 2) base = Math.min(base, groundAt(pts[k], pts[k + 1])); s.roof = base + s.bld[0] + 0.7; }
+  else s.roof = s.gy + 0.3;
+  s.top = s.roof; s.v.set(s.x, s.roof, s.z);
+  const mat = new THREE.MeshBasicMaterial({ map: pinTexture(s.color, s.no), transparent: true, alphaTest: .4, side: THREE.FrontSide });
+  s.pinMat = mat;
+  const g = new THREE.Group(), spin = new THREE.Group();
+  const front = new THREE.Mesh(pinGeo, mat), back = new THREE.Mesh(pinGeo, mat); back.rotation.y = Math.PI;
+  front.userData.shop = back.userData.shop = s; pinMeshes.push(front, back);
+  spin.add(front, back); spin.rotation.y = s.no * 0.9;
+  const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.set(2.2, 1, 2.2);
+  g.add(spin, sh); g.position.set(s.x, s.roof, s.z);
+  g.userData = { spin, sh };
+  pinRoot.add(g); s.pinG = g;
+}
+// 毎フレーム：ゆっくり回す（約9秒で1回り）。遠いほど大きくして遠くからでも見えるように。選んだピンは大きく、少し速く
+let pinLast = 0;
+function pinStep(t) {
+  const dt = Math.min(.1, t - pinLast); pinLast = t;
+  for (const s of shops) {
+    const g = s.pinG, u = g.userData, on = shown(s);
+    g.visible = on; if (!on) continue;
+    const d = Math.hypot(s.x - drone.x, s.roof - drone.y, s.z - drone.z), sel = s === selected;
+    const k = Math.max(1, d / 280) * (sel ? 1.5 : 1);
+    u.spin.scale.setScalar(k);
+    u.spin.position.y = 1.2 * k + s.stackN * PIN_H * 1.05 * k + (sel ? Math.sin(t * 2.4) * .6 * k : 0);
+    u.spin.rotation.y += dt * (Math.PI * 2 / (sel ? 5 : 9));
+    u.sh.scale.set(2.2 * k, 1, 2.2 * k); u.sh.visible = s.stackN === 0;
+    const op = isM && selected && !sel ? .55 : 1; if (s.pinMat.opacity !== op) s.pinMat.opacity = op;   // スマホでお店を選んだら、ほかのピンは薄く
+  }
+}
+const hlMat = new THREE.MeshBasicMaterial({ color: 0xD97757, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+const hlLineMat = new THREE.LineBasicMaterial({ color: 0xD97757, transparent: true, opacity: 1 });
 const hl = new THREE.Group(); hl.renderOrder = 5; scene.add(hl);
 function highlight(s) {
   hl.clear();
@@ -1253,7 +1419,7 @@ function applyFilter() {
   const fn = document.getElementById("fnote");
   fn.hidden = !filt.open;
   fn.textContent = `営業時間が分かる ${nKnown}軒から選んでいます（分からない ${shops.length - nKnown}軒は外しています）`;
-  if (selected && !shown(selected)) closeDetail();
+  if (selected && !shown(selected) && !isM) closeDetail();   // スマホではカードを残し、ピンだけ消える
 }
 listEl.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () => {
   const f = b.dataset.f; filt[f] = !filt[f]; b.setAttribute("aria-pressed", String(filt[f])); applyFilter();
@@ -1290,24 +1456,175 @@ function openDetail(s) {
   selected = s; s.el.classList.add("sel"); highlight(s); orbit = null;
   listEl.querySelector(`li[data-id="${s.id}"]`)?.classList.add("sel");
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+  detailEl.classList.remove("bld");
   detailEl.style.setProperty("--c", s.color);
+  detailEl.style.setProperty("--ct", s.color.toUpperCase() === "#D97757" ? "#B05230" : s.color);   // 文字に使う色（オレンジは白の上で読める濃さに）
   const o = s.sched ? isOpen(s) : null;
-  detailEl.innerHTML = `<h3><b>${s.no}</b><span>${esc(s.name)}</span></h3>
+  const hl1 = s.comment.length ? `<q>${esc(s.comment.join(" ").slice(0, 26))}${s.comment.join(" ").length > 26 ? "…" : ""}</q><span>家守の華さん</span>` : s.note ? `<span>${esc(s.note.slice(0, 34))}${s.note.length > 34 ? "…" : ""}</span>` : "";
+  const sum = [s.hours && s.hours.split(/[／、]/)[0], s.closed, shortPrice(s.price)].filter(Boolean).map(esc).join(" ・ ");
+  detailEl.innerHTML = `${SHEET_TOP}<h3><b>${s.no}</b><span>${esc(s.name)}</span></h3>
     <div class="cat"><span class="tag">${esc(s.cat)}</span>${o === null ? "" : `<span class="tag ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`}${s.k ? `<span class="tag">家守おすすめ</span>` : ""}${heartsHtml(s)}</div>
     ${s.comment.length ? `<figure class="hana"><figcaption>家守の華さん</figcaption>${s.comment.map(esc).join("<br>")}</figure>` : s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
-    <div class="row"><button type="button" class="main" id="dGo">飛んでまわりを見る</button><button type="button" id="dClose">閉じる</button></div>`;
+    <div class="row"><button type="button" class="main" id="dGo">飛んでまわりを見る</button>${s.url ? `<a class="pg" href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ</a>` : ""}<button type="button" id="dClose">閉じる</button></div>
+    <div class="sum">${hl1 ? `<p class="s1">${hl1}</p>` : ""}${sum ? `<p class="s2">${sum}</p>` : ""}<p class="more">上へ引くと くわしく</p></div>
+    <div class="strip"><button type="button" id="sStop">止める</button><button type="button" id="sNext">次のお店 ›</button></div>`;
   detailEl.classList.add("open"); document.body.classList.add("dopen");
-  document.getElementById("dGo").onclick = () => flyTo(s, true);
-  document.getElementById("dClose").onclick = closeDetail;
+  document.getElementById("dGo").onclick = () => { flyTo(s, true); if (isM) sheetReplace("strip"); };
+  document.getElementById("dClose").onclick = closeAsked;
+  document.getElementById("dX").onclick = closeAsked;
+  document.getElementById("sStop").onclick = () => { flight = null; orbit = null; sheetReplace("card"); };
+  document.getElementById("sNext").onclick = () => {
+    const vis = shops.filter(shown), n = vis[(vis.indexOf(s) + 1) % vis.length] || s;
+    openDetail(n); flyTo(n, true); sheetReplace("strip");
+  };
+  sheetOnOpen();
 }
-function closeDetail() { highlight(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); }
+function closeDetail(keepSheet) { highlight(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose(); }
+// 閉じるボタン・×・Esc：スマホでは1段戻る（Safari の戻ると同じ）
+function closeAsked() { if (isM) sheetBack(); else closeDetail(); }
+// ---------- 2026-12-09 スマホ：下から引き出すシート1枚（ヤヌキ判断「go」。案は research/mobile_sheet_mock.html）----------
+// ① peek ふだん（低い段）／② list 一覧（半分）・listfull 一覧（全部。検索中）／③ card お店のカード（中身の高さ）／④ full 詳細（全部）／strip 飛んでまわりを見ている間の細い帯
+// 上へ動くたびに Safari の履歴に積み、下へは「戻る」で動く。だから左端からのスワイプでも1段ずつ戻る
+const SHEET_TOP = `<div class="grab" aria-hidden="true"></div><button type="button" class="x" id="dX" aria-label="閉じる">×</button>`;
+const SHEETS = ["peek", "list", "listfull", "card", "full", "strip"];
+const isDetailSheet = st => st === "card" || st === "full" || st === "strip";
+const isListSheet = st => st === "list" || st === "listfull";
+const mq = matchMedia("(max-width: 700px)");
+let isM = false, sheet = "peek", listScroll = 0;
+function setSheet(st) {
+  if (isListSheet(sheet) && !isListSheet(st)) listScroll = listEl.scrollTop;
+  const back = !isListSheet(sheet) && isListSheet(st);
+  sheet = st;
+  for (const c of SHEETS) document.body.classList.toggle("sh-" + c, isM && c === st);
+  if (back) requestAnimationFrame(() => { listEl.scrollTop = listScroll; });
+  if (st === "peek") listEl.scrollTop = 0;
+  if (st !== "listfull" && document.activeElement?.id === "q") document.activeElement.blur();
+  uiT = 0;   // 札を隠す範囲を測り直す
+}
+const depth = () => history.state?.misaki3d || 0;
+function sheetPush(st) { setSheet(st); history.pushState({ misaki3d: depth() + 1, sheet: st }, "", location.href); }
+function sheetReplace(st) { setSheet(st); history.replaceState({ ...(history.state || {}), misaki3d: depth(), sheet: st }, "", location.href); }
+function sheetBack() { if (depth() > 0) history.back(); else { if (isDetailSheet(sheet)) closeDetail(true); setSheet("peek"); } }
+function sheetHome() {   // ①へ（積んだ段をまとめて戻る）
+  if (sheet === "peek") return;
+  if (depth() > 0) history.go(-depth()); else { closeDetail(true); setSheet("peek"); }
+}
+addEventListener("popstate", e => {
+  if (!isM) return;
+  let st = e.state?.sheet || "peek";
+  if (isDetailSheet(st) && !detailEl.classList.contains("open")) st = "peek";
+  if (!isDetailSheet(st) && detailEl.classList.contains("open")) closeDetail(true);
+  if (st === "strip") st = "card";   // 戻って来た時は動きを止めてカードで
+  setSheet(st);
+});
+// お店（建物）を開いた：一覧・ふだんからは③を積む。③④・帯からは③に置き換える
+function sheetOnOpen() {
+  if (!isM) return;
+  if (isDetailSheet(sheet)) sheetReplace("card"); else sheetPush("card");
+  detailEl.scrollTop = 0;
+}
+// ほかの操作（ひとまわり・地名へ飛ぶ・絞り込みで外れた）で詳細が閉じた：シートだけ①に戻す（履歴は次の戻るで消化）
+function sheetOnClose() { if (isM && isDetailSheet(sheet)) setSheet(isListSheet(history.state?.sheet) ? history.state.sheet : "peek"); }
+const sheetUp = () => ({ peek: () => sheetPush("list"), list: () => sheetPush("listfull"), card: () => sheetPush("full"), strip: () => sheetReplace("card") })[sheet]?.();
+const sheetDown = () => { if (sheet !== "peek") sheetBack(); };
+// つまみ・検索の帯・お店の名前のあたりを上下に引くとシートが動く（指を離した時の向きで1段）。つまみを押すだけでも1段
+{
+  let d = null;
+  const zones = "#shoplist .grab, #shoplist .search, #shoplist h2, #shoplist #credit, #detail .grab, #detail h3, #detail .cat, #detail .sum";
+  addEventListener("pointerdown", e => {
+    if (!isM || e.button > 0) return;
+    const z = e.target.closest(zones); if (!z) return;
+    const el = z.closest("#shoplist, #detail");
+    d = { y: e.clientY, h: el.offsetHeight, el, moved: false, grab: !!e.target.closest(".grab"), t: performance.now(), id: e.pointerId };
+  }, true);
+  addEventListener("pointermove", e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.abs(dy) < 8) return;
+    if (!d.moved) { d.moved = true; d.el.style.transition = "none"; if (document.activeElement?.id === "q") document.activeElement.blur(); }
+    d.el.style.height = Math.max(60, Math.min(innerHeight - 40, d.h - dy)) + "px";
+    d.el.style.maxHeight = "none";
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dy = e.clientY - d.y, { el, moved, grab } = d; d = null;
+    el.style.transition = ""; el.style.height = ""; el.style.maxHeight = "";
+    if (moved) { if (dy < -30) sheetUp(); else if (dy > 30) sheetDown(); window.__sheetDragged = performance.now(); }
+    else if (grab) { if (sheet === "peek" || sheet === "card" || sheet === "strip") sheetUp(); else sheetDown(); }
+  };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  // 引いた直後の click（検索欄にフォーカス・帯を押す）は無視
+  addEventListener("click", e => { if (isM && performance.now() - (window.__sheetDragged || 0) < 350 && e.target.closest(zones)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  // 一覧・詳細をいちばん上まで戻してから、さらに下へ引くと1段下がる
+  for (const el of [listEl, detailEl]) {
+    let ty = null;
+    el.addEventListener("touchstart", e => { ty = el.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+    el.addEventListener("touchmove", e => {
+      if (document.activeElement?.id === "q" && e.target.closest("ol")) document.activeElement.blur();   // 一覧を動かすとキーボードを閉じる
+      if (ty === null || el.scrollTop > 0) return;
+      if (e.touches[0].clientY - ty > 60 && !e.target.closest(zones)) { ty = null; sheetDown(); }
+    }, { passive: true });
+  }
+}
+// ふだんの帯を押すと一覧（半分）。検索欄を押すと一覧（全部）にしてキーボード
+listEl.addEventListener("click", e => {
+  if (!isM || sheet !== "peek" || e.target.closest("input, a, button")) return;
+  if (e.target.closest(".grab")) return;
+  sheetPush("list");
+});
+document.getElementById("q").addEventListener("focus", () => { if (isM && sheet !== "listfull") sheetPush("listfull"); });
+{
+  const c = document.createElement("button"); c.type = "button"; c.id = "qCancel"; c.textContent = "キャンセル";
+  document.querySelector("#shoplist .search").after(c);
+  c.addEventListener("click", () => { const q = document.getElementById("q"); q.value = ""; query = ""; document.getElementById("qClear").hidden = true; applyFilter(); sheetBack(); });
+  const g = document.createElement("div"); g.className = "grab"; g.setAttribute("aria-hidden", "true"); listEl.prepend(g);
+}
+// 地図の上の細い帯（④の上 56px）を押すと③へ
+document.getElementById("sheetBack").addEventListener("click", () => sheetBack());
+// 上の段：⋯ に 写真／絵地図・鳶の声・操作の説明 をしまう。✈ 飛ぶ で飛ぶボタンを出す
+const moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu");
+const flyBtn = document.getElementById("flyBtn"), hintEl = document.getElementById("hint");
+const helpItem = document.createElement("button"); helpItem.type = "button"; helpItem.id = "helpItem"; helpItem.className = "panel"; helpItem.textContent = "操作の説明";
+helpItem.addEventListener("click", () => { showHint(); setMore(false); });
+const setMore = o => { moreMenu.hidden = !o; moreBtn.setAttribute("aria-expanded", String(o)); };
+moreBtn.addEventListener("click", e => { e.stopPropagation(); setMore(moreMenu.hidden); });
+addEventListener("pointerdown", e => { if (!moreMenu.hidden && !e.target.closest("#moreMenu, #moreBtn")) setMore(false); });
+flyBtn.addEventListener("click", () => { const o = !document.body.classList.contains("flyon"); document.body.classList.toggle("flyon", o); flyBtn.setAttribute("aria-pressed", String(o)); uiT = 0; });
+function showHint() { hintEl.hidden = false; clearTimeout(showHint.t); showHint.t = setTimeout(() => { hintEl.hidden = true; }, 7000); }
+document.getElementById("hintX").addEventListener("click", () => { hintEl.hidden = true; });
+// スマホ幅とパソコン幅の切り替え（向きを変えた時も）
+function layoutFor(m) {
+  isM = m;
+  document.body.classList.toggle("m", m);
+  const top = document.getElementById("topBtns"), credit = document.getElementById("credit");
+  if (m) {
+    moreMenu.append(document.getElementById("viewBtn"), document.getElementById("tobiBtn"), helpItem);
+    listEl.querySelector("h2").after(credit);
+    listEl.classList.remove("min");
+    if (!history.state?.misaki3d) history.replaceState({ ...(history.state || {}), misaki3d: 0, sheet: "peek" }, "", location.href);
+    setSheet(detailEl.classList.contains("open") ? "card" : "peek");
+    try { if (!localStorage.getItem("misaki3dHint")) { localStorage.setItem("misaki3dHint", "1"); setTimeout(showHint, 1200); } } catch (e) {}
+  } else {
+    top.prepend(document.getElementById("viewBtn")); document.getElementById("todBtn").after(document.getElementById("tobiBtn"));
+    helpItem.remove(); setMore(false);
+    document.body.append(credit);
+    setSheet(sheet);
+  }
+  document.getElementById("listToggle").textContent = listEl.classList.contains("min") ? "ひらく" : "たたむ";
+}
 applyFilter();   // 一覧の「営業中」を最初に入れる
 // そのお店へ飛ぶ：今の向きのまま、お店の手前 90m・地面から 45m に 1.6 秒で移る
 let flight = null;
-const aimBias = () => innerWidth < 700 && document.body.classList.contains("dopen") ? -0.13 : 0;
+// スマホでシートが出ている間は、お店を「上の段の下〜シートの上」の真ん中に寄せる
+const aimBias = () => {
+  if (!isM || !document.body.classList.contains("dopen")) return 0;
+  const H = innerHeight, bot = Math.min(H, detailEl.getBoundingClientRect().top || H), cy = (60 + bot) / 2;
+  const f = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return -Math.atan((H / 2 - cy) / f);
+};
 function flyTo(s, spin) {
   const yaw = drone.yaw, back = 90;
   const tx = s.x + Math.sin(yaw) * back, tz = s.z + Math.cos(yaw) * back;
@@ -1346,7 +1663,7 @@ let uiRects = [], uiT = 0;
 function measureUI() {
   const now = performance.now(); if (now - uiT < 300) return; uiT = now;
   uiRects = [];
-  for (const id of ["brand", "help", "topBtns", "shoplist", "detail", "mini", "pad", "caption", "credit"]) {
+  for (const id of ["brand", "help", "topBtns", "shoplist", "detail", "mini", "pad", "caption", "credit", "flyBtn", "moreMenu", "hint"]) {
     const el = document.getElementById(id); if (!el || !el.offsetWidth) continue;
     const r = el.getBoundingClientRect(); if (r.width) uiRects.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
   }
@@ -1363,14 +1680,14 @@ function updatePins() {
     s.d = Math.hypot(s.x - drone.x, s.top - drone.y, s.z - drone.z);
     if (pv.z > 1 || pv.x < -1.2 || pv.x > 1.2 || pv.y < -1.2 || pv.y > 1.2 || s.d > 4000) { s.el.style.display = "none"; continue; }
     s.sx = (pv.x + 1) / 2 * W; s.sy = (1 - pv.y) / 2 * H;
-    if ((s.sx < 24 || s.sx > W - 24 || s.sy < 60 || underUI(s.sx, s.sy) || underUI(s.sx, s.sy - 50) || underUI(s.sx - 55, s.sy - 52) || underUI(s.sx + 55, s.sy - 52))) { s.el.style.display = "none"; continue; }
+    if ((s.sx < 24 || s.sx > W - 24 || s.sy < 40 || underUI(s.sx, s.sy) || underUI(s.sx, s.sy - 40) || underUI(s.sx - 50, s.sy + 22) || underUI(s.sx + 50, s.sy + 22))) { s.el.style.display = "none"; continue; }
     vis.push(s);
   }
   vis.sort((a, b) => (b === selected) - (a === selected) || a.d - b.d);
   const leaders = [];
   for (const s of vis) {
     const far = s.d > 700 && s !== selected;
-    const L = s === selected ? null : leaders.find(l => Math.abs(l.sx - s.sx) < (l.far && far ? 26 : 120) && Math.abs(l.sy - s.sy) < (l.far && far ? 30 : 58));
+    const L = s === selected ? null : leaders.find(l => Math.abs(l.sx - s.sx) < (l.far && far ? 24 : 110) && Math.abs(l.sy - s.sy) < (l.far && far ? 24 : 28));
     if (L) { L.group.push(s); s.el.style.display = "none"; continue; }
     s.far = far; s.group = [s]; leaders.push(s);
     s.el.style.display = "";
@@ -1383,7 +1700,7 @@ function updatePins() {
     const n = L.group.length - 1;
     L.el.classList.toggle("has", n > 0);
     const m = L.el.querySelector(".more");
-    if (n > 0 && m.dataset.n !== String(n)) { m.dataset.n = String(n); m.textContent = `ほか${n}軒`; m.title = L.group.slice(1).map(o => o.no + " " + o.name).join("\n"); }
+    if (n > 0 && m.dataset.n !== String(n)) { m.dataset.n = String(n); m.textContent = `+${n}`; m.title = L.group.slice(1).map(o => o.no + " " + o.name).join("\n"); }
   }
 }
 
@@ -1393,6 +1710,8 @@ const helpEl = document.getElementById("help");
 const toggleHelp = open => { const o = open ?? helpEl.classList.contains("min"); helpEl.classList.toggle("min", !o); document.getElementById("helpBtn").setAttribute("aria-expanded", String(o)); };
 document.getElementById("helpBtn").addEventListener("click", () => toggleHelp());
 document.getElementById("helpClose").addEventListener("click", () => toggleHelp(false));
+layoutFor(mq.matches);
+mq.addEventListener("change", e => layoutFor(e.matches));
 if (hash.get("shop")) {
   const s = shops.find(o => o.id === hash.get("shop"));
   if (s) { openDetail(s); flyTo(s); Object.assign(drone, flight.to); flight = null; }
@@ -1401,8 +1720,8 @@ if (hash.get("shop")) {
 // ---------- 三崎をひとまわり（案内つきの自動飛行） ----------
 // 各場所：見る先(tx,tz)、カメラの向き(yaw。0=北を見る)、見る先からの水平距離 d、地面からの高さ h、とどまる秒数
 const TOUR = [
-  { t: "三崎港", p: "マグロの水揚げで知られる港です。柿色の札が食べるお店、青い札が買うお店（番号は港から近い順）。", at: M.misaki_port, yaw: Math.PI, d: 420, h: 220, hold: 6 },
-  { t: "港のまわりのお店", p: "お店は港の通りに集まっています。札を押すと、お店のことが出ます（家守のおすすめには華さんのひとことも）。", at: M.misaki_port, yaw: Math.PI * 0.72, d: 170, h: 70, hold: 6 },
+  { t: "三崎港", p: "マグロの水揚げで知られる港です。オレンジのピンが食べるお店、青いピンが買うお店（番号は港から近い順）。", at: M.misaki_port, yaw: Math.PI, d: 420, h: 220, hold: 6 },
+  { t: "港のまわりのお店", p: "お店は港の通りに集まっています。ピンや札を押すと、お店のことが出ます（家守のおすすめには華さんのひとことも）。", at: M.misaki_port, yaw: Math.PI * 0.72, d: 170, h: 70, hold: 6 },
   // 城ヶ島大橋：南東の海の上（高さ50m・北西向き）から、ドローンのように橋へ寄りながら少し下がり、左へ振って富士山を入れる
   { t: "城ヶ島大橋", p: "三崎と城ヶ島を結ぶ長さ575mの橋。海の上の赤い桁は、日本で初めて使われた鋼の箱桁です（1960年開通・Wikipedia）。晴れた日は、海の向こうの山並みの上に富士山（約85km）。5月1日頃と8月11日頃は、夕日が山頂に沈むダイヤモンド富士（富士山とともに）。",
     at: M.jogashima_bridge, hold: 13,
@@ -1472,7 +1791,7 @@ addEventListener("keydown", e => {
   if (e.code === "Digit1") { endTour(true); goPort(); }
   if (e.code === "Digit2") { endTour(true); goJoga(); }
   if (e.code === "KeyL") document.getElementById("shoplist").classList.toggle("min");
-  if (e.code === "Escape") closeDetail();
+  if (e.code === "Escape") closeAsked();
   keys.add(e.code);
   if (e.code.startsWith("Arrow") || e.code === "Space") e.preventDefault();
 });
@@ -1525,7 +1844,10 @@ document.getElementById("compass").addEventListener("click", () => {
 // ポインターロックが使えない画面（アプリ内のブラウザ枠など）ではドラッグだけで操作する
 let lockOK = true;
 cv.addEventListener("click", e => {
-  if (document.pointerLockElement !== cv && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6 && pickBuilding(e.clientX, e.clientY)) return;
+  if (document.pointerLockElement !== cv && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
+    if (pickBuilding(e.clientX, e.clientY)) return;
+    if (isM) { sheetHome(); return; }   // スマホ：何もない地図を押すと①へ
+  }
   if (!lockOK || document.pointerLockElement === cv || !cv.requestPointerLock) return;
   try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { lockOK = false; }); } catch (e) { lockOK = false; }
 });
@@ -1559,26 +1881,30 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function openBuilding(bi) {
   const b = buildings[bi], inf = (binfo && binfo[bi]) || ["", "", null, "d", ""];
   const [name, kind, lv, src, osm] = inf;
-  closeDetail();
+  closeDetail(true);
   highlight({ bld: b, color: "#4F6070" });
   const h = b[0];
   const hText = src === "h" ? `約 ${h} m（OpenStreetMap の記録）` : src === "l" ? `約 ${h} m（${lv}階 × 3m の目安）` : "分からない（記録が無いので 6m で描いています）";
   const inShops = shops.filter(s => s.bld === b);
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
   detailEl.style.setProperty("--c", "#4F6070");
-  detailEl.innerHTML = `<h3><span>${esc(name || "建物")}</span></h3>
+  detailEl.innerHTML = `${SHEET_TOP}<h3><span>${esc(name || "建物")}</span></h3>
     <dl>${row("種類", kind || "分からない")}${row("高さ", hText)}${row("階数", lv != null ? lv + "階" : "分からない")}</dl>
     ${inShops.length ? `<div class="bshops">${inShops.map(s => `<button type="button" data-id="${s.id}">${s.no} ${esc(s.name)}</button>`).join("")}</div>` : ""}
     <p class="bnote">三崎の建物で高さの記録があるのは、ごく一部です。${osm ? `<a href="https://www.openstreetmap.org/${esc(osm)}" target="_blank" rel="noopener">OpenStreetMap で見る</a>` : ""}</p>
     <div class="row"><button type="button" id="dClose">閉じる</button></div>`;
   detailEl.querySelectorAll(".bshops button").forEach(x => x.onclick = () => { const s = shops.find(o => o.id === x.dataset.id); openDetail(s); flyTo(s, true); });
-  document.getElementById("dClose").onclick = closeDetail;
+  document.getElementById("dClose").onclick = closeAsked;
+  document.getElementById("dX").onclick = closeAsked;
   detailEl.classList.add("open"); document.body.classList.add("dopen");
+  detailEl.classList.add("bld"); sheetOnOpen();
 }
 function pickBuilding(cx, cy) {
   if (!bldMesh) return false;
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  const pHit = ray.intersectObjects(pinMeshes.filter(m => m.parent.parent.visible), false)[0];
+  if (pHit && pHit.distance < 3000) { const s = pHit.object.userData.shop; openDetail(s); flyTo(s, true); return true; }
   const hit = ray.intersectObject(bldMesh, false)[0];
   if (!hit || hit.distance > 2500) return false;
   const tHit = ray.intersectObject(terrain, false)[0];
@@ -1916,6 +2242,7 @@ function tick() {
   const st = `${dir}向き・地面から ${(drone.y - g).toFixed(0)}m`;
   if (status.textContent !== st) status.textContent = st;
   renderer.render(scene, camera);
+  pinStep(performance.now() / 1000);
   updatePins();
   updatePlaces();
   drawMini();
