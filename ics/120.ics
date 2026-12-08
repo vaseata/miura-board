@@ -1,0 +1,24 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-120@vaseata.github.io
+DTSTAMP:20261208T220249Z
+DTSTART:20261212T030000Z
+DTEND:20261212T070000Z
+SUMMARY:現役プロ野球コーチ＆レジェンドOB選手による野
+ 球教室
+LOCATION:潮風スポーツ公園野球場
+DESCRIPTION:12/12(土)12時受付〜16時、潮風スポーツ公園野球
+ 場で西武・立花義家コーチと元ヤクルト・中日の川崎
+ 憲次郎さんの野球教室。年中〜小3、当日先着50名、無
+ 料。荒天時は潮風アリーナ研修室\n※12時受付。年中〜
+ 小学3年生・当日先着50名・無料。大雨・荒天時は潮風
+ アリーナ研修室\n出典: https://www.city.miura.kanagawa.jp/kanko_bu
+ nka_sports/leisure_sports/1/9577.html\n最近の三浦: https://vaseata.gi
+ thub.io/miura-board/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR

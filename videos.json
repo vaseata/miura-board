@@ -2,6 +2,29 @@
  "_note": "YouTube 検索の結果。yt_fetch.py が管理。手で足すなら python3 yt_fetch.py <videoId>",
  "videos": [
   {
+   "id": "dZa3fvQAwUw",
+   "title": "城ヶ島雨情",
+   "channel": "Yuki Nagaho - Topic",
+   "published_text": "",
+   "views": "35,128回視聴",
+   "length": "4:40",
+   "published": "2026-12-09",
+   "fetched": "2026-12-09",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "MOkZUavnHM4",
+   "title": "Miura Beach Live Cam Japan 24/7 🌊 Ocean Waves for Sleep & Study | 三浦海岸ライブカメラ 24時間 波の音・海・睡眠・作業用",
+   "channel": "湾岸Go (TOKYO BAY LIVE CAMERA)",
+   "published_text": "",
+   "views": "",
+   "length": "",
+   "live": true,
+   "published": "2026-12-09",
+   "fetched": "2026-12-09",
+   "q": "三浦海岸"
+  },
+  {
    "id": "r5aiKG6syiQ",
    "title": "【城ヶ島】ウェディング前撮り | 結婚式オープニングムービー | 不思議",
    "channel": "Wedding328",
@@ -22,18 +45,6 @@
    "published": "2026-12-08",
    "fetched": "2026-12-08",
    "q": "城ヶ島"
-  },
-  {
-   "id": "49NubJ78KWU",
-   "title": "【LIVE】三浦海岸ライブカメラ(Live Camera in Miura Beach)",
-   "channel": "WITH SEA",
-   "published_text": "",
-   "views": "",
-   "length": "",
-   "live": true,
-   "published": "2026-12-08",
-   "fetched": "2026-12-08",
-   "q": "三浦海岸"
   },
   {
    "id": "5JVtVYPN0r0",
@@ -89,6 +100,28 @@
    "published": "2026-12-06",
    "fetched": "2026-12-07",
    "q": "油壺"
+  },
+  {
+   "id": "GndvP_H9bRk",
+   "title": "潮風に誘われて。スピリットレーシングで走る城ヶ島｜アラサーOLの週末Vlog",
+   "channel": "MEGUMI DRIVE  ",
+   "published_text": "3 日前",
+   "views": "9,766回視聴",
+   "length": "8:11",
+   "published": "2026-12-06",
+   "fetched": "2026-12-09",
+   "q": "城ヶ島"
+  },
+  {
+   "id": "N7F_dIm7gKg",
+   "title": "＃1【神奈川県】 三崎港でタチウオ狙って夜釣り",
+   "channel": "ハシクラの休日",
+   "published_text": "3 日前",
+   "views": "75回視聴",
+   "length": "4:00",
+   "published": "2026-12-06",
+   "fetched": "2026-12-09",
+   "q": "三崎港"
   },
   {
    "id": "4wdaZeQikCk",
@@ -188,39 +221,6 @@
    "published": "2026-12-01",
    "fetched": "2026-12-01",
    "q": "城ヶ島"
-  },
-  {
-   "id": "O__rwnH7Ay0",
-   "title": "海が血で染まったから「油壺」なのか ― 地名の由来を検証する",
-   "channel": "トシデン堂",
-   "published_text": "8 時間前",
-   "views": "3回視聴",
-   "length": "6:31",
-   "published": "2026-12-01",
-   "fetched": "2026-12-01",
-   "q": "油壺"
-  },
-  {
-   "id": "8psr1KBhhZU",
-   "title": "2026年11月29日三浦市三崎朝市",
-   "channel": "びんちゃん貧乏な",
-   "published_text": "1 日前",
-   "views": "2,534回視聴",
-   "length": "13:54",
-   "published": "2026-11-30",
-   "fetched": "2026-12-01",
-   "q": "三浦市"
-  },
-  {
-   "id": "p1fxaHrKg5o",
-   "title": "【神奈川・三浦半島】海が見える絶景低山「三浦富士」へ！手軽に歩けてみかん狩りも楽しむ休日ハイク",
-   "channel": "まるまるの登山　50歳からの夫婦登山",
-   "published_text": "8 日前",
-   "views": "102回視聴",
-   "length": "8:23",
-   "published": "2026-11-29",
-   "fetched": "2026-12-07",
-   "q": "三浦海岸"
   }
  ]
 }

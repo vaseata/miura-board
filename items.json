@@ -3739,6 +3739,36 @@
      "opened": "2026-12-07"
     }
    ]
+  },
+  {
+   "id": 120,
+   "date": "2026-12-12",
+   "area": "三浦市",
+   "category": "イベント",
+   "headline": "12/12 潮風スポーツ公園でプロ野球コーチの野球教室",
+   "headline_en": "12/12 Free baseball class by pro coaches at Shiokaze Sports Park",
+   "fact": "12/12(土)12時受付〜16時、潮風スポーツ公園野球場で西武・立花義家コーチと元ヤクルト・中日の川崎憲次郎さんの野球教室。年中〜小3、当日先着50名、無料。荒天時は潮風アリーナ研修室",
+   "talk": "今週土曜、川崎憲次郎さんが三浦で子どもに野球を教えるそうです。道具は借りられますよ",
+   "confidence": "🟢",
+   "image": "miura_shiyakusho",
+   "tags": [
+    "スポーツ",
+    "子ども"
+   ],
+   "cal": {
+    "title": "現役プロ野球コーチ＆レジェンドOB選手による野球教室",
+    "place": "潮風スポーツ公園野球場",
+    "start": "12:00",
+    "end": "16:00",
+    "note": "12時受付。年中〜小学3年生・当日先着50名・無料。大雨・荒天時は潮風アリーナ研修室"
+   },
+   "sources": [
+    {
+     "url": "https://www.city.miura.kanagawa.jp/kanko_bunka_sports/leisure_sports/1/9577.html",
+     "title": "三浦市 2026-12-08",
+     "opened": "2026-12-09"
+    }
+   ]
   }
  ]
 }
