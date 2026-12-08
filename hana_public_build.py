@@ -25,6 +25,9 @@ _hm = HERE / "home.local.json"
 _h = json.load(open(_hm)) if _hm.exists() else None
 HOME_GUEST = json.dumps({"name": "三浦A邸", "lat": round(_h["lat"], 5), "lon": round(_h["lon"], 5)}, ensure_ascii=False) if _h else None
 HOMENOTE_GUEST = "赤い家のピンが三浦A邸です。"
+HOMENOTE_GUEST_EN = "The red house pin is Miura A-tei (the house)."
+# 2026-12-08 ヤヌキ判断：公開のおすすめマップ（GitHub Pages）にも A邸の位置を出す（だれでも見られる形）
+PUBLIC_HOME = True
 EXAGNOTE_EN = "Land and building heights are true to scale." if EXAG == 1 else f"Heights are exaggerated {EXAG}x."
 IMAGES = json.load(open(HERE / "places.json", encoding="utf-8"))["images"]
 HIDE_FLAG = ("今はおすすめしない", "閉店・移転した")
@@ -165,8 +168,9 @@ def render(tpl, data, draft, flat="", guest=False, lang="ja", page="map-preview.
     X = TXT[lang]
     banner = X["draft"] if draft else ""
     robots = '<meta name="robots" content="noindex,nofollow">' if draft or guest else ""
-    home = HOME_GUEST if guest and HOME_GUEST else "null"
-    note = HOMENOTE_GUEST if guest and HOME_GUEST else ""
+    show = (guest or PUBLIC_HOME) and HOME_GUEST
+    home = (HOME_GUEST.replace('"三浦A邸"', '"Miura A-tei"') if lang == "en" else HOME_GUEST) if show else "null"
+    note = (HOMENOTE_GUEST if lang == "ja" else HOMENOTE_GUEST_EN) if show else ""
     return (tpl.replace("%%DATA%%", json.dumps(data, ensure_ascii=False)).replace("%%KEEPER%%", KEEPER)
                .replace("%%DRAFT%%", banner).replace("%%ROBOTS%%", robots)
                .replace("%%FLAT%%", flat).replace("%%EXAGNOTE%%", EXAGNOTE if lang == "ja" else EXAGNOTE_EN).replace("%%EXAG%%", str(EXAG)).replace("%%STRUCT%%", STRUCT)
@@ -205,7 +209,7 @@ def main():
         pre = rows(doc, True, lang)
         (d / "map-preview.html").write_text(render(tpl3, pre, True, "map-flat.html", lang=lang, page="map-preview.html"), encoding="utf-8")
         (d / "map-flat.html").write_text(render(tpl, pre, True, lang=lang, page="map-flat.html"), encoding="utf-8")
-        print(f"guide/{'en/' if lang == 'en' else ''}map-preview.html（3D）・map-flat.html（予備の平面）: {len(pre)}件（下書き・A邸の位置なし）")
+        print(f"guide/{'en/' if lang == 'en' else ''}map-preview.html（3D）・map-flat.html（予備の平面）: {len(pre)}件（下書き・A邸の位置" + ("あり" if PUBLIC_HOME and HOME_GUEST else "なし") + "）")
     (OUT / "map3d-preview.html").write_text(REDIRECT.format(to="map-preview.html"), encoding="utf-8")
     if HOME_GUEST:
         (HERE / "map3d-guest.src.html").write_text(render(tpl3, rows(doc, True), True, "guide/map-flat.html", guest=True), encoding="utf-8")

@@ -106,7 +106,7 @@ h2 small{font-size:13px;font-weight:500;color:var(--ink-2)}
 
 <section class="mapcard" aria-label="%%T_MAPLABEL%%">
   <div id="map" role="application" aria-label="%%T_MAP%%"></div>
-  <div class="mapfoot">%%T_MAPFOOT%%</div>
+  <div class="mapfoot">%%T_MAPFOOT%% %%HOMENOTE%%</div>
 </section>
 
 <h2 id="lh">%%T_LIST%% <small id="lc"></small></h2>
@@ -120,7 +120,7 @@ h2 small{font-size:13px;font-weight:500;color:var(--ink-2)}
 %%OPENJS%%
 <script>
 (function(){
-var D=%%DATA%%, KEEPER="%%KEEPER%%";
+var D=%%DATA%%, KEEPER="%%KEEPER%%", HOME=%%HOME%%;
 var CATS=%%T_CATS%%, T=%%T_JS%%;
 var st={cat:"all",sc:""};
 function $(s){return document.querySelector(s)}
@@ -158,6 +158,8 @@ function render(){
      +'</div></article>'});
   $("#list").innerHTML=rows.length?html:'<div class="empty">'+T.empty+'</div>';
   $("#lc").textContent=rows.length+T.count;
+  if(HOME){var hi=L.divIcon({className:"",html:'<div class="pin" style="width:34px;height:34px;background:#B8243A;color:#fff;border-radius:50%" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 3.2 2.5 11.4h2.7V20h5.1v-5.4h3.4V20h5.1v-8.6h2.7z"/></svg></div>',iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-16]});
+    L.marker([HOME.lat,HOME.lon],{icon:hi,title:HOME.name,zIndexOffset:1000}).bindPopup("<b>"+HOME.name+"</b>").addTo(map);pts.push([HOME.lat,HOME.lon])}
   if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(.15));else map.setView([35.1415,139.6195],15);
   document.querySelectorAll(".item").forEach(function(el){el.onclick=function(e){if(e.target.closest("a"))return;var m=markers[el.dataset.id];if(m){window.scrollTo({top:$("#map").getBoundingClientRect().top+window.scrollY-12});group.zoomToShowLayer(m,function(){map.setView(m.getLatLng(),Math.max(map.getZoom(),17));m.openPopup()})}}});
 }

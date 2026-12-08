@@ -83,6 +83,10 @@ def gps_in(path):
     except Exception:
         return False
 
+# 2026-12-08 ヤヌキ判断：おすすめマップ（公開）には A邸の位置を出してよい。この4ファイル（◎ができたら map.html 系も）だけ座標の点検から外す
+HOME_OK = {'guide/map-preview.html', 'guide/en/map-preview.html', 'guide/map-flat.html', 'guide/en/map-flat.html',
+           'guide/map.html', 'guide/en/map.html', 'guide/map-flat-final.html', 'guide/en/map-flat-final.html'}
+
 def check_now(terms, coords):
     found = []
     for f in tracked_files():
@@ -100,7 +104,7 @@ def check_now(terms, coords):
         for k, v in terms:
             if v in t:
                 found.append((k, f))
-        if coords and re.search(re.escape(coords[0]) + r'\d*\D{1,40}' + re.escape(coords[1]), t):
+        if coords and f not in HOME_OK and re.search(re.escape(coords[0]) + r'\d*\D{1,40}' + re.escape(coords[1]), t):
             found.append(('A邸の座標', f))   # 緯度と経度が組で並んでいるときだけ（近くの名所と別々に当たるのを除く）
     return found
 
