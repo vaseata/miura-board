@@ -21,7 +21,7 @@ if PROTO:
     OUT = HERE / "stay_proto"
 DEMO = "--demo" in sys.argv              # 人に見せる試作版（2026-11-14 鍋パーティー用）：stay/ に書く。記入待ちは正直に札で出し、
                                          # 写真の無いカードは文字だけ、写真待ちの枠は隠す。外の読みものには公開済みの場所写真（CC0）を付ける
-DEMO_IMG = {"三崎の1日とこの家の楽しみ": "../img/misaki_harbor.jpg", "家守のおすすめマップ": "../img/misaki_harbor.jpg", "お店・名所": "../img/jogashima_harbor.jpg",
+DEMO_IMG = {"三崎の1日とこの家の楽しみ": "../img/misaki_harbor.jpg", "おすすめマップ": "../img/misaki_harbor.jpg", "お店・名所": "../img/jogashima_harbor.jpg",
             "最近の三浦": "../img/miura_beach.jpg", "歴史さんぽ": "../img/jogashima_lighthouse.jpg"}
 
 # トップのカードに付けるサムネイル（hrefの先頭部分 → 写真のkey）。写真が無ければダミー画像になる
@@ -29,7 +29,7 @@ CARD_IMG = {"chusha.html": "parking", "tochaku.html#ikikata": "bus", "tochaku.ht
             "setsubi.html": "kitchen", "ofuro.html": "bath", "gomi.html": "gomibako", "rules.html": "washitsu",
             "raihou.html": "genkan", "bosai.html": "koudai", "konnatoki.html": "kyuto", "shuppatsu.html": "linenbox",
             "mochimono.html": "season", "faq.html": "kitchen"}
-CARD_IMG_BY_NAME = {"防災マップ（3D）": "hazard", "おうちを探検（3D）": "tour", "家守のおすすめマップ": "map",
+CARD_IMG_BY_NAME = {"防災マップ（3D）": "hazard", "おうちを探検（3D）": "tour", "おすすめマップ": "map",
                     "お店・名所": "guide", "最近の三浦": "news", "歴史さんぽ": "history"}
 
 def photo_src(key):

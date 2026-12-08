@@ -33,7 +33,7 @@ UI_CSS = """
 .sn.has-sos .sn-in{flex-wrap:wrap}
 @media (max-width:359px){.sn.has-sos .sn-in{mask-image:none;-webkit-mask-image:none}}
 @media print{.sn,.bn,.lang{display:none!important}body{padding-bottom:0!important}}
-/* 家守のおすすめマップの入口（2026-11-14 ヤヌキ依頼「目立つ場所に」） */
+/* おすすめマップの入口（2026-11-14 ヤヌキ依頼「目立つ場所に」） */
 .hana{display:grid;grid-template-columns:1fr;margin:16px 0 0;border:1.5px solid var(--sea);border-radius:14px;overflow:hidden;background:var(--bg);color:var(--ink);text-decoration:none}
 .hana img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
 .hana .hx{padding:12px 16px 14px}
@@ -109,11 +109,11 @@ def sitenav(current, root, lang="ja", is_top=False, sos=False):
 
 
 def hana_banner(root, lang="ja"):
-    """家守のおすすめマップへの大きな入口（滞在ガイドとガイドブックのトップ）。地図の絵は OpenStreetMap。"""
+    """おすすめマップへの大きな入口（滞在ガイドとガイドブックのトップ）。地図の絵は OpenStreetMap。"""
     en = lang == "en"
     href = root + ("guide/en/map-preview.html" if en else "guide/map-preview.html")
-    k, t, sub, go = (("HOUSE MANAGER'S PICKS", "Recommended food & shops map", "Places to eat and shop nearby, with today's opening status", "Open the map")
-                     if en else ("三崎・城ヶ島", "家守のおすすめマップ", "三崎・城ヶ島の、ごはんと買い物のお店。今日やっているかも分かります", "地図をひらく"))
+    k, t, sub, go = (("MISAKI & JOGASHIMA", "Recommended map", "Places to eat and shop nearby, with today's opening status", "Open the map")
+                     if en else ("三崎・城ヶ島", "おすすめマップ", "三崎・城ヶ島の、ごはんと買い物のお店。今日やっているかも分かります", "地図をひらく"))
     hl = ""
     return (f'<a class="hana" href="{_esc(href)}"{hl}><img src="{_esc(root)}img/brand/hana-map.jpg" alt="" width="800" height="397" loading="lazy">'
             f'<span class="hx"><span class="hk">{k}</span><b>{t}</b><span class="hs">{sub}</span>'

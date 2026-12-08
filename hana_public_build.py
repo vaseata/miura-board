@@ -37,12 +37,12 @@ EN_DATA = json.load(open(HERE / "spots_en.json", encoding="utf-8")) if (HERE / "
 WD_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 SITE = "https://vaseata.github.io/miura-board/guide/"
 TXT = {
-    "ja": {"T_TITLE": "三浦A邸 家守のおすすめマップ", "T_EYEBROW": "MIURA A-TEI · 三浦A邸", "T_H1": f"<span>{KEEPER}の</span> <span>おすすめマップ</span>",
-           "T_LEDE": "三崎・城ヶ島の、ごはんと買い物のお店です。気になるお店を押すと、地図の場所と、ひとことが見られます。",
+    "ja": {"T_TITLE": "三浦A邸 おすすめマップ", "T_EYEBROW": "MIURA A-TEI · 三浦A邸", "T_H1": "<span>おすすめマップ</span>",
+           "T_LEDE": "三崎・城ヶ島の、ごはんと買い物のお店です。気になるお店を押すと、地図の場所と、ひとことが見られます。「家守おすすめ」を押すと、家守が選んだお店だけになります。",
            "T_BYCAT": "ジャンルで絞り込む", "T_BYSCENE": "シーンで絞り込む", "T_MAPLABEL": "おすすめのお店の地図", "T_MAP": "地図",
            "T_MAPFOOT": "番号はリストと同じです。白い丸の数字は、重なっているお店の数です（押すと広がります）。", "T_LIST": "お店リスト",
            "T_FOOT": "営業時間・定休日は変わることがあります。お出かけの前に、お店の情報もご確認ください。地図は",
-           "T_LEDE3": "三崎・城ヶ島の、ごはんと買い物のお店です。土地の高さと建物が立ち上がる地図で、時刻に合わせて色が変わります。「現在地」を押すと、近い順に並びます。",
+           "T_LEDE3": "三崎・城ヶ島の、ごはんと買い物のお店です。土地の高さと建物が立ち上がる地図で、時刻に合わせて色が変わります。「家守おすすめ」を押すと家守が選んだお店だけに、「現在地」を押すと近い順になります。",
            "T_MAPFOOT3": "番号はリストと同じです。白いピンの「2軒」などは、近くのお店をまとめたものです（押すと広がります）。スマホでは指2本で動かし、回せます。左下の矢印でも向きとかたむきを変えられます。「現在地」の位置は、この端末の中だけで使い、どこにも送りません。建物の高さは、記録のないものは一律5mの目安です。",
            "T_FOOT3": "営業時間・定休日は変わることがあります。お出かけの前に、お店の情報もご確認ください。<br>地図・建物・構造物の形は © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors（タイルは <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> © OpenMapTiles）。写真と標高は <a href=\"https://maps.gsi.go.jp/development/ichiran.html\" target=\"_blank\" rel=\"noopener\">国土地理院（地理院タイル）</a>。",
            "cats": [["all", "すべて"], ["食べる", "食べる"], ["買う", "買う"], ["困ったとき", "暮らし"]],
@@ -61,7 +61,7 @@ TXT = {
                   "big": "大きく見る", "close": "とじる", "drag": "ドラッグで回す", "dragTitle": "オンにすると、ふつうのドラッグで向きとかたむきが変わります",
                   "padlbl": "地図の向きとかたむき", "tilt": "かたむける", "up": "起こす（真上から見る）", "left": "左に回す", "right": "右に回す",
                   "sortlbl": "並べ替え", "sort": {"rec": "おすすめ", "heart": "❤️順", "price": "安い順", "near": "近い順"},
-                  "emptyOpen": "いま営業中のお店はありません（営業時間が分かるお店の中で）。「今日やっている」で探してみてください。", "fOpen": "今やっている", "fToday": "今日やっている", "price": "予算",
+                  "emptyOpen": "いま営業中のお店はありません（営業時間が分かるお店の中で）。「今日やっている」で探してみてください。", "fOpen": "今やっている", "fToday": "今日やっている", "fKeeper": f"{KEEPER}おすすめ", "price": "予算",
                   "noPrice": "予算が分かっているのは{n}軒だけです。分からないお店は後ろに並びます。",
                   "noHours": "営業時間が分からないお店（{n}軒）は入っていません。",
                   "cl": "軒", "clAria": "{n}軒のお店。押すと広がります", "same": "{n}軒が同じ場所にあります", "homeHere": "ここが宿です",
@@ -71,12 +71,12 @@ TXT = {
                   "gl": {"CooperativeGesturesHandler.WindowsHelpText": "Ctrl を押しながらスクロールで拡大できます", "CooperativeGesturesHandler.MacHelpText": "⌘ を押しながらスクロールで拡大できます",
                          "CooperativeGesturesHandler.MobileHelpText": "指2本で地図を動かせます", "NavigationControl.ZoomIn": "拡大", "NavigationControl.ZoomOut": "縮小", "NavigationControl.ResetBearing": "北を上に戻す"}}},
            "draft": '<p class="draft">下書きです。確認中のお店を含みます。営業時間などは、変わっていることがあります。</p>'},
-    "en": {"T_TITLE": "Miura A-tei Recommended Map", "T_EYEBROW": "MIURA A-TEI", "T_H1": "<span>The house manager's</span> <span>recommended map</span>",
-           "T_LEDE": "Places to eat and shop in Misaki and Jogashima. Tap a shop to see where it is and the house manager's comment.",
+    "en": {"T_TITLE": "Miura A-tei Recommended Map", "T_EYEBROW": "MIURA A-TEI", "T_H1": "<span>Recommended</span> <span>map</span>",
+           "T_LEDE": "Places to eat and shop in Misaki and Jogashima. Tap a shop to see where it is and any comment. “House manager's picks” shows only the house manager's favorites.",
            "T_BYCAT": "Filter by type", "T_BYSCENE": "Filter by occasion", "T_MAPLABEL": "Map of recommended shops", "T_MAP": "Map",
            "T_MAPFOOT": "Numbers match the list. Numbers in white circles show how many shops overlap there (tap to expand).", "T_LIST": "Shops",
            "T_FOOT": "Hours and days off can change; check the shop's information before you go. Comments are translated from Japanese. Map",
-           "T_LEDE3": "Places to eat and shop in Misaki and Jogashima, on a 3D map whose colors follow the time of day. Tap “My location” to sort the shops by distance.",
+           "T_LEDE3": "Places to eat and shop in Misaki and Jogashima, on a 3D map whose colors follow the time of day. “House manager's picks” shows only the house manager's favorites; “My location” sorts the shops by distance.",
            "T_MAPFOOT3": "Numbers match the list. White pins with a number group nearby shops (tap to expand). On a phone, use two fingers to move and rotate the map; the arrows at the bottom left also turn and tilt it. Your location is used only on this device and never sent anywhere. Buildings without height data are drawn 5 m tall.",
            "T_FOOT3": "Hours and days off can change; check the shop's information before you go. Comments are translated from Japanese.<br>Map, buildings and structures © <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors (tiles: <a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> © OpenMapTiles). Aerial photos and elevation: <a href=\"https://maps.gsi.go.jp/development/ichiran.html\" target=\"_blank\" rel=\"noopener\">GSI Japan</a>.",
            "cats": [["all", "All"], ["食べる", "Eat"], ["買う", "Shop"], ["困ったとき", "Daily needs"]],
@@ -95,7 +95,7 @@ TXT = {
                   "big": "Full screen", "close": "Close", "drag": "Drag to rotate", "dragTitle": "When on, dragging changes the direction and tilt",
                   "padlbl": "Map direction and tilt", "tilt": "Tilt", "up": "Look straight down", "left": "Rotate left", "right": "Rotate right",
                   "sortlbl": "Sort", "sort": {"rec": "Picks", "heart": "❤️ most", "price": "Cheapest", "near": "Nearest"},
-                  "emptyOpen": "No shops are open right now (among those with known hours). Try “Open today”.", "fOpen": "Open now", "fToday": "Open today", "price": "Budget",
+                  "emptyOpen": "No shops are open right now (among those with known hours). Try “Open today”.", "fOpen": "Open now", "fToday": "Open today", "fKeeper": "House manager's picks", "price": "Budget",
                   "noPrice": "Only {n} shops have a known budget. The rest are listed after them.",
                   "noHours": "Shops with unknown hours ({n}) are not included.",
                   "cl": "", "clAria": "{n} shops here. Tap to expand", "same": "{n} shops at the same spot", "homeHere": "This is the house",
@@ -136,7 +136,9 @@ def rows(doc, include_draft, lang="ja"):
     out = []
     for s in doc["spots"]:
         h = s.get("hana") or {}
-        if h.get("v") != "rec": continue
+        # 2026-12-08 ヤヌキ依頼：家守（華さん）のおすすめ（hana.v == "rec"）に加えて、ほかのおすすめ（"pick"）も載せる。
+        # 「家守おすすめ」の絞り込みは k（家守のおすすめかどうか）で行う
+        if h.get("v") != "rec" and not s.get("pick"): continue
         if s.get("status") == "休止": continue
         if s.get("status") != "◎" and not include_draft: continue
         if (h.get("flag") or {}).get("type") in HIDE_FLAG: continue
@@ -157,7 +159,7 @@ def rows(doc, include_draft, lang="ja"):
             "url": (s.get("links") or {}).get("official") or ((s.get("sources") or [{}])[0].get("url") or ""),
             "color": COLOR.get(s["category"], "#555"), "fg": FG.get(s["category"], "#fff"),
             "r": h.get("rating") or 0, "rm": h.get("rating_max") or 5, "w": h.get("when") or [],
-            "draft": s.get("status") != "◎",
+            "draft": s.get("status") != "◎", "k": h.get("v") == "rec",
             "price": tr.get("price") or (price_en(s.get("price")) if E else s.get("price")) or "", "pv": price_value(s.get("price")),
             "sc": shop_hours.parse(s.get("hours"), closed), "cl": closed if isinstance(closed, list) else None,
             "img": (("../../" if E else "../") + IMAGES[s["image"]]["file"]) if s.get("image") in IMAGES else "",
