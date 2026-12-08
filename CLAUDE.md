@@ -311,3 +311,4 @@
 
 - 元は手元の試作 /Users/yanudon/claude/misaki3d（git ではない・`python3 -m http.server 8790`）。2026-12-08 ヤヌキ判断で GitHub Pages にも載せた：https://vaseata.github.io/miura-board/misaki3d/ （だれでも見られる形。三浦A邸の赤い家のピンも出す）
 - 元を直したら `python3 misaki3d_sync.py`（ページが読むファイルだけ写す。生データ・タイル・スクショ・候補の録音は写さない。home.local.json は data/home.json の名前で写す）→ `python3 check_public.py` → `git add misaki3d misaki3d_sync.py` → push
+- 入口：お店・名所のトップの「三崎を知る」の4枚目（`guide_build.py` の `KNOW`。絵は `img/misaki3d.jpg`。英語版が無いので `KNOW_JA_ONLY` で日本語へリンク）

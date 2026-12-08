@@ -88,10 +88,12 @@ KNOW = [  # 三崎を知る（2026-11-14 ヤヌキ判断）：(道, 写真, 日�
     ("guide/hito/", "img/hakushuhi.jpg", "三崎の人", "白秋など、ゆかりの人", "People", "Hakushu and others"),
     ("history/", "img/misaki_harbor.jpg", "歴史さんぽ", "時代ごとに3D地図で", "History walk", "By era, on a 3D map"),
     ("guide/hae/", "img/jogashima_bridge_sunset.jpg", "映えスポット", "季節の花とダイヤモンド富士", "Photo spots", "Flowers & Diamond Fuji"),
+    ("misaki3d/", "img/misaki3d.jpg", "三崎3Dマップ", "港町を空から歩く", "Misaki 3D map", "Fly over the port town (in Japanese)"),  # 2026-12-08 ヤヌキ依頼。英語版は無いので日本語へ
 ]
+KNOW_JA_ONLY = {"misaki3d/"}
 def know_html(R, E):
     cards = "".join(
-        f'<a href="{R}{p}{"en/" if E else ""}"><img src="{R}{im}" alt="" loading="lazy" width="480" height="360"><span class="kx"><b>{en_n if E else ja}</b><small>{en_s if E else s}</small></span></a>'
+        f'<a href="{R}{p}{"en/" if E and p not in KNOW_JA_ONLY else ""}"><img src="{R}{im}" alt="" loading="lazy" width="480" height="360"><span class="kx"><b>{en_n if E else ja}</b><small>{en_s if E else s}</small></span></a>'
         for p, im, ja, s, en_n, en_s in KNOW)
     return (f'<section class="know" aria-labelledby="know-h"><h2 class="men" id="know-h">{"Get to know Misaki" if E else "三崎を知る"}'
             f'<span class="latin">Know Misaki</span></h2><div class="kg">{cards}</div></section>')
@@ -393,7 +395,8 @@ $lang_css
 $status_css
 /* 三崎を知る（2026-11-14） */
 .know{margin:26px 0 0}
-.know .kg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.know .kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.know .kg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .know a{display:flex;flex-direction:column;min-width:0;border:1px solid var(--hair);border-radius:12px;overflow:hidden;text-decoration:none;color:var(--ink);background:var(--bg)}
 .know a:hover{border-color:var(--sea)}
 .know img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
