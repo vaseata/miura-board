@@ -306,3 +306,8 @@
 - 置き場：家の案内 tanoshimu の「城ヶ島大橋の風」（台帳の `("wind",)`）、近況ボードとお店・名所のトップ（潮のカードの下）
 - 目安の言葉は平均風速 5／8／12 m/s で4段。「渡れる・渡れない」とは書かない（規制の基準ではないため）。8以上は枠と文を赤（注意）
 - 利用条件：気象庁＝公共データ利用規約、海上保安庁＝政府標準利用規約2.0準拠。どちらも出典の記載でよい（2026-11-20 に規約ページを開いて確認）
+
+## 三崎3Dマップ（misaki3d/・2026-12-08 公開）
+
+- 元は手元の試作 /Users/yanudon/claude/misaki3d（git ではない・`python3 -m http.server 8790`）。2026-12-08 ヤヌキ判断で GitHub Pages にも載せた：https://vaseata.github.io/miura-board/misaki3d/ （だれでも見られる形。三浦A邸の赤い家のピンも出す）
+- 元を直したら `python3 misaki3d_sync.py`（ページが読むファイルだけ写す。生データ・タイル・スクショ・候補の録音は写さない。home.local.json は data/home.json の名前で写す）→ `python3 check_public.py` → `git add misaki3d misaki3d_sync.py` → push
