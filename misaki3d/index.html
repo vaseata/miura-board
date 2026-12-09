@@ -60,7 +60,7 @@
   #detail .row { display: flex; gap: 8px; margin-top: 8px; }
   #detail .row .main { background: #0A5A8C; color: #fff; }
   #detail a { color: #0A5A8C; }
-  /* ひとまわり（案内つきの自動飛行） */
+  /* 周遊フライト（案内つきの自動飛行） */
   #tourBtn { left: 12px; top: 12px; padding: 0 16px; height: 44px; border: 0; background: #0A5A8C; color: #fff; font: inherit; font-size: 15px; font-weight: bold; cursor: pointer; }
   #tourBtn.on { background: #fff; color: #0A5A8C; border: 2px solid #0A5A8C; }
   #help { top: 64px; }
@@ -182,7 +182,7 @@
   #detail .row { gap: 8px; margin-top: 12px; }
   #detail .row .main { flex: 1; height: 44px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(10,90,140,.3); }
   #detail .row button:not(.main) { height: 44px; border-radius: 12px; padding: 0 16px; }
-  /* 説明（ひとまわり） */
+  /* 説明（周遊フライト） */
   #caption h4 { font-weight: 700; font-size: 16px; color: var(--ink); align-items: center; }
   #caption .step { color: var(--sub); font-family: "Zen Kaku Gothic New", sans-serif; }
   #caption button { border-radius: 999px; border-color: var(--line); background: transparent; color: var(--ink); height: 30px; }
@@ -343,7 +343,7 @@
   /* ---------- 2026-12-09 スマホ：下から引き出すシート1枚（body.m＝幅700px以下。案は research/mobile_sheet_mock.html） ---------- */
   #moreBtn, #moreMenu, #flyBtn, #hint, #sheetBack, #qCancel, .grab, #detail .x, #detail .pg, #detail .sum, #detail .strip { display: none; }
   body.m { --sat: env(safe-area-inset-top); --sab: env(safe-area-inset-bottom); --peek: 132px; }
-  /* 上の段：▶ひとまわり ／ 光 ・ ⋯ */
+  /* 上の段：▶周遊フライト ／ 光 ・ ⋯ */
   body.m #brand { top: calc(10px + var(--sat)); left: 10px; }
   body.m #helpBtn, body.m #help { display: none; }
   body.m #topBtns { top: calc(10px + var(--sat)); right: 10px; gap: 8px; }
@@ -435,7 +435,7 @@
   body.m.sh-full #brand, body.m.sh-full #topBtns, body.m.sh-listfull #brand, body.m.sh-listfull #topBtns { visibility: hidden; }
   /* お店を選んだら、ほかの札は薄く */
   body.m.dopen #pins .pin:not(.sel) { opacity: .5; }
-  /* ひとまわりの説明は下の帯に */
+  /* 周遊フライトの説明は下の帯に */
   body.m #caption { top: auto; bottom: 0; left: 0; right: 0; width: 100%; transform: none; border-radius: 18px 18px 0 0; padding: 14px 16px calc(12px + var(--sab)); z-index: 12; }
   body.m.touring #shoplist { display: none; }
   /* ---------- 2026-12-09 ドローンの画面（高さ・距離・速さ・カメラ、スティック、カメラのつまみ）
@@ -468,7 +468,7 @@
   #gimbal i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px; background: #fff; border: 3px solid var(--dn-royal); pointer-events: none; }
   #gimbal b { cursor: ns-resize; }
 
-  /* ひとまわり：ルートを選ぶ窓（2026-12-09） */
+  /* 周遊フライト：ルートを選ぶ窓（2026-12-09） */
   #tourMenu { display: none; position: fixed; left: 12px; top: 64px; z-index: 30; width: min(360px, calc(100vw - 24px)); padding: 12px; border-radius: 16px;
     background: rgba(255,255,255,.96); box-shadow: 0 12px 32px rgba(16,38,63,.22); color: #16263f; box-sizing: border-box; }
   #tourMenu.open { display: block; }
@@ -493,7 +493,7 @@
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
   <div class="bs">おすすめのお店と、港町を空から</div>
-  <div class="brow"><button type="button" id="tourBtn">▶ ひとまわり<small>3つのルート</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
+  <div class="brow"><button type="button" id="tourBtn">▶ 周遊フライト<small>3つのルート</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
 </div>
 <div id="help" class="panel min" role="dialog" aria-label="操作の説明">
   <h1 id="helpTitle"><span>操作の説明</span><button type="button" id="helpClose" aria-label="閉じる">×</button></h1>
@@ -1822,7 +1822,7 @@ function sheetOnOpen() {
   if (isDetailSheet(sheet)) sheetReplace("card"); else sheetPush("card");
   detailEl.scrollTop = 0;
 }
-// ほかの操作（ひとまわり・地名へ飛ぶ・絞り込みで外れた）で詳細が閉じた：シートだけ①に戻す（履歴は次の戻るで消化）
+// ほかの操作（周遊フライト・地名へ飛ぶ・絞り込みで外れた）で詳細が閉じた：シートだけ①に戻す（履歴は次の戻るで消化）
 function sheetOnClose() { if (isM && isDetailSheet(sheet)) setSheet(isListSheet(history.state?.sheet) ? history.state.sheet : "peek"); }
 const sheetUp = () => ({ peek: () => sheetPush("list"), list: () => sheetPush("listfull"), card: () => sheetPush("full"), strip: () => sheetReplace("card") })[sheet]?.();
 const sheetDown = () => { if (sheet !== "peek") sheetBack(); };
@@ -2013,7 +2013,7 @@ if (hash.get("shop")) {
   if (s) { openDetail(s); flyTo(s); Object.assign(drone, flight.to); flight = null; }
 }
 
-// ---------- 三崎をひとまわり（案内つきの自動飛行。2026-12-09 ヤヌキ指定：三浦A邸から町・城ヶ島・風車・橋の下のルート＋ほか2本）----------
+// ---------- 三崎の周遊フライト（案内つきの自動飛行。2026-12-09 ヤヌキ指定：三浦A邸から町・城ヶ島・風車・橋の下のルート＋ほか2本）----------
 // 道すじ：点を滑らかな曲線でつなぎ、その上を決めた速さで飛ぶ（ドローンで撮るように、止まらずに流れる）。
 // 点：x,z（東・南 m）、y＝海面からの高さ、h＝地面からの高さ、v＝その点へ向かう速さ（m/s）、
 // look＝見る先 { at:{x,z,y?} } ／ { yaw, pitch }（yaw 0＝北、+で西回り）／ 無し＝進む向き（pitch で少し下）
@@ -2062,7 +2062,7 @@ const ROUTES = [
       { x: UNDER.x, z: UNDER.z, y: 8, v: 15, look: { pitch: 0.02 } },
       { x: UNDER.x - UNDER_D.x * 140, z: UNDER.z - UNDER_D.z * 140, y: 10, v: 16, look: { pitch: -0.05 } },
       { x: H.x - 40, z: H.z + 190, y: 60, v: 28, look: { at: H } },
-      { x: H.x, z: H.z + 45, h: 140, v: 14, look: { at: H }, cap: [home ? "三浦A邸へもどる" : "町へもどる", "ひとまわり終わりです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D と矢印で。"] },
+      { x: H.x, z: H.z + 45, h: 140, v: 14, look: { at: H }, cap: [home ? "三浦A邸へもどる" : "町へもどる", "周遊フライトはここまでです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D と矢印で。"] },
     ];
   } },
   { id: 2, name: "入り江と森をたどる（油壺・小網代）", sub: "見桃寺・歌舞島 → 諸磯 → 油壺湾を低く → 小網代の森 → 空から半島", build: () => {
@@ -2087,7 +2087,7 @@ const ROUTES = [
       { x: 900, z: -1500, y: 360, v: 40, look: { yaw: Math.PI, pitch: -0.42 }, cap: ["空から見る半島の南の端", "上がると、平らな台地と、そのふちを刻む入り江がよく分かります。台地の上は大根やキャベツの畑です。"] },
       { x: 300, z: -500, y: 380, v: 55, look: { at: { ...M.jogashima, y: 0 } } },
       { x: -250, z: 140, y: 150, v: 35, look: { at: { ...M.misaki_port, y: 0 } } },
-      { x: -318, z: 250, y: 110, v: 18, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港へもどる", "ひとまわり終わりです。ここからは自由に飛べます。"] },
+      { x: -318, z: 250, y: 110, v: 18, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港へもどる", "周遊フライトはここまでです。ここからは自由に飛べます。"] },
     ];
   } },
   { id: 3, name: "高い空から、半島の形と町", sub: "空から全体 → 台地と畑 → 富士山 → 城ヶ島 → 神社とお寺", build: () => {
@@ -2104,7 +2104,7 @@ const ROUTES = [
       { x: -40, z: 300, y: 45, v: 16, look: { at: { ...HZ, y: 8 } }, cap: ["本瑞寺", "源頼朝の「桜の御所」があったと伝わるお寺。"] },
       { x: -190, z: 250, y: 40, v: 14, look: { at: { ...KN, y: 6 } }, cap: ["海南神社", "三崎の総鎮守。1月15日の「チャッキラコ」はユネスコ無形文化遺産の踊りです。"] },
       { x: -260, z: 420, y: 60, v: 16, look: { at: { ...M.misaki_port, y: 0 } } },
-      { x: -320, z: 560, y: 90, v: 16, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港", "ひとまわり終わりです。ここからは自由に飛べます。"] },
+      { x: -320, z: 560, y: 90, v: 16, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港", "周遊フライトはここまでです。ここからは自由に飛べます。"] },
     ];
   } },
 ];
@@ -2139,7 +2139,7 @@ function viewOf(p, pos, ahead) {
   return { yaw: Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)), pitch: L.pitch != null ? L.pitch : -0.1 };
 }
 const tourBtn = document.getElementById("tourBtn"), capEl = document.getElementById("caption");
-const TOUR_LABEL = "▶ ひとまわり<small>3つのルート</small>";
+const TOUR_LABEL = "▶ 周遊フライト<small>3つのルート</small>";
 tourBtn.innerHTML = TOUR_LABEL;
 let tour = null;
 function showCap(i) {
@@ -2153,7 +2153,7 @@ function startTour(id = 1) {
   closeDetail(); tourMenu.classList.remove("open"); orbit = null;
   const path = makePath(R.build());
   tour = { R, path, s: 0, i: 0, capI: -1, done: 0, sy: null };
-  tourBtn.classList.add("on"); document.body.classList.add("touring"); tourBtn.innerHTML = "■ ひとまわりをやめる";
+  tourBtn.classList.add("on"); document.body.classList.add("touring"); tourBtn.innerHTML = "■ 周遊フライトをやめる";
   // 出発点へ移ってから飛び始める
   const p0 = path.curve.getPoint(0), v0 = viewOf(path.pts[0], p0, path.curve.getPoint(0.002));
   const dist = Math.hypot(p0.x - drone.x, p0.z - drone.z);
@@ -2168,8 +2168,8 @@ function endTour(hideCap) {
 }
 // ルートを選ぶ小さな窓
 const tourMenu = document.createElement("div");
-tourMenu.id = "tourMenu"; tourMenu.setAttribute("role", "dialog"); tourMenu.setAttribute("aria-label", "ひとまわりのルートを選ぶ");
-tourMenu.innerHTML = `<h4>ひとまわり<button type="button" class="x" aria-label="閉じる">×</button></h4>` + ROUTES.map(R => {
+tourMenu.id = "tourMenu"; tourMenu.setAttribute("role", "dialog"); tourMenu.setAttribute("aria-label", "周遊フライトのルートを選ぶ");
+tourMenu.innerHTML = `<h4>周遊フライト<button type="button" class="x" aria-label="閉じる">×</button></h4>` + ROUTES.map(R => {
   const m = Math.max(1, Math.round(makePath(R.build()).T / 60));
   return `<button type="button" class="rt" data-r="${R.id}"><b>${esc(R.name)}</b><span>${esc(R.sub)}</span><i>約${m}分</i></button>`;
 }).join("");
@@ -2700,7 +2700,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-if (hash.has("tour")) startTour(hash.get("tour") || 1);   // #tour=1〜3 で、そのルートのひとまわりから始める
+if (hash.has("tour")) startTour(hash.get("tour") || 1);   // #tour=1〜3 で、そのルートの周遊フライトから始める
 document.getElementById("loading").remove();
 window.__ready = true;
 tick();
