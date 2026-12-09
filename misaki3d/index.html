@@ -2416,6 +2416,19 @@ function routeStep(dt) {
     let dy = want - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += Math.max(-RF.YAWR * dt, Math.min(RF.YAWR * dt, dy * Math.min(1, dt * 2.5)));
     r.y += Math.max(-5 * dt, Math.min(5 * dt, p.y - r.y));
     drone.x = p.x; drone.z = p.z; drone.y = r.y; drone.yaw = r.yaw; drone.pitch = Math.atan2(-RF.H + 4, RF.AHEAD) + aimBias();
+    // 最後の約90mは、だんだんお店へ顔を向けて、お店が見える所の真ん中に来るように（ヤヌキ「ゴールが画面の下すぎる」2026-12-10）
+    const ua = ss3(Math.max(0, Math.min(1, (r.d - (end - 90)) / 75)));
+    if (ua > 0) {
+      const gy = groundAt(s.x, s.z) + 4, hz = Math.hypot(s.x - drone.x, s.z - drone.z);
+      drone.yaw = lerpA(r.yaw, Math.atan2(drone.x - s.x, drone.z - s.z), ua);
+      // 上の札と下のカード（帯）の間の真ん中に、お店が来るよう、毎コマ少しずつ傾きを直す
+      projView(pv.set(s.x, gy, s.z));
+      const H = innerHeight, sy = (1 - pv.y) / 2 * H, bot = isM ? Math.min(H, detailEl.getBoundingClientRect().top || H) : H, yt = (130 + bot) / 2;
+      const fpx = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      if (pv.z < 1) r.pOff = (r.pOff || 0) - Math.atan((sy - yt) / fpx) * Math.min(1, dt * 4);
+      r.pOff = Math.max(-0.6, Math.min(0.6, r.pOff || 0));
+      drone.pitch += (Math.atan2(gy - drone.y, hz) + r.pOff - drone.pitch) * ua;
+    }
     if (r.d >= end - 0.3 && r.v < 1) { r.ph = "arr"; r.t = 0; routeCap(`到着 ${s.name.replace(/\s*[（(].*$/, "").slice(0, 14)}`, r.I.sideTxt ? `お店は道の${r.I.sideTxt}側` : ""); }
     return;
   }
@@ -3635,7 +3648,7 @@ const LENSES = [
   { name: "中望遠", mm: 70, d: 35 },
 ];
 let lensI = 1; try { const v = +localStorage.getItem("misaki3dLens"); if (v >= 0 && v < LENSES.length && localStorage.getItem("misaki3dLens") !== null) lensI = v; } catch (e) {}
-const FISH_SRC = THREE.MathUtils.degToRad(71), FISH_OUT = THREE.MathUtils.degToRad(75);   // 下絵の半対角（透視）と、魚眼の半対角
+const FISH_SRC = THREE.MathUtils.degToRad(71), FISH_OUT = THREE.MathUtils.degToRad(75), FISH_MID = THREE.MathUtils.degToRad(42);   // 下絵の半対角（透視）と、魚眼の半対角
 const fishOn = () => !!LENSES[lensI].fish;
 // スマホ縦は下の約25%がシートで隠れる → 見える所の真ん中（上から約37%）を画面の中心に（魚眼は画面の真ん中のまま）
 function fitCamera() {
@@ -3647,17 +3660,23 @@ function fitCamera() {
   camera.updateProjectionMatrix();
 }
 // 魚眼：まず広い透視の絵を下絵に描き、画面の中心からの角度に比例して外へ並べ直す（等距離射影）。四隅は少し暗く
-let fishRT = null;
+let fishRT = null, midRT = null;
+const midCam = new THREE.PerspectiveCamera(60, 1, 1, 150000);
 const fishMat = new THREE.ShaderMaterial({
-  uniforms: { tSrc: { value: null }, uWH: { value: new THREE.Vector2(1, 1) }, uSrc: { value: FISH_SRC }, uOut: { value: FISH_OUT } },
+  uniforms: { tSrc: { value: null }, tMid: { value: null }, uWH: { value: new THREE.Vector2(1, 1) }, uSrc: { value: FISH_SRC }, uOut: { value: FISH_OUT }, uMid: { value: FISH_MID } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-  fragmentShader: `uniform sampler2D tSrc; uniform vec2 uWH; uniform float uSrc, uOut; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tSrc, tMid; uniform vec2 uWH; uniform float uSrc, uOut, uMid; varying vec2 vUv;
     void main(){
       vec2 p = (vUv - 0.5) * uWH; float hd = 0.5 * length(uWH);
       float ro = length(p) / hd, th = ro * uOut;
       float rs = tan(min(th, uSrc)) / tan(uSrc);
       vec2 q = ro > 1e-5 ? p / length(p) * rs * hd : vec2(0.0);
       vec4 c = texture2D(tSrc, q / uWH + 0.5);
+      if (th < 1.4) {   // 真ん中は、狭く描いたくっきりした絵から取る（ヤヌキ「魚眼だと線やピンがボケる」2026-12-10）。その絵の枠の中だけ
+        vec2 qm = ro > 1e-5 ? p / length(p) * (tan(th) / tan(uMid)) * hd : vec2(0.0);
+        vec2 m = abs(qm / uWH) * 2.0; float e = max(m.x, m.y);
+        c = mix(texture2D(tMid, qm / uWH + 0.5), c, smoothstep(0.9, 0.99, e));
+      }
       float edge = 1.0 - smoothstep(uSrc - 0.06, uSrc, th);
       gl_FragColor = vec4(c.rgb * edge * (1.0 - 0.22 * ro * ro), 1.0);
       #include <tonemapping_fragment>
@@ -3671,14 +3690,19 @@ const _rs = new THREE.Vector2();
 function renderView() {
   if (!fishOn()) { renderer.render(scene, camera); return; }
   renderer.getDrawingBufferSize(_rs);
-  const k = Math.min(1.35, 2400 / Math.max(_rs.x, _rs.y)), w = Math.round(_rs.x * k), h = Math.round(_rs.y * k);   // 真ん中がぼけないよう、下絵は少し大きく
+  // 広い下絵（まわり用）と、狭い下絵（真ん中 約84°用・画面と同じ細かさ）の2枚を描いて合わせる
+  const k = Math.min(1.2, 2400 / Math.max(_rs.x, _rs.y)), w = Math.round(_rs.x * k), h = Math.round(_rs.y * k);
   if (!fishRT || fishRT.width !== w || fishRT.height !== h) {
-    fishRT?.dispose();
+    fishRT?.dispose(); midRT?.dispose();
     fishRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
-    fishMat.uniforms.tSrc.value = fishRT.texture;
+    midRT = new THREE.WebGLRenderTarget(_rs.x, _rs.y, { type: THREE.HalfFloatType, samples: 4 });
+    fishMat.uniforms.tSrc.value = fishRT.texture; fishMat.uniforms.tMid.value = midRT.texture;
   }
   fishMat.uniforms.uWH.value.set(innerWidth, innerHeight);
-  renderer.setRenderTarget(fishRT); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  midCam.position.copy(camera.position); midCam.quaternion.copy(camera.quaternion); midCam.aspect = camera.aspect; midCam.near = camera.near; midCam.far = camera.far;
+  midCam.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(FISH_MID) * innerHeight / Math.hypot(innerWidth, innerHeight))); midCam.updateProjectionMatrix();
+  renderer.setRenderTarget(fishRT); renderer.render(scene, camera);
+  renderer.setRenderTarget(midRT); renderer.render(scene, midCam); renderer.setRenderTarget(null);
   renderer.render(fishScene, fishCam);
 }
 window.__renderOnce = () => renderView();
