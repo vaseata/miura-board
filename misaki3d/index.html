@@ -18,6 +18,23 @@
   #credit { right: 8px; bottom: 8px; padding: 4px 10px; font-size: 12px; }
   #credit a { color: #0A5A8C; }
   #loading { z-index: 30; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #0A5A8C; background: #cfe6f3; }
+  /* 2026-12-10 道の空撮：上の札（曲がり角・到着）と、着く所の「約N分で到着」 */
+  #rcap { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; max-width: min(92vw, 460px); padding: 8px 16px; border-radius: 10px;
+    background: rgba(255,255,255,.95); color: #14202b; box-shadow: 0 4px 14px rgba(20,32,43,.22); text-align: center; pointer-events: none; font-family: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; }
+  #rcap.low { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); }
+  @media (min-width: 761px) { #rcap.low { bottom: 24px; } }
+  #arriveTag.below { transform: translate(-50%, 14px); }
+  .rturn { position: fixed; z-index: 4; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: #B8243A; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    font: 700 13px/20px "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; text-align: center; pointer-events: none; box-sizing: border-box; }
+  .rturn.now { animation: rpulse 1s ease-out; }
+  @keyframes rpulse { 40% { transform: translate(-50%, -50%) scale(1.7); } }
+  #rcap b { display: block; font-size: 19px; line-height: 1.4; }
+  #rcap span { display: block; font-size: 14px; line-height: 1.5; color: #3d4c5a; margin-top: 2px; }
+  #arriveTag { position: fixed; z-index: 4; transform: translate(-50%, calc(-100% - 12px)); padding: 3px 9px; background: #B8243A; color: #fff; font: 700 13px/1.5 "Zen Kaku Gothic New", "Hiragino Sans", sans-serif; border-radius: 3px; pointer-events: none; white-space: nowrap; }
+  body.rfly #cross { display: none; }
+  body.rfly #pins .pin:not(.onroute), body.rfly #places .plc:not(.home) { opacity: .3; }
+  body.rfly .rturn { opacity: 1; }
+  #detail .walk .memo { color: #B8243A; font-weight: 700; }
   #cross { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none; opacity: .6; }
   #cross::before, #cross::after { content: ""; position: absolute; background: #fff; }
   #cross::before { left: 6px; top: 0; width: 2px; height: 14px; }
@@ -534,6 +551,7 @@ addEventListener("unhandledrejection", loadFail);
 setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !window.__ready) e.innerHTML = "まだ読み込み中です。このまま待つか、もう一度読み込んでください。<br>" + RELOAD; }, 60000);
 </script>
 <div id="cross"></div>
+<div id="rcap" hidden aria-live="polite"></div><div id="arriveTag" hidden></div>
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
   <div class="bs">おすすめのお店と、港町を空から</div>
@@ -1827,7 +1845,7 @@ function pinStep(t) {
     u.spin.position.y = 1.2 * k + s.stackN * PIN_H * 1.05 * k + (sel ? Math.sin(t * 2.4) * .6 * k : 0);
     u.spin.rotation.y += dt * (Math.PI * 2 / (sel ? 5 : 9));
     u.sh.scale.set(2.2 * k, 1, 2.2 * k); u.sh.visible = s.stackN === 0;
-    const op = isM && selected && !sel ? .55 : 1; if (s.pinMat.opacity !== op) s.pinMat.opacity = op;   // スマホでお店を選んだら、ほかのピンは薄く
+    const op = rfly && !s.onRoute ? .3 : isM && selected && !sel ? .55 : 1; if (s.pinMat.opacity !== op) s.pinMat.opacity = op;   // スマホでお店を選んだら、ほかのピンは薄く
   }
 }
 const hlMat = new THREE.MeshBasicMaterial({ color: 0xD97757, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
@@ -2027,32 +2045,78 @@ const dirUrl = s => { const { lat, lon } = toLL(s.x, s.z), q = `${lat.toFixed(6)
 // 詳細
 const detailEl = document.getElementById("detail");
 let selected = null;
-// ---------- 家からお店までの道を、地面に線で引く（2026-12-10） ----------
-// 白いふちの青い帯。建物の陰でも見えるよう、いつも手前に描く
+// ---------- 家からお店までの道を、地面に細い赤い線で引く（2026-12-10） ----------
+// ヤヌキ指定：線はシンプルに細く、色は三浦A邸の札と同じ赤 #B8243A（青は目立たなかった）。着く所に丸い印。
+// /tougi（空撮・道案内・スマホの動き・会員さん役）：建物の手前は濃く、建物の陰は薄く（屋根の上を通るように見せない・でも見失わない）
 let routeMesh = null;
-const routeMats = [new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false }),
-                   new THREE.MeshBasicMaterial({ color: 0x0A5A8C, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false })];
+const rcapEl = document.getElementById("rcap"), arriveTag = document.getElementById("arriveTag");
+// 線の太さは、近くでも遠くでも画面の上で約4px（ヤヌキ指定「シンプルに細く」・遠くからも見える）
+function routeWidthStep() {
+  if (!routeMesh) return;
+  const C = routeMesh.userData.C, pos = routeMesh.children[0].geometry.attributes.position, a = pos.array;
+  const k = 5 * 2 * Math.tan((camera.fov * Math.PI / 180) / 2) / innerHeight / 2;   // 1m 先での 半幅(m)/px
+  for (let i = 0, j = 0; i < C.length; i += 5, j += 6) {
+    const d = Math.hypot(C[i] - drone.x, C[i + 1] - drone.y, C[i + 2] - drone.z), w = Math.max(0.5, d * k);
+    a[j] = C[i] - C[i + 3] * w; a[j + 1] = C[i + 1]; a[j + 2] = C[i + 2] - C[i + 4] * w;
+    a[j + 3] = C[i] + C[i + 3] * w; a[j + 4] = C[i + 1]; a[j + 5] = C[i + 2] + C[i + 4] * w;
+  }
+  pos.needsUpdate = true;
+  const dd = Math.hypot(routeMesh.children[2].position.x - drone.x, routeMesh.children[2].position.y - drone.y, routeMesh.children[2].position.z - drone.z), sc = Math.max(0.5, 4 * dd * k / 4.2);   // 丸い印は半径 約8px
+  routeMesh.children[2].scale.setScalar(sc); routeMesh.children[3].scale.setScalar(sc);
+}
+let rturnEls = [];
+function turnMarks(I) {
+  rturnEls.forEach(e => e.remove()); rturnEls = [];
+  if (!I) return;
+  I.turns.forEach((t, i) => { const e = document.createElement("div"); e.className = "rturn"; e.textContent = i + 1;
+    e.dataset.x = t.x; e.dataset.y = groundAt(t.x, t.z) + 2; e.dataset.z = t.z; t.el = e; document.body.appendChild(e); rturnEls.push(e); });
+}
+function arriveTagStep() {
+  for (const e of rturnEls) { projView(pv.set(+e.dataset.x, +e.dataset.y, +e.dataset.z)); const sy = (1 - pv.y) / 2 * innerHeight;
+    e.style.visibility = pv.z < 1 && Math.abs(pv.x) < 1 && sy > 70 && sy < innerHeight - 110 && (!rfly || rfly.ph !== "in" || rfly.t > 3) ? "visible" : "hidden";
+    e.style.left = (pv.x + 1) / 2 * innerWidth + "px"; e.style.top = sy + "px"; }
+  if (arriveTag.hidden) return;
+  projView(pv.set(+arriveTag.dataset.x, +arriveTag.dataset.y, +arriveTag.dataset.z));
+  const on = pv.z < 1 && Math.abs(pv.x) < 1 && Math.abs(pv.y) < 1;
+  arriveTag.style.visibility = on && (!rfly || rfly.ph !== "in" || rfly.t > 3) ? "visible" : "hidden";
+  const ay = (1 - pv.y) / 2 * innerHeight; arriveTag.classList.toggle("below", ay < 120);
+  arriveTag.style.left = Math.min(Math.max((pv.x + 1) / 2 * innerWidth, 60), innerWidth - 60) + "px"; arriveTag.style.top = ay + "px";
+}
+const routeMatFront = new THREE.MeshBasicMaterial({ color: 0xB8243A, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4 });
+const routeMatBehind = new THREE.MeshBasicMaterial({ color: 0xB8243A, side: THREE.DoubleSide, fog: false, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false });
+const routeDotMat = new THREE.MeshBasicMaterial({ color: 0xB8243A, fog: false, depthTest: false, depthWrite: false, transparent: true });
+const routeDotIn = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthTest: false, depthWrite: false, transparent: true });
 function showRoute(s) {
-  if (routeMesh) { scene.remove(routeMesh); routeMesh.children.forEach(m => m.geometry.dispose()); routeMesh = null; }
+  if (routeMesh) { scene.remove(routeMesh); routeMesh.traverse(m => m.geometry?.dispose()); routeMesh = null; }
+  window.__route = null;
   if (!s || !route || s.rnode === undefined) return;
-  const { P, prev } = route, pts = [[s.x, s.z]];
-  for (let i = s.rnode, g = 0; i >= 0 && g < 20000; i = prev[i], g++) pts.push([P[2 * i], P[2 * i + 1]]);
-  pts.push([home.x, home.z]);
+  const { P, prev } = route, pts = [[home.x, home.z]], back = [];
+  for (let i = s.rnode, g = 0; i >= 0 && g < 20000; i = prev[i], g++) back.push([P[2 * i], P[2 * i + 1]]);
+  pts.push(...back.reverse(), [s.x, s.z]);   // 家 → お店
   const D = [];   // 4m ごとに細かくして、地面の高さに沿わせる
   for (let k = 0; k < pts.length - 1; k++) { const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4));
     for (let t = 0; t < n; t++) D.push([ax + (bx - ax) * t / n, az + (bz - az) * t / n]); }
   D.push(pts[pts.length - 1]);
-  const ribbon = (w, lift, mat, order) => {
-    const V = [], I = [];
-    D.forEach(([x, z], k) => { const [px, pz] = D[Math.max(0, k - 1)], [nx, nz] = D[Math.min(D.length - 1, k + 1)];
-      let dx = nx - px, dz = nz - pz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
-      const y = groundAt(x, z) + lift; V.push(x - dz * w, y, z + dx * w, x + dz * w, y, z - dx * w);
-      if (k) { const a = 2 * k - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I);
-    const m = new THREE.Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; return m;
-  };
-  routeMesh = new THREE.Group(); window.__route = routeMesh; routeMesh.add(ribbon(2.6, 1.2, routeMats[0], 900), ribbon(1.6, 1.25, routeMats[1], 901)); scene.add(routeMesh);
+  s.rpath = D; s.rpts = pts;
+  const W = 0.9, V = [], I = [], C = [];
+  D.forEach(([x, z], k) => { const [px, pz] = D[Math.max(0, k - 1)], [nx, nz] = D[Math.min(D.length - 1, k + 1)];
+    let dx = nx - px, dz = nz - pz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    const y = groundAt(x, z) + 1.5; V.push(x - dz * W, y, z + dx * W, x + dz * W, y, z - dx * W); C.push(x, y, z, -dz, dx);
+    if (k) { const a = 2 * k - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I);
+  const front = new THREE.Mesh(g, routeMatFront), behind = new THREE.Mesh(g, routeMatBehind);
+  front.renderOrder = 900; behind.renderOrder = 899; front.frustumCulled = behind.frustumCulled = false;
+  routeMesh = new THREE.Group(); routeMesh.add(behind, front);
+  // 着く所の丸い印（青い輪に白い芯）
+  const [ex, ez] = D[D.length - 1], ey = groundAt(ex, ez) + 1.8;
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(4.2, 32).rotateX(-Math.PI / 2), routeDotMat), pip = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24).rotateX(-Math.PI / 2), routeDotIn);
+  dot.position.set(ex, ey, ez); pip.position.set(ex, ey + 0.05, ez); dot.renderOrder = 902; pip.renderOrder = 903; routeMesh.add(dot, pip);
+  routeMesh.userData.n = I.length; routeMesh.userData.C = C; scene.add(routeMesh); window.__route = routeMesh;
+  arriveTag.textContent = `約${s.walkMin}分で到着`; arriveTag.hidden = false; arriveTag.dataset.x = ex; arriveTag.dataset.y = ey; arriveTag.dataset.z = ez;
 }
+// 線の伸び（0〜1）：開幕の全体の絵で、家からお店へ伸ばして見せる
+const routeGrow = u => { if (!routeMesh) return; const n = routeMesh.userData.n, k = Math.max(0, Math.round(n * u / 6) * 6);
+  routeMesh.children[0].geometry.setDrawRange(0, k); routeMesh.children.slice(2).forEach(m => m.visible = u >= 0.98); };
 
 function openDetail(s) {
   selected?.el.classList.remove("sel");
@@ -2072,7 +2136,7 @@ function openDetail(s) {
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
-    ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a><br><small>地図の青い線が、この家からの道です</small></p>` : ""}
+    ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a><br><small>地図の赤い線が、この家からの道です</small>${(() => { const I = routeInfo(s); return I ? `<br><small class="memo">${esc(I.memo)}</small>` : ""; })()}</p>` : ""}
     <div class="row"><a class="main" href="${dirUrl(s)}" target="_blank" rel="noopener">道順（マップが開きます）</a><button type="button" id="dGo">飛んで見る</button><button type="button" id="dClose">閉じる</button></div>
     <div class="sum">${hl1 ? `<p class="s1">${hl1}</p>` : ""}${sum ? `<p class="s2">${sum}</p>` : ""}<p class="more">上へ引くと くわしく</p></div>
     <div class="strip"><button type="button" id="sStop">止める</button><button type="button" id="sNext">次のお店 ›</button></div>`;
@@ -2080,7 +2144,7 @@ function openDetail(s) {
   document.getElementById("dGo").onclick = () => { flyTo(s, true); if (isM) sheetReplace("strip"); };
   document.getElementById("dClose").onclick = closeAsked;
   document.getElementById("dX").onclick = closeAsked;
-  document.getElementById("sStop").onclick = () => { flight = null; orbit = null; sheetReplace("card"); };
+  document.getElementById("sStop").onclick = () => { flight = null; orbit = null; stopRoute(); sheetReplace("card"); };
   document.getElementById("sNext").onclick = () => {
     const vis = shops.filter(shown), n = vis[(vis.indexOf(s) + 1) % vis.length] || s;
     openDetail(n); flyTo(n, true); sheetReplace("strip");
@@ -2088,7 +2152,7 @@ function openDetail(s) {
   sheetOnOpen();
   try { history.replaceState(history.state, "", location.pathname + location.search + "#shop=" + s.id); } catch (e) {}
 }
-function closeDetail(keepSheet) { highlight(null); showRoute(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose();
+function closeDetail(keepSheet) { highlight(null); stopRoute(true); showRoute(null); arriveTag.hidden = true; orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose();
   if (location.hash.startsWith("#shop=")) try { history.replaceState(history.state, "", location.pathname + location.search + "#nointro"); } catch (e) {} }
 // 閉じるボタン・×・Esc：スマホでは1段戻る（Safari の戻ると同じ）
 function closeAsked() { if (isM) sheetBack(); else closeDetail(); }
@@ -2233,7 +2297,136 @@ const aimBias = () => {
   const f = (H / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   return -Math.atan((H / 2 - cy) / f);
 };
+// ---------- 家からお店まで、道の上を飛んで見せる（2026-12-10 ヤヌキ依頼 → /tougi で作り直し） ----------
+// 1 全体の絵（家とお店が両方入る・進む方が上）で止めて、線を家から伸ばす「三浦A邸から ◯◯へ 約N分」
+// 2 家の上へ降りる → 3 道の上を 地面から約60m・一定の高さで飛ぶ（まっすぐは速く、曲がり角の手前で遅くして1秒止まり「① 右へ（◯◯のそば）」）
+// 4 着いたら1.5秒止まる「到着 お店は道の右側」 → 5 全体の絵へ戻って終える（回らない）。地図・キーに触れると止まる（カードに触れても止まらない）
+let rfly = null, rflyLast = { id: null, t: -1e9 };
+const RF = { H: 60, AHEAD: 110, V: 26, VT: 7, SLOW: 40, PAUSE: 1.0, YAWR: 0.45, ACC: 9 };
+const lerpA = (a, b, u) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * u; };
+const ss3 = u => u * u * (3 - 2 * u);
+function routeInfo(s) {
+  if (!s.rpath) showRoute(s);
+  const R = s.rpath; if (!R || R.length < 2) return null;
+  const cum = [0]; for (let k = 1; k < R.length; k++) cum.push(cum[k - 1] + Math.hypot(R[k][0] - R[k - 1][0], R[k][1] - R[k - 1][1]));
+  const len = cum[cum.length - 1];
+  const at = d => { d = Math.max(0, Math.min(len, d)); let lo = 0, hi = cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < d) lo = m; else hi = m; }
+    const u = (d - cum[lo]) / ((cum[hi] - cum[lo]) || 1); return [R[lo][0] + (R[hi][0] - R[lo][0]) * u, R[lo][1] + (R[hi][1] - R[lo][1]) * u]; };
+  // 曲がり角：道の点を間引いて（6m）、40°以上曲がる所。近い角はまとめる。多くても4つ
+  const Q = s.rpts, keep = [0];
+  const dp = (a, b) => { let m = -1, md = 6; for (let i = a + 1; i < b; i++) { const [ax, az] = Q[a], [bx, bz] = Q[b], [px, pz] = Q[i], L = Math.hypot(bx - ax, bz - az) || 1;
+    const d = Math.abs((bx - ax) * (az - pz) - (ax - px) * (bz - az)) / L; if (d > md) { md = d; m = i; } } if (m > 0) { dp(a, m); keep.push(m); dp(m, b); } };
+  dp(0, Q.length - 1); keep.push(Q.length - 1); keep.sort((a, b) => a - b);
+  const K = keep.map(i => Q[i]), dOf = ([x, z]) => { let b = 0, bd = Infinity; for (let k = 0; k < R.length; k += 1) { const e = Math.hypot(R[k][0] - x, R[k][1] - z); if (e < bd) { bd = e; b = k; } } return cum[b]; };
+  let turns = [];
+  for (let k = 1; k < K.length - 1; k++) {
+    const ax = K[k][0] - K[k - 1][0], az = K[k][1] - K[k - 1][1], bx = K[k + 1][0] - K[k][0], bz = K[k + 1][1] - K[k][1];
+    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la < 12 || lb < 12) continue;
+    const ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)))) * 180 / Math.PI; if (ang < 40) continue;
+    const right = ax * bz - az * bx > 0;   // x＝東・z＝南（上から見て時計回り＝右）
+    turns.push({ x: K[k][0], z: K[k][1], d: dOf(K[k]), ang, right });
+  }
+  turns = turns.filter(t => t.d > 5 && t.d < len - 40).filter((t, i, a) => !i || t.d - a[i - 1].d > 25);
+  const early = turns[0] && turns[0].d < 40 ? turns.shift() : null;   // 家のすぐ先の角は、出発の一言にまとめる（/tougi 空撮・道案内）
+  if (turns.length > 4) turns = turns.slice().sort((a, b) => b.ang - a.ang).slice(0, 4).sort((a, b) => a.d - b.d);
+  // 目印：角から30m以内の、名前のあるお店・名所（行き先のお店は除く）。無ければ前の角からの距離
+  const named = [...shops.filter(o => o !== s).map(o => ({ name: o.name.replace(/\s*[（(].*$/, "").replace(/^三崎\s+/, ""), x: o.x, z: o.z })), ...places.filter(p => p.kind !== "area" && p.kind !== "home").map(p => ({ name: p.name, x: p.x, z: p.z }))];
+  let lastD = early ? early.d : 0;
+  turns.forEach((t, i) => {
+    let b = null, bd = 45; for (const o of named) { const e = Math.hypot(o.x - t.x, o.z - t.z); if (e < bd) { bd = e; b = o; } }
+    const dir = (t.ang < 60 ? "ななめ" : "") + (t.right ? "右" : "左");
+    t.no = "①②③④"[i]; t.text = `${t.no} ${dir}へ`; t.sub = b ? `${b.name.slice(0, 12).trim()}の角` : `${i ? "①②③"[i - 1] + "から" : early ? "その角から" : "家から"}約${Math.max(10, Math.round((t.d - lastD) / 10) * 10)}m先の角`;
+    lastD = t.d;
+  });
+  // 最初の向き（方角＋港の方か）と、着いた時にお店が道のどちら側か
+  const [x1, z1] = at(40), h0 = Math.atan2(x1 - home.x, -(z1 - home.z)) * 180 / Math.PI;
+  const dirs = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"], comp = dirs[((Math.round(h0 / 45) % 8) + 8) % 8];
+  const port = M.misaki_port, hp = Math.atan2(port.x - home.x, -(port.z - home.z)) * 180 / Math.PI, toPort = Math.abs(((h0 - hp + 540) % 360) - 180) < 50;
+  // お店は、道の最後の点から横へ入った所。最後の道の向きに対して右か左か
+  const n = Q.length, [qx, qz] = Q[n - 2], [px0, pz0] = Q[Math.max(0, n - 3)];
+  const side = (qx - px0) * (s.z - qz) - (qz - pz0) * (s.x - qx), off = Math.hypot(s.x - qx, s.z - qz);
+  const sideTxt = off < 4 || n < 3 ? "" : side > 0 ? "右" : "左";
+  const first = `家の前の道を${toPort ? "港の方" : comp}へ` + (early ? `、すぐ${early.right ? "右" : "左"}へ` : "");
+  const memo = [first, ...turns.map(t => `${t.no} ${t.sub}を${t.right ? "右" : "左"}`), sideTxt ? `お店は${sideTxt}側` : "着いたらお店"].join(" → ");
+  return { R, cum, len, at, turns, first, sideTxt, memo, start: early ? Math.min(early.d + 15, len / 3) : 0 };
+}
+// 全体の絵：家とお店が両方入り、進む方が画面の上
+function overviewPose(s, I) {
+  let mx = 0, mz = 0; for (const [x, z] of I.R) { mx += x; mz += z; } mx /= I.R.length; mz /= I.R.length;
+  let r = 60; for (const [x, z] of I.R) r = Math.max(r, Math.hypot(x - mx, z - mz));
+  const ux = s.x - home.x, uz = s.z - home.z, L = Math.hypot(ux, uz) || 1, gy = groundAt(mx, mz);
+  const back = (r * 0.9 + 60) * 1.15, h = (r * 1.9 + 120) * 1.15;   // 店と札が上のボタンに掛からないよう、少し引いて
+  const x = mx - ux / L * back, z = mz - uz / L * back, y = gy + h, lx = mx + ux / L * r * 0.32, lz = mz + uz / L * r * 0.32;
+  return { x, y, z, yaw: Math.atan2(x - lx, z - lz), pitch: Math.atan2(gy - y, Math.hypot(lx - x, lz - z)) + aimBias() };
+}
+function stopRoute(keepCard) {
+  if (!rfly) return;
+  rfly = null; document.body.classList.remove("rfly"); routeCap(null); routeGrow(1); turnMarks(null);
+  for (const o of shops) o.el.classList.remove("onroute");
+  if (isM && sheet === "strip" && !keepCard) sheetReplace("card");
+}
+function routeCap(t, sub) { rcapEl.classList.toggle("low", !!rfly && (rfly.ph === "in" || rfly.ph === "end")); if (!t) { rcapEl.hidden = true; return; } rcapEl.innerHTML = `<b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}`; rcapEl.hidden = false; }
+function flyRoute(s) {
+  const I = routeInfo(s); if (!I || I.len < 60) return false;
+  stopRoute(true); flight = null; orbit = null;
+  const now = performance.now() / 1000, again = rflyLast.id === s.id ? false : now - rflyLast.t < 10;
+  rflyLast = { id: s.id, t: now };
+  const OV = overviewPose(s, I);
+  // 道の近くのお店だけ札を濃く、ほかは薄く
+  for (const o of shops) { let near = false; for (let k = 0; k < I.R.length; k += 3) if (Math.hypot(I.R[k][0] - o.x, I.R[k][1] - o.z) < 40) { near = true; break; } o.el.classList.toggle("onroute", near || o === s); o.onRoute = near || o === s; }
+  rfly = { s, I, OV, ph: "in", t: 0, from: { ...drone }, d: 0, v: 0, paused: 0, done: new Set(), only: calm || again, yaw: null };
+  document.body.classList.add("rfly");
+  if (isM && (sheet === "card" || sheet === "full")) sheetReplace("strip");
+  routeGrow(0);
+  turnMarks(I);
+  routeCap(`三浦A邸 → ${s.name.replace(/\s*[（(].*$/, "").slice(0, 12)}`, `歩いて約${s.walkMin}分・${s.walkM}m`);
+  return true;
+}
+const pose = (o, a, b, u) => { o.x = a.x + (b.x - a.x) * u; o.y = a.y + (b.y - a.y) * u; o.z = a.z + (b.z - a.z) * u; o.yaw = lerpA(a.yaw, b.yaw, u); o.pitch = a.pitch + (b.pitch - a.pitch) * u; };
+function routeStep(dt) {
+  const r = rfly; if (!r) return;
+  const { I, OV, s } = r; r.t += dt;
+  const fol = d => { const [x, z] = I.at(d); let g = -Infinity; for (let o = -40; o <= 40; o += 10) { const [gx, gz] = I.at(d + o); g = Math.max(g, groundAt(gx, gz)); } return { x, z, y: g + RF.H }; };
+  const lookYaw = (x, z, d) => { let lx = 0, lz = 0; for (const o of [80, 115, 150]) { const [a, b] = I.at(d + o); lx += a / 3; lz += b / 3; } return Math.atan2(x - lx, z - lz); };
+  if (r.ph === "in") {   // 全体の絵へ（1.4秒）→ 止めて線を伸ばす（2.6秒）
+    const u = Math.min(1, r.t / 1.4); pose(drone, r.from, OV, ss3(u));
+    if (u >= 1) { routeGrow(Math.min(1, (r.t - 1.4) / 1.6)); if (r.t > 4.0) { r.ph = r.only ? "end" : "down"; r.t = 0; r.from = { ...drone }; if (r.only) { routeGrow(1); routeCap(`三浦A邸から 約${s.walkMin}分・${s.walkM}m`, `曲がる所は${I.turns.length ? I.turns.length + "回" : "ありません"}・帰りは同じ道（カードに道のメモ）`); } } }
+    return;
+  }
+  if (r.ph === "down") {   // 家の上へ降りる（2.6秒）
+    const d0 = I.start || 0, p = fol(d0), to = { x: p.x, y: p.y, z: p.z, yaw: lookYaw(p.x, p.z, d0), pitch: Math.atan2(-RF.H, RF.AHEAD) + aimBias() };
+    const u = Math.min(1, r.t / 2.6); pose(drone, r.from, to, ss3(u));
+    if (u >= 1) { r.ph = "go"; r.t = 0; r.d = d0; r.yaw = drone.yaw; r.y = drone.y; routeCap(I.first); r.capOff = 2.5; }
+    return;
+  }
+  if (r.ph === "go") {
+    const end = I.len - 30;
+    const nt = I.turns.find(t => !r.done.has(t) && t.d >= r.d - 2);
+    if (r.paused > 0) { r.paused -= dt; if (r.paused <= 0) { r.capOff = r.t + 2; I.turns.forEach(t => { if (r.done.has(t)) t.cleared = true; }); } }
+    else {
+      let vt = RF.V;
+      if (nt) { const left = nt.d - r.d; if (left < RF.SLOW) vt = RF.VT + (RF.V - RF.VT) * Math.max(0, left / RF.SLOW); if (left < 70 && !nt.shown) { nt.shown = true; routeCap(nt.text, nt.sub); }
+        if (left <= 0.5) { r.done.add(nt); r.paused = RF.PAUSE; nt.el?.classList.add("now"); } }
+      vt = Math.min(vt, Math.sqrt(2 * 3 * Math.max(0, end - r.d)) + 0.5, 2 + r.t * 6);   // 出だしと着く前はゆっくり
+      r.v += Math.max(-RF.ACC * dt, Math.min(RF.ACC * dt, vt - r.v)); r.d = Math.min(end, r.d + r.v * dt);
+    }
+    if (r.paused <= 0 && r.capOff === 0 && I.turns.some(t => t.shown && r.done.has(t) && !t.cleared)) { I.turns.forEach(t => { if (r.done.has(t)) t.cleared = true; }); r.capOff = r.t + 2; }
+    if (r.capOff && r.t > r.capOff) { r.capOff = 0; routeCap(null); }
+    const p = fol(r.d), want = lookYaw(p.x, p.z, r.d);
+    let dy = want - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += Math.max(-RF.YAWR * dt, Math.min(RF.YAWR * dt, dy * Math.min(1, dt * 2.5)));
+    r.y += Math.max(-5 * dt, Math.min(5 * dt, p.y - r.y));
+    drone.x = p.x; drone.z = p.z; drone.y = r.y; drone.yaw = r.yaw; drone.pitch = Math.atan2(-RF.H + 4, RF.AHEAD) + aimBias();
+    if (r.d >= end - 0.3 && r.v < 1) { r.ph = "arr"; r.t = 0; routeCap(`到着 ${s.name.replace(/\s*[（(].*$/, "").slice(0, 14)}`, r.I.sideTxt ? `お店は道の${r.I.sideTxt}側` : ""); }
+    return;
+  }
+  if (r.ph === "arr") { if (r.t > 2.6) { r.ph = "end"; r.t = 0; r.from = { ...drone }; routeCap(`三浦A邸から 約${s.walkMin}分・${s.walkM}m`, `曲がる所は${I.turns.length ? I.turns.length + "回" : "ありません"}・帰りは同じ道（カードに道のメモ）`); } return; }
+  if (r.ph === "end") {   // 全体の絵へ戻って終える
+    const u = Math.min(1, r.t / 3); pose(drone, r.from, OV, ss3(u));
+    if (r.t > 9) { stopRoute(); }
+  }
+}
 function flyTo(s, spin) {
+  if (spin && home && s.rnode !== undefined && flyRoute(s)) return;   // 家から道がある時は、道の上を飛ぶ
   const yaw = drone.yaw, back = 90;
   const tx = s.x + Math.sin(yaw) * back, tz = s.z + Math.cos(yaw) * back;
   const ty = Math.max(groundAt(tx, tz), s.gy) + 45;
@@ -2931,6 +3124,7 @@ cv.addEventListener("pointerdown", e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   downAt = { x: e.clientX, y: e.clientY };
   if (tour || flight || orbit) { endTour(true); flight = null; orbit = null; }
+  stopRoute(true);
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
 });
 const ptrUp = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0; };
@@ -3385,8 +3579,9 @@ function tick() {
     if (flight.look) { const L = flight.look, h = Math.hypot(L.x - drone.x, L.z - drone.z); drone.yaw = Math.atan2(drone.x - L.x, drone.z - L.z); drone.pitch = Math.atan2(L.y - drone.y, h); }   // 降りる間も家を画面の真ん中に
     if (flight.t >= 1) { const th = flight.then; flight = null; th && th(); }
   }
-  if (anyInput() && (flight || tour || orbit)) { flight = null; orbit = null; endTour(true); }  // キー・ボタン・スティックを動かしたら自動の移動をやめる
-  if (flight || tour || orbit) { vel.x = vel.y = vel.z = vel.yaw = 0; }
+  if (anyInput() && (flight || tour || orbit || rfly)) { flight = null; orbit = null; endTour(true); stopRoute(true); }
+  routeStep(dt); routeWidthStep(); arriveTagStep();  // キー・ボタン・スティックを動かしたら自動の移動をやめる
+  if (flight || tour || orbit || rfly) { vel.x = vel.y = vel.z = vel.yaw = 0; }
   tourStep(dt);
   orbitStep(dt);
   beaconStep();
