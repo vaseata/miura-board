@@ -162,8 +162,8 @@
   #shoplist li b { min-width: 24px; height: 24px; font-size: 12px; }
   #shoplist .nm { display: grid; gap: 1px; min-width: 0; }
   #shoplist .n1 { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #shoplist .n2 { display: flex; gap: 6px; font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; }
-  #shoplist .n2 > span + span::before { content: "・"; margin-right: 6px; color: var(--line); }
+  #shoplist .n2 { display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 12px; color: var(--sub); white-space: nowrap; }   /* 2026-12-09 点検：徒歩・今日の様子が切れないよう折り返す・字を 12px に */
+  #shoplist .n2 { column-gap: 10px; }
   .st.open { color: #0A7A5A; font-weight: 700; } body.night .st.open { color: #7fe0bf; }
   #shoplist li .hearts { font-size: 10px; letter-spacing: -.5px; }
   #shoplist li .hearts, #detail .hearts { color: var(--kaki-ink); } body.night #shoplist li .hearts, body.night #detail .hearts { color: #F0A487; }
@@ -317,6 +317,8 @@
   #brand .brow { display: flex; gap: 8px; }
   #tourBtn { position: static; flex: 1; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
   #tourBtn small { font-size: 11px; font-weight: 500; opacity: .8; }
+  #tourBtn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  #tourBtn small { margin-left: 6px; }   /* 2026-12-09 アイコンを足したら「周遊フライト」が2行に折れたので、1行に保つ */
   #tourBtn.on { background: #fff; color: var(--sea); border: 1.5px solid var(--sea); }
   #helpBtn { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.7); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
   body.night #helpBtn { background: rgba(255,255,255,.08); }
@@ -328,6 +330,7 @@
   #help td:first-child { color: var(--sub); font-weight: 700; }
   #status { grid-column: 1 / -1; font-size: 11px; color: var(--sub); text-align: center; font-variant-numeric: tabular-nums; padding-top: 2px; position: static; background: none; box-shadow: none; border: 0; }
   #loading { flex-direction: column; gap: 14px; font-size: 15px; background: #eaf2f7; }
+  #loading small { font-size: 13px; color: #4F6070; } #loading small[hidden] { display: none; }
   #loading i { width: 28px; height: 28px; border-radius: 999px; border: 3px solid rgba(10,90,140,.2); border-top-color: #0A5A8C; animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   #shoplist .n2 .buy { color: #0A5A8C; font-weight: 700; }
@@ -366,6 +369,25 @@
   /* 全体の地図：①のときだけ、上の段の下の左に小さく */
   body.m #mini { top: calc(62px + var(--sat)); bottom: auto; left: 10px; }
   body.m:not(.sh-peek) #mini, body.m.touring #mini { display: none; }
+  /* 2026-12-09 会員さん向けの点検（4人）：「この家」へもどるボタン・開幕の「とばす」・引き上げの案内 */
+  #homeBtn { position: fixed; z-index: 9; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+    background: #b8323f; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(120,20,30,.3); left: 12px; top: 158px; }
+  #homeBtn svg { width: 16px; height: 16px; }
+  body.m #homeBtn { display: none; }
+  body.m.sh-peek:not(.touring) #homeBtn { display: flex; left: auto; top: auto; right: 10px; bottom: calc(var(--peek) + var(--sab) + 66px); }
+  body.touring #homeBtn { display: none; }
+  body.intro #homeBtn, body.intro #flyBtn { display: none !important; }   /* 開幕の間は「とばす」だけ */
+  #skipBtn { position: fixed; z-index: 20; left: 50%; transform: translateX(-50%); bottom: calc(var(--peek, 0px) + var(--sab, 0px) + 18px); height: 44px; padding: 0 22px; border: 0; border-radius: 999px;
+    background: rgba(255,255,255,.92); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  body:not(.m) #skipBtn { bottom: 24px; }
+  #skipBtn[hidden] { display: none; }
+  #shoplist h2 .pullhint { display: none; font-size: 12px; font-weight: 500; color: var(--sub); }
+  body.m.sh-peek #shoplist h2 .pullhint { display: inline; }
+  .st.rest { color: #fff !important; background: #a5402f; border-radius: 4px; padding: 0 5px; } .st.unk { color: var(--sub); }
+  #shoplist .wk, #detail .wk { font-weight: 700; color: var(--ink); }
+  #detail .row a.main { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; height: 44px; border-radius: 12px; background: var(--sea); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(10,90,140,.3); }
+  #detail .row #dGo { flex: none; height: 44px; border-radius: 12px; padding: 0 14px; background: #fff; color: var(--sea); border: 1px solid var(--sea); box-shadow: none; font-size: 13.5px; }
+  #detail .walk { margin: 6px 2px 0; font-size: 14px; color: var(--ink); }
   /* 飛ぶ（ドローンのアイコン）：①のときだけ。押すと飛ぶボタン */
   body.m.sh-peek:not(.touring) #flyBtn { display: block; position: fixed; right: 10px; bottom: calc(var(--peek) + var(--sab) + 12px); z-index: 9; height: 44px; padding: 0 16px; border: 0;
     border-radius: 999px; background: var(--glass); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -421,7 +443,7 @@
   body.m #detail .sum .s1 q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body.m #detail .sum .s1 span { flex: none; font-size: 11px; font-weight: 700; color: var(--kaki-ink); }
   body.m.night #detail .sum .s1 span { color: #F0A487; }
-  body.m #detail .sum .s2 { color: var(--sub); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.m #detail .sum .s2 { color: var(--sub); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }   /* 2026-12-09 点検：営業時間が途中で切れないよう3行まで */
   body.m #detail .sum .more { margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--sub); }
   body.m #detail .sum .more::before { content: "︿ "; }
   body.m.sh-card #detail { height: auto; max-height: 62dvh; }
@@ -496,7 +518,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div id="loading"><i></i>地形・建物・お店を読み込んでいます</div>
+<div id="loading" role="status"><i></i>地形・建物・お店を読み込んでいます<small id="loadSlow" hidden>電波が弱いと 30秒ほど かかることがあります</small></div>
+<script>
+// 2026-12-09 点検（スマホの実装）：読み込みに時間がかかる・失敗した時に、止まったままにしない
+setTimeout(() => { const e = document.getElementById("loadSlow"); if (e) e.hidden = false; }, 9000);
+const RELOAD = '<button type="button" onclick="location.reload()" style="height:44px;padding:0 20px;border:0;border-radius:999px;background:#0A5A8C;color:#fff;font:inherit;font-weight:700">もう一度読み込む</button>';
+const loadFail = msg => { const l = document.getElementById("loading"); if (!l || window.__ready) return;
+  l.innerHTML = (typeof msg === "string" ? msg : "読み込めませんでした。電波の良い所で、もう一度お試しください。") + RELOAD; };
+// 3D を描けない端末（古い端末・設定で切っている）は、電波の話ではないので別の案内
+{ const c = document.createElement("canvas"); if (!(c.getContext("webgl2") || c.getContext("webgl")))
+  addEventListener("DOMContentLoaded", () => loadFail("この端末では 3D の地図を表示できません。お店の案内は、家守さんにお尋ねください。")); }
+addEventListener("error", e => { if (e.target === window || e.target?.tagName === "SCRIPT") loadFail(); }, true);
+addEventListener("unhandledrejection", loadFail);
+// 60秒たっても終わらない時は、止めずに「待つか、もう一度」を出す
+setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !window.__ready) e.innerHTML = "まだ読み込み中です。このまま待つか、もう一度読み込んでください。<br>" + RELOAD; }, 60000);
+</script>
 <div id="cross"></div>
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
@@ -524,6 +560,7 @@
 <div id="caption" class="panel" aria-live="polite"></div>
 <div id="topBtns"><button type="button" id="viewBtn" class="panel" title="地面を 写真／絵地図 で切り替える"><span class="pre">地図：</span><span id="viewLbl">写真</span></button><button type="button" id="todBtn" class="panel" title="押すと 自動→朝→昼→夕→夜 と切り替わる">光：—</button><button type="button" id="tobiBtn" class="panel" aria-pressed="false" title="鳶（トンビ）の鳴き声を出す／止める"><span class="pre">鳶の声：</span><span id="tobiLbl">オフ</span></button><button type="button" id="lensBtn" class="panel" title="カメラのレンズ：押すと 魚眼→広角→中望遠 と切り替わる"><span class="pre">レンズ：</span><span id="lensLbl">広角</span></button><button type="button" id="moreBtn" class="panel" aria-label="ほかの設定" aria-expanded="false" aria-controls="moreMenu">⋯</button></div>
 <div id="moreMenu" class="panel" hidden></div>
+<button type="button" id="homeBtn" aria-label="この家（三浦A邸）へもどる" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 1.5 7.5h2V14h3.5v-4h2v4h3.5V7.5h2z" fill="currentColor"/></svg>家にもどる</button><button type="button" id="skipBtn" hidden>とばす ›</button>
 <button type="button" id="flyBtn" class="panel" aria-pressed="false" aria-controls="pad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.2 9.2 6.2 6.2M14.8 9.2l3-3M9.2 14.8l-3 3M14.8 14.8l3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></g><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.8" fill="currentColor"/></svg>飛ぶ</button>
 <div id="hint" class="panel" hidden role="status"><span>指でなぞると向きが変わる・2本指で寄る。下のシートを引き上げると一覧</span><button type="button" id="hintX" aria-label="閉じる">×</button></div>
 <div id="sheetBack" aria-hidden="true"></div>
@@ -1578,6 +1615,13 @@ window.__dbg = { renderer, scene, sun, camera, groundAt }; window.drone = drone;
 
 // ---------- お店（家守 華さんのおすすめと、ヤヌキのおすすめ。三浦A邸サイトの spots.json から。k＝家守のおすすめ） ----------
 const shops = await (await fetch("data/shops.json")).json().catch(() => []);
+// 三浦A邸（この家）：無ければ出さない
+const home = await fetch("data/home.json").then(r => r.ok ? r.json() : null).catch(() => null);
+// 2026-12-09 点検（4人が一致）：会員さんは家から歩いて行くので、番号と並びを「この家から近い順」に。道のりは直線の 1.3倍、分速 70m（坂が多いので控えめ）
+if (home) {
+  for (const s of shops) { const d = Math.hypot(s.x - home.x, s.z - home.z) * 1.3; s.walkM = Math.max(10, Math.round(d / 10) * 10); s.walkMin = Math.max(1, Math.ceil(d / 70)); }
+  shops.sort((a, b) => a.walkM - b.walkM).forEach((s, i) => { s.no = i + 1; });
+}
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hearts = (r, m) => "♥".repeat(r) + "♡".repeat(Math.max(0, m - r));
 const heartsHtml = s => s.rating ? `<span class="hearts" aria-label="家守の評価 ${s.rating}／${s.rating_max}">${hearts(s.rating, s.rating_max)}</span>` : "";
@@ -1607,9 +1651,11 @@ const pinLayer = document.getElementById("pins");
 // ---------- 名所と地名の札（D）：OpenStreetMap の名前。お店の札とは別の形（枠なしの文字） ----------
 const places = (await (await fetch("data/places.json")).json().catch(() => []))
   .concat([{ name: "三崎港", kind: "area", words: "港 漁港 マグロ", x: M.misaki_port.x, z: M.misaki_port.z },
-           { name: "城ヶ島大橋", kind: "spot", words: "橋", x: M.jogashima_bridge.x, z: M.jogashima_bridge.z }]);
+           { name: "城ヶ島大橋", kind: "spot", words: "橋", x: M.jogashima_bridge.x, z: M.jogashima_bridge.z },
+           // 2026-12-09 点検：会員さんが降りるバス停（OpenStreetMap の上り下り2か所の間。公式の案内「三崎東岡 下車 徒歩4分」）
+           { name: "バス停 三崎東岡", kind: "spot", words: "バス バス停 東岡 京急 三崎口", ...ll(35.14562, 139.62073) },
+           { name: "バス停 三崎港", kind: "spot", words: "バス バス停 三崎港 終点 京急 三崎口 城ヶ島", x: -360, z: 330 }]);   // 周遊フライト1の「三崎港のバス停」と同じ所
 // 三浦A邸（この家）：会員さん向けの手元の試作なので、公開しない置き場（data/home.local.json）から読む。無ければ出さない
-const home = await fetch("data/home.json").then(r => r.ok ? r.json() : null).catch(() => null);
 if (home) places.unshift({ name: home.name, kind: "home", words: "家 この家 a邸 三浦a邸 宿 泊まる address アドレス", x: home.x, z: home.z, landmark: home.landmark });
 const placeLayer = document.getElementById("places");
 for (const p of places) {
@@ -1802,7 +1848,7 @@ function startIntro() {
   //  ・回る輪は家から 150m・地面から 95m（見下ろし約30°）。港の水面越しに家を見る南東から回り始める。1周 120秒
   const c = home || M.misaki_port, gy = groundAt(c.x, c.z), s = { x: c.x, z: c.z, gy };
   const r = 150, aS = -Math.PI * 0.1, a0 = Math.PI * 0.45, y1 = gy + 95, DUR = 24, SPD = Math.PI * 2 / 120;
-  const orbitNow = () => { introOn = false; orbit = { s, r, a: a0, left: Infinity, y: y1, speed: SPD }; };
+  const orbitNow = () => { introOn = false; orbit = { s, r, a: a0, left: Math.PI * 4, y: y1, speed: SPD }; };   // 2026-12-09 点検（電池）：2周で止める
   const P = { c: { x: c.x, y: gy + 8, z: c.z }, d: [11000, r], h: [6500, y1 - gy] };
   const N = { x: c.x + 300, y: 0, z: c.z - 3500 };                 // 半島の中ほど（家の北 約3.5km）
   const m1 = SPD * DUR * 0.75;                                      // 終わりの回る速さ＝回る輪の速さ
@@ -1847,7 +1893,7 @@ function orbitStep(dt) {
 const listEl = document.getElementById("shoplist");
 const nKnown = shops.filter(s => s.sched).length;
 const shortPrice = p => (String(p || "").split(/[／、（(]/)[0] || "").trim().slice(0, 14);
-listEl.innerHTML = `<h2><span class="ttl">おすすめのお店</span><span id="listCount">${shops.length}軒</span><button type="button" id="listToggle">たたむ</button></h2>
+listEl.innerHTML = `<h2><span class="ttl">おすすめのお店</span><span id="listCount">${shops.length}軒</span><span class="pullhint">︿ 上へ引くと一覧</span><button type="button" id="listToggle">たたむ</button></h2>
   <div class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>
     <input type="search" id="q" placeholder="店名・料理・地名で探す" aria-label="お店と地名を探す" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" aria-label="検索を消す" hidden>×</button></div>
   <div id="qPlaces" hidden></div>
@@ -1859,7 +1905,7 @@ listEl.innerHTML = `<h2><span class="ttl">おすすめのお店</span><span id="
     <button type="button" data-f="k" aria-pressed="false">家守おすすめ</button>
   </div>
   <div class="fnote" id="fnote" hidden></div>
-  <div class="legend">番号は三崎港から近い順</div>
+  <div class="legend">${home ? "番号は この家（三浦A邸）から近い順" : "番号は三崎港から近い順"}・♥は家守の華さんのおすすめ度</div>
   <ol>${shops.map(s => `<li data-id="${s.id}" style="--c:${s.color}" tabindex="0">
     <b>${s.no}</b>
     <span class="nm"><span class="n1">${esc(s.name)}</span><span class="n2"></span></span>
@@ -1876,6 +1922,11 @@ const jst = () => {
     .formatToParts(new Date()).map(o => [o.type, o.value]));
   return { d: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday), m: (+p.hour) * 60 + (+p.minute) };
 };
+// 今日の様子：営業中／営業時間外／本日休み／時間は未確認（2026-12-09 点検：分からない店も隠さず、そう書く）
+const stTag = (s, cls = "st") => { if (!s.sched) return `<span class="${cls} unk">時間は未確認</span>`;
+  if (isOpen(s)) return `<span class="${cls} open">営業中</span>`;
+  if (!(s.sched[jst().d] || []).length) return `<span class="${cls} shut rest">本日休み</span>`;
+  return `<span class="${cls} shut">営業時間外</span>`; };
 const isOpen = s => { if (!s.sched) return false; const t = jst(); return (s.sched[t.d] || []).some(([a, b]) => t.m >= a && t.m < b); };
 // 検索：ひらがな・カタカナ・大文字小文字・空白の違いをならして、部分一致
 const norm = t => String(t ?? "").normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・ー\-]/g, "");
@@ -1891,9 +1942,10 @@ function applyFilter() {
     const li = listEl.querySelector(`li[data-id="${s.id}"]`);
     li.classList.toggle("off", !v);
     const o = s.sched ? isOpen(s) : null, parts = [];
+    if (s.walkMin) parts.push(`<span class="wk">徒歩${s.walkMin}分</span>`);
     if (s.k) parts.push(`<span class="yamori">家守おすすめ</span>`);
     if (s.cat === "買う") parts.push(`<span class="buy">買う</span>`);
-    if (o !== null) parts.push(`<span class="st ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`);
+    parts.push(stTag(s));
     if (s.price) parts.push(`<span class="pr">${esc(shortPrice(s.price))}</span>`);
     const html = parts.join("") || `<span class="pr">予算は詳細で</span>`;
     const n2 = li.querySelector(".n2"); if (n2.dataset.h !== html) { n2.innerHTML = html; n2.dataset.h = html; }
@@ -1917,6 +1969,9 @@ setInterval(applyFilter, 60000);
 {
   const q = document.getElementById("q"), qc = document.getElementById("qClear");
   q.addEventListener("input", () => { query = norm(q.value); qc.hidden = !q.value; applyFilter(); });
+  // 2026-12-09 点検（4人が一致）：探し始めたら、シートを上げて結果を見せる（低い段のままだと「2／35軒」だけで何も見えなかった）
+  const raise = () => { if (isM && (sheet === "peek" || sheet === "list")) sheetPush("listfull"); };
+  q.addEventListener("focus", raise); q.addEventListener("input", raise);
   q.addEventListener("keydown", e => {
     e.stopPropagation();   // 文字を打つ間はドローンを動かさない
     if (e.key === "Enter" && !e.isComposing) {
@@ -1936,6 +1991,10 @@ document.getElementById("listToggle").addEventListener("click", () => {
   listEl.classList.toggle("min");
   document.getElementById("listToggle").textContent = listEl.classList.contains("min") ? "ひらく" : "たたむ";
 });
+// 道順：地図アプリで歩きの道案内を開く（2026-12-09 点検：4人が一致）。この地図の座標 → 緯度経度
+const toLL = (x, z) => ({ lon: LL0.lon + x / (6378137 * LLc) * 180 / Math.PI, lat: (Math.atan(Math.exp(mercY(LL0.lat) - z / (6378137 * LLc))) - Math.PI / 4) * 360 / Math.PI });
+const dirUrl = s => { const { lat, lon } = toLL(s.x, s.z), q = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  return /Android/i.test(navigator.userAgent) ? `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=walking` : `https://maps.apple.com/?daddr=${q}&dirflg=w`; };
 // 詳細
 const detailEl = document.getElementById("detail");
 let selected = null;
@@ -1950,14 +2009,15 @@ function openDetail(s) {
   detailEl.style.setProperty("--ct", s.color.toUpperCase() === "#D97757" ? "#B05230" : s.color);   // 文字に使う色（オレンジは白の上で読める濃さに）
   const o = s.sched ? isOpen(s) : null;
   const hl1 = s.comment.length ? `<q>${esc(s.comment.join(" ").slice(0, 26))}${s.comment.join(" ").length > 26 ? "…" : ""}</q><span>家守の華さん</span>` : s.note ? `<span>${esc(s.note.slice(0, 34))}${s.note.length > 34 ? "…" : ""}</span>` : "";
-  const sum = [s.hours && s.hours.split(/[／、]/)[0], s.closed, shortPrice(s.price)].filter(Boolean).map(esc).join(" ・ ");
+  const sum = [s.walkMin && `この家から歩いて約${s.walkMin}分（目安）`, s.hours, s.closed, shortPrice(s.price)].filter(Boolean).map(esc).join(" ・ ");
   detailEl.innerHTML = `${SHEET_TOP}<h3><b>${s.no}</b><span>${esc(s.name)}</span></h3>
-    <div class="cat"><span class="tag">${esc(s.cat)}</span>${o === null ? "" : `<span class="tag ${o ? "open" : "shut"}">${o ? "営業中" : "営業時間外"}</span>`}${s.k ? `<span class="tag">家守おすすめ</span>` : ""}${heartsHtml(s)}</div>
+    <div class="cat"><span class="tag">${esc(s.cat)}</span>${stTag(s, "tag")}${s.k ? `<span class="tag">家守おすすめ</span>` : ""}${heartsHtml(s)}</div>
     ${s.comment.length ? `<figure class="hana"><figcaption>家守の華さん</figcaption>${s.comment.map(esc).join("<br>")}</figure>` : s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
-    <div class="row"><button type="button" class="main" id="dGo">飛んでまわりを見る</button>${s.url ? `<a class="pg" href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ</a>` : ""}<button type="button" id="dClose">閉じる</button></div>
+    ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a></p>` : ""}
+    <div class="row"><a class="main" href="${dirUrl(s)}" target="_blank" rel="noopener">道順（マップが開きます）</a><button type="button" id="dGo">飛んで見る</button><button type="button" id="dClose">閉じる</button></div>
     <div class="sum">${hl1 ? `<p class="s1">${hl1}</p>` : ""}${sum ? `<p class="s2">${sum}</p>` : ""}<p class="more">上へ引くと くわしく</p></div>
     <div class="strip"><button type="button" id="sStop">止める</button><button type="button" id="sNext">次のお店 ›</button></div>`;
   detailEl.classList.add("open"); document.body.classList.add("dopen");
@@ -1970,8 +2030,10 @@ function openDetail(s) {
     openDetail(n); flyTo(n, true); sheetReplace("strip");
   };
   sheetOnOpen();
+  try { history.replaceState(history.state, "", location.pathname + location.search + "#shop=" + s.id); } catch (e) {}
 }
-function closeDetail(keepSheet) { highlight(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose(); }
+function closeDetail(keepSheet) { highlight(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose();
+  if (location.hash.startsWith("#shop=")) try { history.replaceState(history.state, "", location.pathname + location.search + "#nointro"); } catch (e) {} }
 // 閉じるボタン・×・Esc：スマホでは1段戻る（Safari の戻ると同じ）
 function closeAsked() { if (isM) sheetBack(); else closeDetail(); }
 // ---------- 2026-12-09 スマホ：下から引き出すシート1枚（ヤヌキ判断「go」。案は research/mobile_sheet_mock.html）----------
@@ -3382,8 +3444,28 @@ addEventListener("resize", () => {
   fitCamera();
   renderer.setSize(innerWidth, innerHeight);
 });
+// 2026-12-09 会員さん向けの点検：家を見下ろす所（開幕の終わりと同じ）。「この家」ボタン・#nointro・動きを減らす設定で使う
+function homeView() { const gy = groundAt(home.x, home.z), a = Math.PI * 0.45, r = 150, y = gy + 95;
+  return { x: home.x + Math.sin(a) * r, z: home.z + Math.cos(a) * r, y, yaw: a, pitch: Math.atan2(8 - 95, r) }; }
+const homeBtn = document.getElementById("homeBtn"), skipBtn = document.getElementById("skipBtn");
+if (home) {
+  homeBtn.hidden = false;
+  homeBtn.addEventListener("click", () => {
+    if (tour) endTour(true); orbit = null; if (selected) closeDetail();
+    const to = homeView(); flight = { t: 0, dur: 2, lift: Math.min(150, Math.hypot(to.x - drone.x, to.z - drone.z) * 0.1), from: { ...drone }, to };
+    const hp = places.find(p => p.kind === "home"); hp?.el.classList.remove("flash"); void hp?.el.offsetWidth; hp?.el.classList.add("flash");
+  });
+}
+skipBtn.addEventListener("click", () => { if (!flight || !introOn) return; const f = flight; Object.assign(drone, f.to); flight = null; f.then?.(); });
+setInterval(() => { const on = !!(introOn && flight && flight.dur === 24); skipBtn.hidden = !on; document.body.classList.toggle("intro", on); }, 250);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (hash.has("tour")) startTour(hash.get("tour") || 1);   // #tour=1〜3 で、そのルートの周遊フライトから始める
-else if (!hash.get("cam") && !hash.get("shop") && !hash.has("nointro")) startIntro();   // 何も指定が無いときは、三浦A邸へ降りて回る
+else if (!hash.get("cam") && !hash.get("shop") && (hash.has("nointro") || calm)) { if (home) Object.assign(drone, homeView()); }   // 2回目など：港ではなく家の上から。動きを減らす設定の人も
+else if (!hash.get("cam") && !hash.get("shop")) {
+  startIntro();   // 何も指定が無いときは、三浦A邸へ降りて回る
+  // 2026-12-09 点検：開いたあと Safari が読み込み直しても（お店のページを見ている間など）、開幕をくり返さず家の上から始める
+  if (home) try { history.replaceState(history.state, "", location.pathname + location.search + "#nointro"); } catch (e) {}
+}
 document.getElementById("loading").remove();
 window.__ready = true;
 tick();
