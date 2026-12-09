@@ -111,6 +111,7 @@
   .panel { background: var(--glass); color: var(--ink); border: 1px solid rgba(255,255,255,.55); border-radius: 14px; box-shadow: var(--shadow);
            -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
   body.night .panel { border-color: rgba(255,255,255,.08); }
+  .ico { width: 18px; height: 18px; flex: none; vertical-align: -4px; margin-right: 6px; }
   #tourBtn { background: var(--sea); color: #fff; border-radius: 12px; letter-spacing: .02em; box-shadow: 0 8px 20px rgba(10,90,140,.35); }
   #tourBtn.on { background: var(--glass); color: var(--sea); border: 1.5px solid var(--sea); }
   body.night #tourBtn.on { color: #9fd0f2; border-color: #9fd0f2; }
@@ -273,6 +274,7 @@
   #topBtns .panel { position: static; }
   #viewBtn { height: 36px; padding: 0 14px; border: 0; font: inherit; font-size: 13px; font-weight: bold; color: var(--sea); cursor: pointer; background: var(--glass); border-radius: 999px; }
   body.night #viewBtn { color: #9fd0f2; }
+  #lensBtn { height: 36px; padding: 0 14px; border: 0; font: inherit; font-size: 13px; font-weight: bold; color: var(--sea); cursor: pointer; background: var(--glass); border-radius: 999px; }
   #tobiBtn { height: 36px; padding: 0 14px; border: 0; font: inherit; font-size: 13px; font-weight: bold; color: var(--sea); cursor: pointer; background: var(--glass); border-radius: 999px; }
   #tobiBtn[aria-pressed="true"] { background: var(--sea); color: #fff; }
   body.night #tobiBtn { color: #9fd0f2; } body.night #tobiBtn[aria-pressed="true"] { background: #1f6a9c; color: #fff; }
@@ -292,7 +294,7 @@
     #viewBtn { height: 44px; padding: 0 12px; }
     #topBtns .pre { display: none; }
     #topBtns { gap: 6px; }
-    #tobiBtn { height: 44px; padding: 0 12px; }
+    #tobiBtn, #lensBtn { height: 44px; padding: 0 12px; }
     #mini { left: 8px; bottom: 34px; width: 118px; padding: 5px; }
     #mini canvas { width: 108px; height: 115px; }
     body.dopen #mini { display: block; }
@@ -359,7 +361,7 @@
   /* 全体の地図：①のときだけ、上の段の下の左に小さく */
   body.m #mini { top: calc(62px + var(--sat)); bottom: auto; left: 10px; }
   body.m:not(.sh-peek) #mini, body.m.touring #mini { display: none; }
-  /* ✈ 飛ぶ：①のときだけ。押すと飛ぶボタン */
+  /* 飛ぶ（ドローンのアイコン）：①のときだけ。押すと飛ぶボタン */
   body.m.sh-peek:not(.touring) #flyBtn { display: block; position: fixed; right: 10px; bottom: calc(var(--peek) + var(--sab) + 12px); z-index: 9; height: 44px; padding: 0 16px; border: 0;
     border-radius: 999px; background: var(--glass); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
   body.m.sh-peek.flyon:not(.touring) #flyBtn { background: var(--sea); color: #fff; }
@@ -494,7 +496,7 @@
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
   <div class="bs">おすすめのお店と、港町を空から</div>
-  <div class="brow"><button type="button" id="tourBtn">▶ 周遊フライト<small>3つのルート</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
+  <div class="brow"><button type="button" id="tourBtn">周遊フライト<small>3つのルート</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
 </div>
 <div id="help" class="panel min" role="dialog" aria-label="操作の説明">
   <h1 id="helpTitle"><span>操作の説明</span><button type="button" id="helpClose" aria-label="閉じる">×</button></h1>
@@ -515,9 +517,9 @@
 </div>
 
 <div id="caption" class="panel" aria-live="polite"></div>
-<div id="topBtns"><button type="button" id="viewBtn" class="panel" title="地面を 写真／絵地図 で切り替える"><span class="pre">地図：</span><span id="viewLbl">写真</span></button><button type="button" id="todBtn" class="panel" title="押すと 自動→朝→昼→夕→夜 と切り替わる">光：—</button><button type="button" id="tobiBtn" class="panel" aria-pressed="false" title="鳶（トンビ）の鳴き声を出す／止める"><span class="pre">鳶の声：</span><span id="tobiLbl">オフ</span></button><button type="button" id="moreBtn" class="panel" aria-label="ほかの設定" aria-expanded="false" aria-controls="moreMenu">⋯</button></div>
+<div id="topBtns"><button type="button" id="viewBtn" class="panel" title="地面を 写真／絵地図 で切り替える"><span class="pre">地図：</span><span id="viewLbl">写真</span></button><button type="button" id="todBtn" class="panel" title="押すと 自動→朝→昼→夕→夜 と切り替わる">光：—</button><button type="button" id="tobiBtn" class="panel" aria-pressed="false" title="鳶（トンビ）の鳴き声を出す／止める"><span class="pre">鳶の声：</span><span id="tobiLbl">オフ</span></button><button type="button" id="lensBtn" class="panel" title="カメラのレンズ：押すと 魚眼→広角→中望遠 と切り替わる"><span class="pre">レンズ：</span><span id="lensLbl">広角</span></button><button type="button" id="moreBtn" class="panel" aria-label="ほかの設定" aria-expanded="false" aria-controls="moreMenu">⋯</button></div>
 <div id="moreMenu" class="panel" hidden></div>
-<button type="button" id="flyBtn" class="panel" aria-pressed="false" aria-controls="pad">✈ 飛ぶ</button>
+<button type="button" id="flyBtn" class="panel" aria-pressed="false" aria-controls="pad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.2 9.2 6.2 6.2M14.8 9.2l3-3M9.2 14.8l-3 3M14.8 14.8l3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></g><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.8" fill="currentColor"/></svg>飛ぶ</button>
 <div id="hint" class="panel" hidden role="status"><span>指でなぞると向きが変わる・2本指で寄る。下のシートを引き上げると一覧</span><button type="button" id="hintX" aria-label="閉じる">×</button></div>
 <div id="sheetBack" aria-hidden="true"></div>
 <div id="hud" class="panel" aria-label="ドローンの状態"><button type="button" id="spdBtn" title="速さを切り替える（1・2・3）">ふつう</button><span id="hH">高さ —</span><span id="hD">港から —</span><span id="hS">—</span><span id="hG">カメラ —</span></div>
@@ -1618,7 +1620,7 @@ function updatePlaces() {
   // 広い地名を先に。近い順
   const vis = [];
   for (const p of places) {
-    pv.copy(p.v).project(camera);
+    projView(pv.copy(p.v));
     p.d = Math.hypot(p.x - drone.x, p.v.y - drone.y, p.z - drone.z);
     const maxD = p.kind === "spot" ? 2200 : 5200;
     if (p.occ ||pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05 || p.d > maxD || (p.d < 30 && p.kind !== "home")) { p.el.style.display = "none"; continue; }
@@ -2064,7 +2066,7 @@ document.getElementById("q").addEventListener("focus", () => { if (isM && sheet 
 }
 // 地図の上の細い帯（④の上 56px）を押すと③へ
 document.getElementById("sheetBack").addEventListener("click", () => sheetBack());
-// 上の段：⋯ に 写真／絵地図・鳶の声・操作の説明 をしまう。✈ 飛ぶ で飛ぶボタンを出す
+// 上の段：⋯ に 写真／絵地図・鳶の声・操作の説明 をしまう。飛ぶ（ドローンのアイコン）で飛ぶボタンを出す
 const moreBtn = document.getElementById("moreBtn"), moreMenu = document.getElementById("moreMenu");
 const flyBtn = document.getElementById("flyBtn"), hintEl = document.getElementById("hint");
 const helpItem = document.createElement("button"); helpItem.type = "button"; helpItem.id = "helpItem"; helpItem.className = "panel"; helpItem.textContent = "操作の説明";
@@ -2081,14 +2083,14 @@ function layoutFor(m) {
   document.body.classList.toggle("m", m);
   const top = document.getElementById("topBtns"), credit = document.getElementById("credit");
   if (m) {
-    moreMenu.append(document.getElementById("viewBtn"), document.getElementById("tobiBtn"), helpItem);
+    moreMenu.append(document.getElementById("viewBtn"), document.getElementById("tobiBtn"), document.getElementById("lensBtn"), helpItem);
     listEl.querySelector("h2").after(credit);
     listEl.classList.remove("min");
     if (!history.state?.misaki3d) history.replaceState({ ...(history.state || {}), misaki3d: 0, sheet: "peek" }, "", location.href);
     setSheet(detailEl.classList.contains("open") ? "card" : "peek");
     try { if (!localStorage.getItem("misaki3dHint")) { localStorage.setItem("misaki3dHint", "1"); setTimeout(showHint, 1200); } } catch (e) {}
   } else {
-    top.prepend(document.getElementById("viewBtn")); document.getElementById("todBtn").after(document.getElementById("tobiBtn"));
+    top.prepend(document.getElementById("viewBtn")); document.getElementById("todBtn").after(document.getElementById("tobiBtn")); document.getElementById("tobiBtn").after(document.getElementById("lensBtn"));
     helpItem.remove(); setMore(false);
     document.body.append(credit);
     setSheet(sheet);
@@ -2199,7 +2201,7 @@ function updatePins() {
   for (const s of shops) {
     s.group = null;
     if (!shown(s) || (s !== selected && (s.tooFar || s.occ))) { s.el.style.display = "none"; continue; }
-    pv.copy(s.v).project(camera);
+    projView(pv.copy(s.v));
     s.d = Math.hypot(s.x - drone.x, s.top - drone.y, s.z - drone.z);
     if (pv.z > 1 || pv.x < -1.2 || pv.x > 1.2 || pv.y < -1.2 || pv.y > 1.2 || s.d > 4000) { s.el.style.display = "none"; continue; }
     s.sx = (pv.x + 1) / 2 * W; s.sy = (1 - pv.y) / 2 * H;
@@ -2672,7 +2674,8 @@ function viewOf(p, pos, ahead) {
   return { yaw: Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)), pitch: L.pitch != null ? L.pitch : -0.1 };
 }
 const tourBtn = document.getElementById("tourBtn"), capEl = document.getElementById("caption");
-const TOUR_LABEL = "▶ 周遊フライト<small>3つのルート</small>";
+// 2026-12-09 ヤヌキ指示：飛ぶ・周遊フライトはドローンを思わせるアイコンに（上から見た4枚羽。小さくても形が分かるよう、2つとも同じ形）
+const TOUR_LABEL = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.2 9.2 6.2 6.2M14.8 9.2l3-3M9.2 14.8l-3 3M14.8 14.8l3 3"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></g><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.8" fill="currentColor"/></svg>周遊フライト<small>3つのルート</small>';
 tourBtn.innerHTML = TOUR_LABEL;
 let tour = null;
 window.__tourSeek = d => { if (tour) { tour.s = d; tour.i = 0; tour.wait = 0; } };   // 確認用：周遊フライトの途中へ飛ぶ
@@ -2911,7 +2914,7 @@ function openBuilding(bi) {
 function pickBuilding(cx, cy) {
   if (!bldMesh) return false;
   ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
+  ray.setFromCamera(unfishNdc(ndc), camera);
   const pHit = ray.intersectObjects(pinMeshes.filter(m => m.parent.parent.visible), false)[0];
   if (pHit && pHit.distance < 3000) { const s = pHit.object.userData.shop; openDetail(s); flyTo(s, true); return true; }
   const hit = ray.intersectObject(bldMesh, false)[0];
@@ -3276,7 +3279,7 @@ function tick() {
   if (status.textContent !== st) status.textContent = st;
   hudStep(g);
   sunFollow();
-  renderer.render(scene, camera);
+  renderView();
   occStep();
   pinStep(performance.now() / 1000);
   updatePins();
@@ -3284,14 +3287,89 @@ function tick() {
   drawMini();
   requestAnimationFrame(tick);
 }
-// 2026-12-09 監修：スマホ縦は下の約25%がシートで隠れる → 見える所の真ん中（上から約37%）を画面の中心にし、横の画角も少し広げる
+// ---------- カメラのレンズ（2026-12-09 ヤヌキ依頼「焦点距離を3パターン。魚眼で眺めたい」）----------
+// ドローンのカメラを手本に（35mm判に直した焦点距離と、対角の画角）：
+//   魚眼  12mm・約150°：DJI Avata 2（超広角 155°・FPV ドローン）を手本に。広く描いた絵を、魚眼（等距離射影）にゆがめて見せる
+//   広角  24mm・84°  ：DJI Mavic 3 Pro の主カメラ（Hasselblad）／Mini 4 Pro も 24mm
+//   中望遠 70mm・35°  ：DJI Mavic 3 Pro の中望遠カメラ
+// 画面の対角を、そのレンズの対角の画角に合わせる
+const LENSES = [
+  { name: "魚眼", mm: 12, d: 150, fish: true },
+  { name: "広角", mm: 24, d: 84 },
+  { name: "中望遠", mm: 70, d: 35 },
+];
+let lensI = 1; try { const v = +localStorage.getItem("misaki3dLens"); if (v >= 0 && v < LENSES.length && localStorage.getItem("misaki3dLens") !== null) lensI = v; } catch (e) {}
+const FISH_SRC = THREE.MathUtils.degToRad(71), FISH_OUT = THREE.MathUtils.degToRad(75);   // 下絵の半対角（透視）と、魚眼の半対角
+const fishOn = () => !!LENSES[lensI].fish;
+// スマホ縦は下の約25%がシートで隠れる → 見える所の真ん中（上から約37%）を画面の中心に（魚眼は画面の真ん中のまま）
 function fitCamera() {
-  const W = innerWidth, H = innerHeight, port = W / H < 0.75;
+  const W = innerWidth, H = innerHeight, port = W / H < 0.75, L = LENSES[lensI];
   camera.aspect = W / H;
-  if (port) { camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(34)) * 1.25)); camera.setViewOffset(W, H * 1.25, 0, H * 0.25, W, H); }
-  else { camera.fov = 60; camera.clearViewOffset(); }
+  const tv = Math.tan(L.fish ? FISH_SRC : THREE.MathUtils.degToRad(L.d / 2)) * H / Math.hypot(W, H);   // 縦の半画角の tan
+  if (port && !L.fish) { camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(tv * 1.25)); camera.setViewOffset(W, H * 1.25, 0, H * 0.25, W, H); }
+  else { camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(tv)); camera.clearViewOffset(); }
   camera.updateProjectionMatrix();
 }
+// 魚眼：まず広い透視の絵を下絵に描き、画面の中心からの角度に比例して外へ並べ直す（等距離射影）。四隅は少し暗く
+let fishRT = null;
+const fishMat = new THREE.ShaderMaterial({
+  uniforms: { tSrc: { value: null }, uWH: { value: new THREE.Vector2(1, 1) }, uSrc: { value: FISH_SRC }, uOut: { value: FISH_OUT } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+  fragmentShader: `uniform sampler2D tSrc; uniform vec2 uWH; uniform float uSrc, uOut; varying vec2 vUv;
+    void main(){
+      vec2 p = (vUv - 0.5) * uWH; float hd = 0.5 * length(uWH);
+      float ro = length(p) / hd, th = ro * uOut;
+      float rs = tan(min(th, uSrc)) / tan(uSrc);
+      vec2 q = ro > 1e-5 ? p / length(p) * rs * hd : vec2(0.0);
+      vec4 c = texture2D(tSrc, q / uWH + 0.5);
+      float edge = 1.0 - smoothstep(uSrc - 0.06, uSrc, th);
+      gl_FragColor = vec4(c.rgb * edge * (1.0 - 0.22 * ro * ro), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  depthTest: false, depthWrite: false,
+});
+const fishScene = new THREE.Scene(), fishCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+fishScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fishMat));
+const _rs = new THREE.Vector2();
+function renderView() {
+  if (!fishOn()) { renderer.render(scene, camera); return; }
+  renderer.getDrawingBufferSize(_rs);
+  const k = Math.min(1.35, 2400 / Math.max(_rs.x, _rs.y)), w = Math.round(_rs.x * k), h = Math.round(_rs.y * k);   // 真ん中がぼけないよう、下絵は少し大きく
+  if (!fishRT || fishRT.width !== w || fishRT.height !== h) {
+    fishRT?.dispose();
+    fishRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+    fishMat.uniforms.tSrc.value = fishRT.texture;
+  }
+  fishMat.uniforms.uWH.value.set(innerWidth, innerHeight);
+  renderer.setRenderTarget(fishRT); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  renderer.render(fishScene, fishCam);
+}
+window.__renderOnce = () => renderView();
+// 札や名前の位置、押した所も、魚眼のゆがみに合わせる
+function projView(v) {
+  v.project(camera);
+  if (!fishOn()) return v;
+  const W = innerWidth, H = innerHeight, hd = Math.hypot(W, H) / 2, r = Math.hypot(v.x * W / 2, v.y * H / 2) / hd;
+  if (r > 1e-6) { const k = Math.atan(r * Math.tan(FISH_SRC)) / FISH_OUT / r; v.x *= k; v.y *= k; }
+  return v;
+}
+function unfishNdc(n) {
+  if (!fishOn()) return n;
+  const W = innerWidth, H = innerHeight, hd = Math.hypot(W, H) / 2, ro = Math.hypot(n.x * W / 2, n.y * H / 2) / hd;
+  if (ro > 1e-6) { const k = Math.tan(Math.min(ro * FISH_OUT, FISH_SRC * 0.999)) / Math.tan(FISH_SRC) / ro; n.x *= k; n.y *= k; }
+  return n;
+}
+const lensBtn = document.getElementById("lensBtn"), lensLbl = document.getElementById("lensLbl");
+function setLens(i) {
+  lensI = (i + LENSES.length) % LENSES.length; const L = LENSES[lensI];
+  lensLbl.textContent = `${L.name} ${L.mm}mm`; lensBtn.title = `カメラのレンズ：${L.name}（${L.mm}mm 相当・画角 約${L.d}°）。押すと切り替わる`;
+  try { localStorage.setItem("misaki3dLens", String(lensI)); } catch (e) {}
+  fitCamera();
+}
+lensBtn.addEventListener("click", () => setLens(lensI + 1));
+addEventListener("keydown", e => { if (e.code === "KeyV" && !e.target.closest?.("input, textarea")) setLens(lensI + 1); });   // V：レンズを切り替える
+setLens(lensI);
 fitCamera();
 addEventListener("resize", () => {
   fitCamera();
