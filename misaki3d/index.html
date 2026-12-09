@@ -1620,8 +1620,32 @@ const shops = await (await fetch("data/shops.json")).json().catch(() => []);
 // 三浦A邸（この家）：無ければ出さない
 const home = await fetch("data/home.json").then(r => r.ok ? r.json() : null).catch(() => null);
 // 2026-12-09 点検（4人が一致）：会員さんは家から歩いて行くので、番号と並びを「この家から近い順」に。道のりは直線の 1.3倍、分速 70m（坂が多いので控えめ）
+// 2026-12-10 ヤヌキ依頼「3Dマップ内でルートを表示したい」：歩ける道（data/walk.json・OpenStreetMap）で、家から全部のお店までの最短の道を1回で求める。
+// 道のりはこの道の長さ（求まらない時だけ、直線の 1.3倍）
+const walk = home ? await fetch("data/walk.json").then(r => r.ok ? r.json() : null).catch(() => null) : null;
+let route = null;
+if (home && walk) {
+  const P = walk.p, N = P.length / 2, adj = Array.from({ length: N }, () => []);
+  for (let k = 0; k < walk.e.length; k += 2) { const i = walk.e[k], j = walk.e[k + 1], d = Math.hypot(P[2 * i] - P[2 * j], P[2 * i + 1] - P[2 * j + 1]); adj[i].push(j, d); adj[j].push(i, d); }
+  const near = (x, z) => { let b = -1, bd = Infinity; for (let i = 0; i < N; i++) if (adj[i].length) { const d = Math.hypot(P[2 * i] - x, P[2 * i + 1] - z); if (d < bd) { bd = d; b = i; } } return [b, bd]; };
+  const [h0, hd] = near(home.x, home.z);
+  const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), heap = [[0, h0]];
+  dist[h0] = 0;
+  const up = i => { while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const down = i => { for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } };
+  while (heap.length) {
+    const [d, i] = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; down(0); }
+    if (d > dist[i]) continue;
+    const a = adj[i]; for (let k = 0; k < a.length; k += 2) { const j = a[k], nd = d + a[k + 1]; if (nd < dist[j]) { dist[j] = nd; prev[j] = i; heap.push([nd, j]); up(heap.length - 1); } }
+  }
+  route = { P, dist, prev, near, h0, hd };
+}
 if (home) {
-  for (const s of shops) { const d = Math.hypot(s.x - home.x, s.z - home.z) * 1.3; s.walkM = Math.max(10, Math.round(d / 10) * 10); s.walkMin = Math.max(1, Math.ceil(d / 70)); }
+  for (const s of shops) {
+    let d = Math.hypot(s.x - home.x, s.z - home.z) * 1.3;
+    if (route) { const [n, nd] = route.near(s.x, s.z); if (nd < 80 && isFinite(route.dist[n]) && route.hd < 80) { d = route.dist[n] + nd + route.hd; s.rnode = n; } }
+    s.walkM = Math.max(10, Math.round(d / 10) * 10); s.walkMin = Math.max(1, Math.ceil(d / 70));
+  }
   shops.sort((a, b) => a.walkM - b.walkM).forEach((s, i) => { s.no = i + 1; });
 }
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1773,7 +1797,8 @@ for (const s of shops) {
   if (s.bld) { let base = Infinity; const pts = s.bld[1]; for (let k = 0; k < pts.length; k += 2) base = Math.min(base, groundAt(pts[k], pts[k + 1])); s.roof = base + s.bld[0] + (s.bld.ridge || 0) + 0.7; }
   else s.roof = s.gy + 0.3;
   s.top = s.roof; s.v.set(s.x, s.roof, s.z);
-  const mat = new THREE.MeshBasicMaterial({ map: pinTexture(s.color, s.no), transparent: true, alphaTest: .4, side: THREE.FrontSide });
+  // 2026-12-10 ヤヌキ指摘「オレンジがくすんで見える」：遠くのかすみ（fog）がピンにも混ざっていたので、ピンには混ぜない（Claude のオレンジ #D97757 のまま）
+  const mat = new THREE.MeshBasicMaterial({ map: pinTexture(s.color, s.no), transparent: true, alphaTest: .4, side: THREE.FrontSide, fog: false });
   s.pinMat = mat;
   const g = new THREE.Group(), spin = new THREE.Group();
   const front = new THREE.Mesh(pinGeo, mat), back = new THREE.Mesh(pinGeo, mat); back.rotation.y = Math.PI;
@@ -1998,14 +2023,41 @@ document.getElementById("listToggle").addEventListener("click", () => {
 // 道順：地図アプリで歩きの道案内を開く（2026-12-09 点検：4人が一致）。この地図の座標 → 緯度経度
 const toLL = (x, z) => ({ lon: LL0.lon + x / (6378137 * LLc) * 180 / Math.PI, lat: (Math.atan(Math.exp(mercY(LL0.lat) - z / (6378137 * LLc))) - Math.PI / 4) * 360 / Math.PI });
 const dirUrl = s => { const { lat, lon } = toLL(s.x, s.z), q = `${lat.toFixed(6)},${lon.toFixed(6)}`;
-  return /Android/i.test(navigator.userAgent) ? `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=walking` : `https://maps.apple.com/?daddr=${q}&dirflg=w`; };
+  return `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=walking`; };   // 2026-12-10 ヤヌキ判断：iPhone でも Google マップ（日本ではよく使われている方。アプリが無ければブラウザで開く）
 // 詳細
 const detailEl = document.getElementById("detail");
 let selected = null;
+// ---------- 家からお店までの道を、地面に線で引く（2026-12-10） ----------
+// 白いふちの青い帯。建物の陰でも見えるよう、いつも手前に描く
+let routeMesh = null;
+const routeMats = [new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false }),
+                   new THREE.MeshBasicMaterial({ color: 0x0A5A8C, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false })];
+function showRoute(s) {
+  if (routeMesh) { scene.remove(routeMesh); routeMesh.children.forEach(m => m.geometry.dispose()); routeMesh = null; }
+  if (!s || !route || s.rnode === undefined) return;
+  const { P, prev } = route, pts = [[s.x, s.z]];
+  for (let i = s.rnode, g = 0; i >= 0 && g < 20000; i = prev[i], g++) pts.push([P[2 * i], P[2 * i + 1]]);
+  pts.push([home.x, home.z]);
+  const D = [];   // 4m ごとに細かくして、地面の高さに沿わせる
+  for (let k = 0; k < pts.length - 1; k++) { const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4));
+    for (let t = 0; t < n; t++) D.push([ax + (bx - ax) * t / n, az + (bz - az) * t / n]); }
+  D.push(pts[pts.length - 1]);
+  const ribbon = (w, lift, mat, order) => {
+    const V = [], I = [];
+    D.forEach(([x, z], k) => { const [px, pz] = D[Math.max(0, k - 1)], [nx, nz] = D[Math.min(D.length - 1, k + 1)];
+      let dx = nx - px, dz = nz - pz; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const y = groundAt(x, z) + lift; V.push(x - dz * w, y, z + dx * w, x + dz * w, y, z - dx * w);
+      if (k) { const a = 2 * k - 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I);
+    const m = new THREE.Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; return m;
+  };
+  routeMesh = new THREE.Group(); window.__route = routeMesh; routeMesh.add(ribbon(2.6, 1.2, routeMats[0], 900), ribbon(1.6, 1.25, routeMats[1], 901)); scene.add(routeMesh);
+}
+
 function openDetail(s) {
   selected?.el.classList.remove("sel");
   listEl.querySelector("li.sel")?.classList.remove("sel");
-  selected = s; s.el.classList.add("sel"); highlight(s); orbit = null;
+  selected = s; s.el.classList.add("sel"); highlight(s); showRoute(s); orbit = null;
   listEl.querySelector(`li[data-id="${s.id}"]`)?.classList.add("sel");
   const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
   detailEl.classList.remove("bld");
@@ -2020,7 +2072,7 @@ function openDetail(s) {
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
-    ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a></p>` : ""}
+    ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a><br><small>地図の青い線が、この家からの道です</small></p>` : ""}
     <div class="row"><a class="main" href="${dirUrl(s)}" target="_blank" rel="noopener">道順（マップが開きます）</a><button type="button" id="dGo">飛んで見る</button><button type="button" id="dClose">閉じる</button></div>
     <div class="sum">${hl1 ? `<p class="s1">${hl1}</p>` : ""}${sum ? `<p class="s2">${sum}</p>` : ""}<p class="more">上へ引くと くわしく</p></div>
     <div class="strip"><button type="button" id="sStop">止める</button><button type="button" id="sNext">次のお店 ›</button></div>`;
@@ -2036,7 +2088,7 @@ function openDetail(s) {
   sheetOnOpen();
   try { history.replaceState(history.state, "", location.pathname + location.search + "#shop=" + s.id); } catch (e) {}
 }
-function closeDetail(keepSheet) { highlight(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose();
+function closeDetail(keepSheet) { highlight(null); showRoute(null); orbit = null; selected?.el.classList.remove("sel"); listEl.querySelector("li.sel")?.classList.remove("sel"); selected = null; detailEl.classList.remove("open"); document.body.classList.remove("dopen"); if (!keepSheet) sheetOnClose();
   if (location.hash.startsWith("#shop=")) try { history.replaceState(history.state, "", location.pathname + location.search + "#nointro"); } catch (e) {} }
 // 閉じるボタン・×・Esc：スマホでは1段戻る（Safari の戻ると同じ）
 function closeAsked() { if (isM) sheetBack(); else closeDetail(); }
