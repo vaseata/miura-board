@@ -17,6 +17,7 @@ DST = pathlib.Path(__file__).resolve().parent / "misaki3d"
 
 FILES = ["data/buildings.json", "data/buildings_info.json", "data/height.bin", "data/meta.json",
          "data/photo.jpg", "data/places.json", "data/roads.json", "data/shops.json",
+         "data/wide.json", "data/wide_height.bin", "data/wide_photo.jpg",   # 2026-12-09 三浦半島ぜんたいの地図
          "sound/tobi_1.mp3", "sound/tobi_2.mp3"]
 
 

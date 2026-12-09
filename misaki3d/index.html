@@ -438,15 +438,16 @@
   /* 周遊フライトの説明は下の帯に */
   body.m #caption { top: auto; bottom: 0; left: 0; right: 0; width: 100%; transform: none; border-radius: 18px 18px 0 0; padding: 14px 16px calc(12px + var(--sab)); z-index: 12; }
   body.m.touring #shoplist { display: none; }
+  /* 2026-12-09 ヤヌキ判断：上の帯（速さ・高さ…）の紺と黄はやめ、ほかのパネルと同じ白（夜は暗い色）に戻した */
   /* ---------- 2026-12-09 ドローンの画面（高さ・距離・速さ・カメラ、スティック、カメラのつまみ）
      色はヤヌキが示した見本画像（紺・青・水色・白、差し色の黄）から。デザインシステムを決めたら置き換える ---------- */
   :root { --dn-navy: #0d2b7e; --dn-royal: #1e4fae; --dn-blue: #3a78d4; --dn-sky: #8fc0ec; --dn-pale: #d5e8f8; --dn-yellow: #f7c600; }
   #hud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px 0 4px;
-    background: rgba(13,43,126,.86); border: 0; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(13,43,126,.3); }
+    background: var(--glass); border: 1px solid rgba(255,255,255,.55); border-radius: 999px; color: var(--ink); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: var(--shadow); }
   #hud span { opacity: .95; }
-  #hud span + span::before { content: ""; display: inline-block; width: 1px; height: 14px; background: rgba(213,232,248,.35); margin-right: 12px; vertical-align: -2px; }
-  #spdBtn { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--dn-yellow); color: var(--dn-navy); font: inherit; font-weight: 900; cursor: pointer; }
+  #hud span + span::before { content: ""; display: inline-block; width: 1px; height: 14px; background: var(--line); margin-right: 12px; vertical-align: -2px; }
+  #spdBtn { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sea); color: #fff; font: inherit; font-weight: 900; cursor: pointer; }
   #sticks, #gimbal { display: none; }
   body.m #hud { display: none; }
   body.m.sh-peek.flyon:not(.touring) #hud { display: flex; top: calc(62px + var(--sat)); left: 10px; right: 10px; transform: none; justify-content: space-between; gap: 6px; padding-right: 10px; font-size: 11.5px; }
@@ -558,6 +559,9 @@ photo.anisotropy = 8;
 
 const X0 = meta.x0, Z0 = meta.z0, X1 = meta.x1, Z1 = meta.z1;
 const WID = X1 - X0, DEP = Z1 - Z0;
+// 緯度経度 → この地図の座標（x＝東・z＝南 m。prepare.py の to_local と同じ）
+const LL0 = meta.origin, LLc = Math.cos(LL0.lat * Math.PI / 180), mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360));
+const ll = (lat, lon) => ({ x: (lon - LL0.lon) * Math.PI / 180 * 6378137 * LLc, z: -(mercY(lat) - mercY(LL0.lat)) * 6378137 * LLc });
 
 // 地面の高さ（双線形）
 function groundAt(x, z) {
@@ -580,7 +584,7 @@ const SKY = 0xcfe6f3;
 scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 1500, 5200);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 12000);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 150000);
 camera.rotation.order = "YXZ";
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f7a, 1.6);
@@ -611,12 +615,13 @@ function sunFollow() {
   sun.target.updateMatrixWorld();
 }
 
-// 馬の背洞門（城ヶ島の南の岩のアーチ）：標高のデータ（約6.7m 間隔）ではアーチにならないので、
-// 東西に抜ける通り道を海面まで掘り、上に岩の橋を置く（2026-12-09。向きは航空写真で、岩の尾根は南北・穴は東西）
-const ARCH_C = { x: -289, z: 1477 };
+// 馬の背洞門（城ヶ島の南の岩のアーチ）。2026-12-09 調べ直し：高さ約8m・幅約6m・厚さ約2m（たびねす「馬の背洞門」）。
+// 1923年の関東大震災で約1.4m 隆起し、今は海ではなく、波で削られた平らな岩場（波食台）の上に立つ。
+// 標高のデータ（約6.7m 間隔）は岩のかたまりを丸めてしまうので、洞門のまわりだけ岩場の高さ（約1m）にならし、その上に岩の形を置く
+const ARCH_C = { x: -289, z: 1474 }, ARCH_BASE = 1.0;   // OpenStreetMap の「馬の背洞門」35.13123, 139.61833
 for (let j = 0; j < HH; j++) {
-  const z = Z0 + j / (HH - 1) * DEP; if (Math.abs(z - ARCH_C.z) > 6) continue;
-  for (let i = 0; i < HW; i++) { const x = X0 + i / (HW - 1) * WID; if (x > ARCH_C.x - 45 && x < ARCH_C.x + 45) heights[j * HW + i] = Math.min(heights[j * HW + i], -0.6); }
+  const z = Z0 + j / (HH - 1) * DEP; if (Math.abs(z - ARCH_C.z) > 16) continue;
+  for (let i = 0; i < HW; i++) { const x = X0 + i / (HW - 1) * WID; if (x > ARCH_C.x - 16 && x < ARCH_C.x + 34) heights[j * HW + i] = Math.min(heights[j * HW + i], ARCH_BASE + Math.max(0, x - ARCH_C.x - 20) * 0.12); }   // 東へ向かってわずかに上がる岩場
 }
 
 // ---------- 地形 ----------
@@ -627,6 +632,17 @@ const pos = tg.attributes.position;
 for (let k = 0; k < pos.count; k++) pos.setY(k, heights[k]);
 tg.computeVertexNormals();
 const terrainMat = new THREE.MeshLambertMaterial({ map: photo });
+// 2026-12-09 ヤヌキ指摘「全体の色合いが地味」→ 三崎・城ヶ島の空撮動画（Abe's Avenue「城ヶ島・三崎港」ほか）の色を手本に、
+// 地面の写真の鮮やかさを 1.3倍・明暗を少し強く（緑は濃く、日の当たる岸壁や建物は白く）
+const vivid = (mat, sat = 1.3, con = 1.08) => {
+  mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      { float L = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(vec3(L), diffuseColor.rgb, ${sat.toFixed(2)});
+        diffuseColor.rgb = clamp((diffuseColor.rgb - 0.18) * ${con.toFixed(2)} + 0.18, 0.0, 1.0); }`);
+  };
+};
+vivid(terrainMat);
 // 絵地図の地面の色：低い所＝生成り、高くなるほど淡い緑。海（0m）は砂の色
 const landCol = h => {
   const sand = [0.93, 0.89, 0.80], low = [0.93, 0.91, 0.855], mid = [0.86, 0.91, 0.80], hi = [0.76, 0.85, 0.69];
@@ -642,28 +658,82 @@ const landCol = h => {
 const terrain = new THREE.Mesh(tg, terrainMat);
 terrain.receiveShadow = true;
 scene.add(terrain);
+// 三浦半島ぜんたい（2026-12-09 ヤヌキ指定：上空から、半島のどこにあるか分かるように）。
+// 細かい地図の外側だけ、粗い写真（約20m）と標高（約60m）で描く。細かい地図の内側は下に沈めて隠す
+const wide = await fetch("data/wide.json").then(r => r.ok ? r.json() : null).catch(() => null);
+if (wide) {
+  const wh = new Float32Array(await (await fetch("data/wide_height.bin")).arrayBuffer());
+  const wtex = await new THREE.TextureLoader().loadAsync("data/wide_photo.jpg"); wtex.colorSpace = THREE.SRGBColorSpace; wtex.anisotropy = 8;
+  const W2 = wide.x1 - wide.x0, D2 = wide.z1 - wide.z0;
+  const wg = new THREE.PlaneGeometry(W2, D2, wide.w - 1, wide.h - 1).rotateX(-Math.PI / 2).translate((wide.x0 + wide.x1) / 2, 0, (wide.z0 + wide.z1) / 2);
+  const wp = wg.attributes.position, M_IN = 90;
+  for (let k = 0; k < wp.count; k++) {
+    const x = wp.getX(k), z = wp.getZ(k);
+    const inside = x > X0 + M_IN && x < X1 - M_IN && z > Z0 + M_IN && z < Z1 - M_IN;
+    wp.setY(k, inside ? -40 : wh[k] - 2);
+  }
+  wg.computeVertexNormals();
+  const wmMat = new THREE.MeshLambertMaterial({ map: wtex }); vivid(wmMat, 1.35, 1.1);
+  const wm = new THREE.Mesh(wg, wmMat);
+  scene.add(wm); window.__wide = wm; window.__wideOK = true;
+}
 
 // ---------- 海（0m 以下を水色の平面で） ----------
 const sea = new THREE.Mesh(
-  new THREE.PlaneGeometry(WID * 3, DEP * 3).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0.35, (Z0 + Z1) / 2),
+  new THREE.PlaneGeometry(120000, 120000).rotateX(-Math.PI / 2).translate((X0 + X1) / 2, 0.35, (Z0 + Z1) / 2),
   new THREE.MeshPhongMaterial({ color: 0x7cc6e8, specular: 0x222222, shininess: 70 })
 );
 scene.add(sea);
 const seaMat = sea.material;
+// 2026-12-09 空撮の手本：沖は濃い青、岸の近く（およそ 60m まで）は明るい青緑（エメラルド）。
+// 陸のます目（8m）をぼかして「岸からの近さ」を作り、海の色に混ぜる
+{
+  const C8 = 8, NX = Math.ceil(WID / C8), NZ = Math.ceil(DEP / C8);
+  let m = new Float32Array(NX * NZ);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) m[j * NX + i] = groundAt(X0 + (i + 0.5) * C8, Z0 + (j + 0.5) * C8) > 0.4 ? 1 : 0;
+  const land = m.slice();
+  const blur = (a, R) => { const b = new Float32Array(a.length);
+    for (let j = 0; j < NZ; j++) { let acc = 0; for (let i = -R; i <= R; i++) acc += a[j * NX + Math.min(NX - 1, Math.max(0, i))];
+      for (let i = 0; i < NX; i++) { b[j * NX + i] = acc / (2 * R + 1); acc += a[j * NX + Math.min(NX - 1, i + R + 1)] - a[j * NX + Math.max(0, i - R)]; } }
+    const c = new Float32Array(a.length);
+    for (let i = 0; i < NX; i++) { let acc = 0; for (let j = -R; j <= R; j++) acc += b[Math.min(NZ - 1, Math.max(0, j)) * NX + i];
+      for (let j = 0; j < NZ; j++) { c[j * NX + i] = acc / (2 * R + 1); acc += b[Math.min(NZ - 1, j + R + 1) * NX + i] - b[Math.max(0, j - R) * NX + i]; } }
+    return c; };
+  m = blur(blur(m, 4), 4);
+  const far = blur(blur(land, 25), 25);            // 岸から数百 m：沖へ向けて少しずつ濃く
+  const d = new Uint8Array(NX * NZ * 4);
+  for (let k = 0; k < NX * NZ; k++) { d[k * 4] = Math.min(255, m[k] * 2.2 * 255); d[k * 4 + 1] = Math.min(255, far[k] * 3 * 255); d[k * 4 + 3] = 255; }
+  const shore = new THREE.DataTexture(d, NX, NZ, THREE.RGBAFormat); shore.magFilter = shore.minFilter = THREE.LinearFilter; shore.needsUpdate = true;
+  const U = { uShore: { value: shore }, uBox: { value: new THREE.Vector4(X0, Z0, WID, DEP) },
+              uShallow: { value: new THREE.Color(0x2fb3aa) }, uDeep: { value: new THREE.Color(0x14507e) }, uRef: { value: new THREE.Color(0x3f9fc6) }, uTint: { value: 1 } };
+  window.__seaU = U;
+  seaMat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vSeaXZ;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvSeaXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vSeaXZ; uniform sampler2D uShore; uniform vec4 uBox; uniform vec3 uShallow, uDeep, uRef; uniform float uTint;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        { vec2 uv = (vSeaXZ - uBox.xy) / uBox.zw; float inb = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+          vec4 sh = texture2D(uShore, clamp(uv, 0.0, 1.0)) * inb;
+          vec3 base = mix(diffuseColor.rgb, uDeep * (diffuseColor.rgb / uRef), 0.55 * (1.0 - sh.g) * uTint);
+          diffuseColor.rgb = mix(base, uShallow * (diffuseColor.rgb / uRef), smoothstep(0.0, 1.0, sh.r) * 0.75 * uTint); }`);
+  };
+}
 // 夜の窓：壁の面に、3m ごとの階と 2.6m ごとの窓の升目を描き、建物ごとの種で一部だけ明かりをつける
-const winU = { uWin: { value: 0 } };
+const winU = { uWin: { value: 0 }, uWall: { value: 0.22 } };   // uWall：昼は壁を少し自分で光らせ、日陰の面も白く見せる
 const buildMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 buildMat.onBeforeCompile = sh => {
-  sh.uniforms.uWin = winU.uWin;
+  sh.uniforms.uWin = winU.uWin; sh.uniforms.uWall = winU.uWall;
   sh.vertexShader = sh.vertexShader
     .replace("#include <common>", "#include <common>\nattribute vec3 aWin;\nvarying vec3 vWin;\nvarying vec3 vWPos;")
     .replace("#include <project_vertex>", "#include <project_vertex>\nvWin = aWin;\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
   sh.fragmentShader = sh.fragmentShader
-    .replace("#include <common>", "#include <common>\nuniform float uWin;\nvarying vec3 vWin;\nvarying vec3 vWPos;\nfloat h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }")
+    .replace("#include <common>", "#include <common>\nuniform float uWin;\nuniform float uWall;\nvarying vec3 vWin;\nvarying vec3 vWPos;\nfloat h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }")
     .replace("#include <color_fragment>", `#include <color_fragment>
       // 窓の升目：壁に沿って 2.6m ごと、階は 3m ごと（2026-12-09 昼もガラスの色を出す）
       float wInside = 0.0; vec2 wCell = vec2(0.0);
-      if (vWin.x > 0.5) {
+      // 2026-12-09 ヤヌキ指示「建物の窓の描画を消して」→ 窓の升目・階の線・夜の窓明かりを描かない（もとに戻すときは false を外す）
+      if (false && vWin.x > 0.5) {
         float u = vWin.z / 2.6, v = (vWPos.y - vWin.y) / 3.0;
         wCell = floor(vec2(u, v));
         vec2 f = fract(vec2(u, v));
@@ -672,6 +742,7 @@ buildMat.onBeforeCompile = sh => {
         diffuseColor.rgb *= 0.93 + 0.07 * step(0.94, fract(v));   // 階の境に細い線
       }`)
     .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      if (vWin.x > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uWall * (1.0 - wInside);
       if (uWin > 0.001 && vWin.x > 0.5) {
         float r = h21(wCell + vWin.y * 0.37);
         float lit = step(r, 0.38) * wInside;
@@ -710,18 +781,30 @@ function obbOf(ring) {
   best.cx = best.cu * best.ux - best.cv * best.uz; best.cz = best.cu * best.uz + best.cv * best.ux;
   return best;
 }
-const WALLS = [0xf1ede5, 0xe8e1d4, 0xdfd9cf, 0xeceeeb, 0xdcd3c3, 0xf5f3ee, 0xe4dccd];
-const WALLS_FLAT = [0xdfe2e1, 0xd4d8d9, 0xe6e3dc, 0xcfd3d2];
-const ROOFS = [0x4e5a66, 0x5a6470, 0x3f4b5d, 0x6a5248, 0x8b8f93, 0x5b4c47, 0x46505a, 0x55606b];   // いぶし瓦・紺・茶・スレート
-const ROOFS_FLAT = [0xbfc5c7, 0xb3b8b5, 0xc9c6bf, 0xa9b0b3];
+// 2026-12-09 ヤヌキ指摘「空撮の動画では建物の壁の白さが際立って見えた」→ 白を多めに、生成り・クリームは少し
+const WALLS = [0xffffff, 0xfbfaf7, 0xf7f5f0, 0xfdfcf9, 0xf3f1ec, 0xffffff, 0xf2ede2, 0xeee6d4, 0xe9eef0, 0xf6f2ea];
+const WALLS_FLAT = [0xf2f3f2, 0xe9ecec, 0xf5f3ee, 0xe2e6e6, 0xfafafa];
+// 2026-12-09 ヤヌキ指摘「屋根が3色ぐらいしかない」→ 三崎の空撮のように：いぶし瓦の黒灰・銀・紺が多め、
+// 青いトタン、赤・えんじ・赤茶のトタン、緑青色、橙の洋瓦、茶のスレート、白っぽい板金がまじる（出現の多さは並べた数で調整）
+const ROOFS = [0x3f4650, 0x4e5a66, 0x5a6470, 0x8b9196, 0xa3a9ad, 0x3f4b5d, 0x2f4f7f,   // いぶし瓦・銀・紺
+  0x2f6aa8, 0x3d7fbf, 0x5a92c4,                                                        // 青いトタン
+  0xa13b32, 0x7e2f2c, 0xb0563a, 0x8a4a35,                                              // 赤・えんじ・赤茶
+  0x3e7d6a, 0x5f8a5a,                                                                  // 緑青・くすんだ緑
+  0xc06a3c, 0x9c5b3f,                                                                  // 橙の洋瓦・テラコッタ
+  0x6a5248, 0x5b4c47, 0xc9c4b8];                                                       // 茶のスレート・白っぽい板金
+const ROOFS_FLAT = [0xbfc5c7, 0xb3b8b5, 0xc9c6bf, 0xa9b0b3, 0xd8d6cf, 0x9fb3a6, 0x8fa6b8, 0xc2b49a];   // 屋上：灰・白・薄い緑や青の防水塗装
 {
   const P = [], C = [], WN = [];
   const push = (arr, ...v) => { for (const a of v) arr.push(a); };
   const col = new THREE.Color();
+  // 2026-12-09 海南神社・本瑞寺・見桃寺は、下の「社寺」で調べた形に作り直すので、ここでは描かない
+  const SHRINE_SKIP = [[-240.9, 194.6], [-69.0, 221.8], [-562.4, 6.2], [-263.1, 205.6]];
+  for (const b of buildings) { const q = b[1]; let sx = 0, sz = 0, n = q.length / 2; for (let k = 0; k < q.length; k += 2) { sx += q[k]; sz += q[k + 1]; } if (SHRINE_SKIP.some(([x, z]) => Math.hypot(sx / n - x, sz / n - z) < 3)) b.skip = true; }
   let bi = -1, nPitch = 0;
   for (const b of buildings) {
     const [h, pts, rs = ""] = b;
     bi++;
+    if (b.skip) continue;
     let ring = [];
     for (let k = 0; k < pts.length; k += 2) ring.push(new THREE.Vector2(pts[k], pts[k + 1]));
     if (ring.length > 3 && ring[0].equals(ring[ring.length - 1])) ring.pop();
@@ -968,25 +1051,50 @@ if (roads) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
     g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, bridgeMat));
+    { const bm = new THREE.Mesh(g, bridgeMat); scene.add(bm); (window.__occMeshes = window.__occMeshes || []).push(bm); }   // 札を隠す当たり判定にも使う
     window.__bridges = roads.bridges.length; window.__piers = J.piers;
   }
-  // 馬の背洞門の岩：幅34m・高さ13m、穴は幅7m・高さ8.5m、厚さ12m。表面を少し荒らす
+  // 馬の背洞門の岩（2026-12-09 調べ直し）：崖から岬へ北北東〜南南西にのびる薄い岩の壁（厚さ約2m）に、東西に抜ける大きな穴。
+  // 全体は高さ約8m・幅約6m（壁の根元はもう少し長く岩場へつながる）。上の縁は「馬の背」のように真ん中が少し下がる。
+  // 穴の大きさは出典が無いので、写真の見た目から 幅約4m・高さ約5m（目安）。岩は三崎層：灰色・薄茶・灰紫の地層が細かく重なり、少し傾く
   {
-    const sh = new THREE.Shape([[-17, -2], [17, -2], [16, 6], [12, 10.5], [5, 12.8], [-3, 13.2], [-10, 11.5], [-15.5, 7]].map(([a, b]) => new THREE.Vector2(a, b)));
-    const hole = new THREE.Path(); hole.moveTo(-3.5, -2); hole.lineTo(3.5, -2); hole.lineTo(3.5, 5); hole.absarc(0, 5, 3.5, 0, Math.PI, false); hole.lineTo(-3.5, -2); sh.holes.push(hole);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: false, curveSegments: 10 }).toNonIndexed();
-    g.translate(0, 0, -6); g.rotateY(Math.PI / 2); g.translate(ARCH_C.x, 0, ARCH_C.z);
+    const sh = new THREE.Shape([[-5.2, 0], [5.2, 0], [5.0, 3.5], [4.6, 6.4], [3.6, 7.9], [2.0, 8.1], [0.6, 7.6], [-0.8, 7.5], [-2.3, 7.9], [-3.8, 8.3], [-4.8, 6.8], [-5.3, 3.2]].map(([a, b]) => new THREE.Vector2(a, b)));
+    const hole = new THREE.Path(); hole.moveTo(-2.0, 0); hole.lineTo(2.1, 0); hole.lineTo(2.0, 3.1);
+    hole.quadraticCurveTo(1.9, 5.1, 0.2, 5.3); hole.quadraticCurveTo(-1.8, 5.0, -2.1, 3.0); hole.lineTo(-2.0, 0); sh.holes.push(hole);
+    const T = 2.4;   // 厚さ
+    const g = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.3, bevelSegments: 2, curveSegments: 8 }).toNonIndexed();
+    g.translate(0, 0, -T / 2);
     const pa = g.attributes.position;
-    for (let k = 0; k < pa.count; k++) {   // 穴の内側（半径4.2m以内）は荒らさない
-      const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k), u = z - ARCH_C.z;
-      if (Math.abs(u) < 4.2 && y < 9) continue;
-      const n = Math.sin(x * 1.7 + y * 2.3) * Math.cos(z * 1.3 - y) * 0.7;
-      pa.setX(k, x + n); pa.setY(k, y + n * 0.5);
+    for (let k = 0; k < pa.count; k++) {   // 表面を少し荒らす（穴の内側と根元は控えめ）
+      const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k);
+      const inHole = Math.abs(x) < 2.6 && y < 5.8, a = inHole ? 0.12 : 0.28;
+      const n = Math.sin(x * 2.1 + y * 1.7) * Math.cos(z * 2.9 - y * 1.3) + 0.5 * Math.sin(x * 5.3 - y * 4.1 + z);
+      pa.setX(k, x + n * a); pa.setZ(k, z + n * a * 1.2); if (y > 0.2) pa.setY(k, y + n * a * 0.5);
     }
     g.computeVertexNormals();
-    const rock = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7a6e60, flatShading: true }));
+    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+    mat.onBeforeCompile = sh2 => {   // 地層のしま：高さと横の位置で決まる帯（約20°傾ける）に色を割り当てる
+      sh2.vertexShader = sh2.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLp = position;");
+      sh2.fragmentShader = sh2.fragmentShader.replace("#include <common>", `#include <common>
+        varying vec3 vLp;
+        float hh(float n){ return fract(sin(n * 91.7) * 43758.5); }`)
+        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", `vec4 diffuseColor = vec4( diffuse, opacity );
+        float b = (vLp.y + vLp.x * 0.36 + sin(vLp.x * 0.9) * 0.25) / 0.32; float id = floor(b), r = hh(id);
+        vec3 c = r < 0.30 ? vec3(0.541, 0.518, 0.471) : r < 0.50 ? vec3(0.725, 0.698, 0.639) : r < 0.66 ? vec3(0.627, 0.533, 0.408) : r < 0.80 ? vec3(0.490, 0.439, 0.471) : r < 0.90 ? vec3(0.243, 0.231, 0.220) : vec3(0.690, 0.541, 0.310);
+        c *= 0.92 + 0.08 * smoothstep(0.0, 0.15, fract(b)) ;
+        c = mix(c * 0.62, c, smoothstep(0.0, 1.6, vLp.y));   // 根元は濡れて暗い
+        diffuseColor.rgb = c;`);
+    };
+    const rock = new THREE.Mesh(g, mat);
+    rock.position.set(ARCH_C.x, ARCH_BASE - 0.3, ARCH_C.z);
+    rock.rotation.y = 1.18;   // 壁の向き：北北東〜南南西。穴は東西に抜ける
     rock.castShadow = rock.receiveShadow = true; scene.add(rock); window.__arch = rock;
+    // 壁の北の根元：崖へつながる岩のかたまり
+    const bg = new THREE.DodecahedronGeometry(1, 1).toNonIndexed(); const bp = bg.attributes.position;
+    for (let k = 0; k < bp.count; k++) { const x = bp.getX(k), y = bp.getY(k), z = bp.getZ(k); const n = 1 + 0.18 * Math.sin(x * 4 + y * 3) * Math.cos(z * 5); bp.setXYZ(k, x * n * 3.6, Math.max(-0.3, y) * n * 5.5, z * n * 2.6); }
+    bg.computeVertexNormals();
+    const base = new THREE.Mesh(bg, mat); base.position.set(ARCH_C.x + 0.38 * 7.5, ARCH_BASE - 0.4, ARCH_C.z - 0.92 * 7.5); base.rotation.y = 1.18;
+    base.castShadow = base.receiveShadow = true; scene.add(base);
   }
 }
 
@@ -1012,10 +1120,10 @@ const TOD = {
   // 朝：淡い青から、地平の桃色へ。やわらかい金色の日、影は空の青
   morning: { name: "朝", top: 0x6a9ccf, mid: 0xa9c6e2, hor: 0xf6d3c0, bot: 0xcfc4c4, glow: 0.55, disk: 0.9, star: 0, cloud: 0.32, cl: 0xffe2d4,
     hs: 0xc4d8f0, hg: 0x9a8a78, hi: 1.55, sc: 0xffe2b8, si: 1.9, sp: [2400, 1100, 600],
-    ter: 0xfff3e8, sea: 0x5aa2d6, spec: 0x806048, bld: 0xfff6ee, road: 0xfff8f2, win: 0, lamp: 0, fn: 1500, ff: 5400 },
+    ter: 0xfff3e8, sea: 0x3a8cc0, spec: 0x806048, bld: 0xfff6ee, road: 0xfff8f2, win: 0, lamp: 0, fn: 1500, ff: 5400 },
   day:     { name: "昼", top: 0x4a8ccc, mid: 0x8dbde4, hor: 0xd9ebf4, bot: 0xc8dce6, glow: 0.12, disk: 0.25, star: 0, cloud: 0.22, cl: 0xffffff,
     hs: 0xffffff, hg: 0x8a8f7a, hi: 1.6, sc: 0xffffff, si: 1.4, sp: [-1500, 2500, 1200],
-    ter: 0xffffff, sea: 0x6cbfe6, spec: 0x2a2a2a, bld: 0xffffff, road: 0xffffff, win: 0, lamp: 0, fn: 1500, ff: 5200 },
+    ter: 0xffffff, sea: 0x3f9fc6, spec: 0x2a2a2a, bld: 0xffffff, road: 0xffffff, win: 0, lamp: 0, fn: 1500, ff: 5200 },
   // 夕：写真「夕日と城ヶ島大橋」「日没直後の海景（城ヶ島）」から。上は藍 #333e59、灰紫 #5e6981、地平は橙 #db7f4e、
   // 夕日のそばは金 #fee07c、照らされた雲は赤茶 #a16147、海には夕日の金色の筋 #e3a768
   evening: { name: "夕", top: 0x2c3858, mid: 0x5e6981, hor: 0xe08a52, bot: 0x3c3640, glow: 1.0, disk: 1.0, star: 0.12, cloud: 0.62, cl: 0xe08458,
@@ -1220,7 +1328,36 @@ const ridge = (() => {
   const m = new THREE.Mesh(g, ridgeMat); m.frustumCulled = false; m.material.side = THREE.DoubleSide;
   scene.add(m); window.__ridge = m; return m;
 })();
+// 2026-12-09 ヤヌキ依頼「富士山のように、南には大島、東には房総半島のシルエット」。見かけの高さは標高と距離から地球の丸み（屈折込み）を引いた目安
+// 伊豆大島：方位 約204°・約51km。三原山 758m → 水平線から約0.66°。島の幅 約9〜12km → 左右に約±7°。なだらかな盾の形
+// 房総半島：浦賀水道の向こう。富津岬（約45°・低い）→ 鋸山 329m（約80°・約19km → 約0.9°）→ 富山 349m（約101°・約22km → 約0.8°）
+//   → 館山・洲崎（約148°・約22km・低い）。奥の清澄の山並みは 約0.4〜0.5°
+const makeRidge = (keys, D, dist, topHex, botHex, name) => {
+  const ang = b => { for (let i = 1; i < keys.length; i++) if (b <= keys[i][0]) {
+      const [b0, a0] = keys[i - 1], [b1, a1] = keys[i], t = (b - b0) / (b1 - b0); return a0 + (a1 - a0) * t; } return 0; };
+  const b0 = keys[0][0], b1 = keys[keys.length - 1][0], st = 0.25;
+  const P = [], C = [], top = new THREE.Color(topHex), bot = new THREE.Color(botHex);
+  const v = (b, y) => { const r = b * Math.PI / 180; return [Math.sin(r) * D, y, -Math.cos(r) * D]; };
+  const rough = b2 => Math.max(0, ang(b2) * (1 + 0.06 * Math.sin(b2 * 1.9) + 0.04 * Math.sin(b2 * 5.1 + 1) + 0.02 * Math.sin(b2 * 13)));
+  for (let b = b0; b < b1; b += st) {
+    const h0 = Math.tan(rough(b) * Math.PI / 180) * D, h1 = Math.tan(rough(b + st) * Math.PI / 180) * D;
+    const q = [[v(b, -30), bot], [v(b + st, -30), bot], [v(b + st, h1), top], [v(b, h0), top]];
+    for (const n of [0, 2, 1, 0, 3, 2]) { P.push(...q[n][0]); C.push(q[n][1].r, q[n][1].g, q[n][1].b); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false; m.userData = { D, dist }; scene.add(m); window["__" + name] = m; return m;
+};
+const oshima = makeRidge([[196.5, 0], [198, 0.12], [200, 0.3], [202, 0.5], [203.6, 0.66], [204.4, 0.64], [206, 0.52], [208.5, 0.32], [210.5, 0.14], [212, 0]],
+  8600, 51000, 0x7f95b0, 0x6a809c, "oshima");
+const boso = makeRidge([[36, 0], [40, 0.04], [45, 0.07], [50, 0.16], [56, 0.3], [62, 0.45], [68, 0.55], [74, 0.68], [78, 0.85], [80, 0.92], [83, 0.78],
+  [88, 0.66], [93, 0.7], [98, 0.76], [101, 0.82], [104, 0.66], [109, 0.55], [115, 0.5], [121, 0.42], [128, 0.33], [135, 0.24], [141, 0.15], [146, 0.07], [150, 0]],
+  8400, 21000, 0x5d7590, 0x46607c, "boso");
+const farHills = [oshima, boso];
 function fujiStep() {
+  for (const m of farHills) m.position.set(camera.position.x, camera.position.y * (1 - m.userData.D / m.userData.dist) - 3, camera.position.z);
   // 水平線の上に乗せる（85km 先の水平線の見かけの高さに合わせる）
   fuji.position.set(camera.position.x + FUJI.dx * FUJI.D, camera.position.y * (1 - FUJI.D / FUJI.dist) - 3, camera.position.z + FUJI.dz * FUJI.D);
   fuji.rotation.set(0, Math.atan2(-FUJI.dx, -FUJI.dz), 0);
@@ -1329,7 +1466,7 @@ function applyTod(P, e) {
   for (const k of ["glow", "disk", "star", "cloud"]) cur[k] = L(cur[k] ?? P[k], P[k]);
   skyU.uCloud.value = cur.cloud;
   skyU.uGlow.value = cur.glow; skyU.uDisk.value = cur.disk; skyU.uStar.value = cur.star;
-  cur.win = L(cur.win ?? P.win, P.win); winU.uWin.value = cur.win;
+  cur.win = L(cur.win ?? P.win, P.win); winU.uWin.value = cur.win; winU.uWall.value = 0.22 * (1 - Math.min(1, cur.win * 1.6));   // 夕方から夜は消す
   cur.lamp = L(cur.lamp ?? P.lamp, P.lamp); lampMat.opacity = cur.lamp; lampMat.userData.obj.visible = cur.lamp > 0.01;
   lhMat.userData.lamp = cur.lamp; lh.visible = cur.lamp > 0.01;
   if (lhGlass) lhGlass.material.emissive.setRGB(cur.lamp, cur.lamp * 0.92, cur.lamp * 0.7);
@@ -1338,6 +1475,7 @@ function applyTod(P, e) {
   for (const [m, e] of towerWhites) m.emissive.setScalar(e * (1 - 0.85 * cur.lamp));
   fujiMat.color.setRGB(1, 1, 1).lerp(scene.fog.color, 0.38);
   ridgeMat.color.setRGB(1, 1, 1).lerp(scene.fog.color, 0.42);
+  oshima.material.color.setRGB(1, 1, 1).lerp(scene.fog.color, 0.5); boso.material.color.setRGB(1, 1, 1).lerp(scene.fog.color, 0.3);   // 遠いほど空の色に近く
   cur.fn = L(cur.fn ?? P.fn, P.fn); cur.ff = L(cur.ff ?? P.ff, P.ff); scene.fog.near = cur.fn; scene.fog.far = cur.ff;
 }
 function todStep(dt) {
@@ -1427,7 +1565,7 @@ if (hash.get("cam")) {
   const [x, y, z, yaw, pitch] = hash.get("cam").split(",").map(Number);
   Object.assign(drone, { x, y, z, yaw: THREE.MathUtils.degToRad(yaw), pitch: THREE.MathUtils.degToRad(pitch) });
 }
-window.drone = drone; window.__renderOnce = () => { renderer.render(scene, camera); }; window.goPort = goPort; window.goJoga = goJoga;
+window.__dbg = { renderer, scene, sun, camera, groundAt }; window.drone = drone; window.__renderOnce = () => { renderer.render(scene, camera); }; window.goPort = goPort; window.goJoga = goJoga;
 
 // ---------- お店（家守 華さんのおすすめと、ヤヌキのおすすめ。三浦A邸サイトの spots.json から。k＝家守のおすすめ） ----------
 const shops = await (await fetch("data/shops.json")).json().catch(() => []);
@@ -1483,7 +1621,7 @@ function updatePlaces() {
     pv.copy(p.v).project(camera);
     p.d = Math.hypot(p.x - drone.x, p.v.y - drone.y, p.z - drone.z);
     const maxD = p.kind === "spot" ? 2200 : 5200;
-    if (pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05 || p.d > maxD || (p.d < 30 && p.kind !== "home")) { p.el.style.display = "none"; continue; }
+    if (p.occ ||pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05 || p.d > maxD || (p.d < 30 && p.kind !== "home")) { p.el.style.display = "none"; continue; }
     p.sx = (pv.x + 1) / 2 * W; p.sy = (1 - pv.y) / 2 * H;
     if (underUI(p.sx, p.sy) || p.sy < 24 || p.sx < 40 || p.sx > W - 40) { p.el.style.display = "none"; continue; }
     vis.push(p);
@@ -1591,10 +1729,15 @@ for (const s of shops) {
 let pinLast = 0;
 function pinStep(t) {
   const dt = Math.min(.1, t - pinLast); pinLast = t;
+  if (introOn && !(flight && flight.dur === 24 && flight.path)) introOn = false;   // さわって止めたら終わり
+  const introFar = introOn && (home ? Math.hypot(drone.x - home.x, drone.z - home.z, drone.y) > 2000 : false);
   for (const s of shops) {
-    const g = s.pinG, u = g.userData, on = shown(s);
-    g.visible = on; if (!on) continue;
+    const g = s.pinG, u = g.userData;
     const d = Math.hypot(s.x - drone.x, s.roof - drone.y, s.z - drone.z), sel = s === selected;
+    // 2026-12-09 監修：周遊中・開幕中は、カメラのすぐそば（80m 以内）のピンが画面をふさぐので出さない。開幕は家まで 2km を切るまで出さない
+    const moving = tour || introOn, near = moving && d < 80 && !sel, farIntro = introOn && introFar;
+    const on = shown(s) && (sel || !(s.tooFar || s.occ || near || farIntro));
+    g.visible = on; if (!on) continue;
     const k = Math.max(1, d / 280) * (sel ? 1.5 : 1);
     u.spin.scale.setScalar(k);
     u.spin.position.y = 1.2 * k + s.stackN * PIN_H * 1.05 * k + (sel ? Math.sin(t * 2.4) * .6 * k : 0);
@@ -1640,9 +1783,50 @@ function startOrbit(s) {
   const r = Math.hypot(drone.x - s.x, drone.z - s.z);
   orbit = { s, r, a: Math.atan2(drone.x - s.x, drone.z - s.z), left: Math.PI * 2, y: drone.y };
 }
+// 2026-12-09 ヤヌキ指定：開いたら、城ヶ島沖の上空から三浦半島を見わたし、三浦A邸を見下ろしながら近づいて、
+// そのあとはゆっくり家のまわりを回り続ける（マウス・タップ・キーで止まる）
+let beacon = null;
+function startIntro() {
+  // 2026-12-09 カメラの監修（撮影監督・空撮・地図映像・泊まる人の4人）を受けて：
+  //  ・回るのは寄りの後半だけ（遠くで回すと地面ごと回る台に見える）。回る量は約100°、終わりは回る輪の速さにつなぐ
+  //  ・はじめは半島の中ほどを見て、寄りながら家へ視線を移す（全体→町→家）
+  //  ・回る輪は家から 150m・地面から 95m（見下ろし約30°）。港の水面越しに家を見る南東から回り始める。1周 120秒
+  const c = home || M.misaki_port, gy = groundAt(c.x, c.z), s = { x: c.x, z: c.z, gy };
+  const r = 150, aS = -Math.PI * 0.1, a0 = Math.PI * 0.45, y1 = gy + 95, DUR = 24, SPD = Math.PI * 2 / 120;
+  const orbitNow = () => { introOn = false; orbit = { s, r, a: a0, left: Infinity, y: y1, speed: SPD }; };
+  const P = { c: { x: c.x, y: gy + 8, z: c.z }, d: [11000, r], h: [6500, y1 - gy] };
+  const N = { x: c.x + 300, y: 0, z: c.z - 3500 };                 // 半島の中ほど（家の北 約3.5km）
+  const m1 = SPD * DUR * 0.75;                                      // 終わりの回る速さ＝回る輪の速さ
+  const at = (u, o) => {
+    const d = Math.exp(Math.log(P.d[0]) + (Math.log(P.d[1]) - Math.log(P.d[0])) * u);
+    const T = flight && flight.dur === DUR ? flight.t / DUR : 0, v = THREE.MathUtils.clamp((T - 0.25) / 0.75, 0, 1);
+    const a = aS + (a0 - aS) * (3 * v * v - 2 * v * v * v) + m1 * (v * v * v - v * v);
+    o.x = c.x + Math.sin(a) * d; o.z = c.z + Math.cos(a) * d; o.y = gy + Math.exp(Math.log(P.h[0]) + (Math.log(P.h[1]) - Math.log(P.h[0])) * u);
+    const w = THREE.MathUtils.smoothstep(u, 0.12, 0.55);            // 見る先：半島の中ほど → 家
+    L.x = N.x + (c.x - N.x) * w; L.y = N.y + (gy + 8 - N.y) * w; L.z = N.z + (c.z - N.z) * w;
+    return o; };
+  const L = { ...N };
+  introOn = true;
+  at(0, drone);
+  flight = { t: 0, dur: DUR, free: true, look: L, path: at, ease: t => t < 0.04 ? 0 : (u => u * u * (3 - 2 * u))((t - 0.04) / 0.96),
+    from: { ...drone }, to: { ...at(1, {}), yaw: a0, pitch: Math.atan2(8 - (y1 - gy), r) }, then: orbitNow };
+  // 遠くからでも家が分かる赤い光の柱（近づくと消える）
+  const mat = new THREE.MeshBasicMaterial({ color: 0xd8304a, transparent: true, opacity: 0.8, depthWrite: false, fog: false });
+  beacon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0), mat);
+  beacon.position.set(c.x, gy, c.z); scene.add(beacon); window.__beacon = beacon;
+}
+function beaconStep() {
+  if (!beacon) return;
+  const d = Math.hypot(drone.x - beacon.position.x, drone.y - beacon.position.y, drone.z - beacon.position.z);
+  // 2026-12-09 ヤヌキ指摘：上空からは太い柱に見える → ある程度近づいてから（約2.5km）細く立て、家のそばで消す
+  const k = THREE.MathUtils.clamp((2500 - d) / 600, 0, 1) * THREE.MathUtils.clamp((d - 350) / 400, 0, 1);
+  beacon.material.opacity = 0.75 * k; beacon.visible = k > 0.01;
+  const w = THREE.MathUtils.clamp(d * 0.0012, 0.8, 2.5); beacon.scale.set(w, THREE.MathUtils.clamp(d * 0.07, 50, 150), w);
+  if (!flight && d < 400) { scene.remove(beacon); beacon = null; }
+}
 function orbitStep(dt) {
   if (!orbit || flight) return;
-  const da = Math.min(orbit.left, (Math.PI * 2 / 16) * dt);
+  const da = Math.min(orbit.left, (orbit.speed || Math.PI * 2 / 16) * dt);
   orbit.a += da; orbit.left -= da;
   const s = orbit.s;
   drone.x = s.x + Math.sin(orbit.a) * orbit.r; drone.z = s.z + Math.cos(orbit.a) * orbit.r; drone.y = orbit.y;
@@ -1914,6 +2098,7 @@ function layoutFor(m) {
 applyFilter();   // 一覧の「営業中」を最初に入れる
 // そのお店へ飛ぶ：今の向きのまま、お店の手前 90m・地面から 45m に 1.6 秒で移る
 let flight = null;
+let introOn = false;   // 開幕の寄りの間（遠い間はお店のピンを出さない）
 // スマホでシートが出ている間は、お店を「上の段の下〜シートの上」の真ん中に寄せる
 const aimBias = () => {
   if (!isM || !document.body.classList.contains("dopen")) return 0;
@@ -1966,12 +2151,54 @@ function measureUI() {
 }
 const underUI = (x, y) => uiRects.some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3]);
 // 画面の上で近すぎる札は、近いお店の札1枚にまとめて「ほかN軒」と出す
+// ---------- お店の札を、遠い時と、地形・建物・橋の陰の時に隠す（2026-12-09 ヤヌキ指摘） ----------
+// 地形と建物の高さを 4m のます目に一度だけ写し、カメラから札の先までの線がそれより下を通れば「陰」。橋は形そのものと当たりを見る
+const PIN_FAR = 1300;                    // これより遠いお店の札は出さない（選んだお店は別）
+const OC = 4, OW = Math.ceil(WID / OC), OH = Math.ceil(DEP / OC), occH = new Float32Array(OW * OH);
+for (let j = 0; j < OH; j++) for (let i = 0; i < OW; i++) occH[j * OW + i] = groundAt(X0 + (i + 0.5) * OC, Z0 + (j + 0.5) * OC);
+for (const [h, pts] of buildings) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, base = Infinity;
+  for (let k = 0; k < pts.length; k += 2) { x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]); z0 = Math.min(z0, pts[k + 1]); z1 = Math.max(z1, pts[k + 1]); base = Math.min(base, groundAt(pts[k], pts[k + 1])); }
+  const top = base + h;
+  for (let j = Math.max(0, Math.floor((z0 - Z0) / OC)); j <= Math.min(OH - 1, Math.floor((z1 - Z0) / OC)); j++)
+    for (let i = Math.max(0, Math.floor((x0 - X0) / OC)); i <= Math.min(OW - 1, Math.floor((x1 - X0) / OC)); i++) {
+      const cx = X0 + (i + 0.5) * OC, cz = Z0 + (j + 0.5) * OC;
+      let c = false; for (let a = 0, b = pts.length - 2; a < pts.length; b = a, a += 2) { const xi = pts[a], zi = pts[a + 1], xj = pts[b], zj = pts[b + 1]; if ((zi > cz) !== (zj > cz) && cx < (xj - xi) * (cz - zi) / (zj - zi) + xi) c = !c; }
+      if (c && top > occH[j * OW + i]) occH[j * OW + i] = top;
+    }
+}
+const occAt = (x, z) => { const i = Math.floor((x - X0) / OC), j = Math.floor((z - Z0) / OC); return i < 0 || j < 0 || i >= OW || j >= OH ? groundAt(x, z) : occH[j * OW + i]; };
+const occRay = new THREE.Raycaster(), _oa = new THREE.Vector3(), _ob = new THREE.Vector3();
+function hiddenFrom(cx, cy, cz, tx, ty, tz, skip) {
+  const dx = tx - cx, dy = ty - cy, dz = tz - cz, L = Math.hypot(dx, dy, dz), n = Math.ceil((L - skip) / 3);
+  for (let k = 1; k < n; k++) { const t = k * 3 / L, y = cy + dy * t; if (occAt(cx + dx * t, cz + dz * t) > y + 0.5) return true; }
+  if (window.__occMeshes) { _oa.set(cx, cy, cz); _ob.set(dx, dy, dz).normalize(); occRay.set(_oa, _ob); occRay.far = L - 2; if (occRay.intersectObjects(window.__occMeshes, false).length) return true; }
+  return false;
+}
+let occI = 0, occPI = 0;
+function occStep() {   // 1こまに数軒ずつ調べる
+  // 名所の名前（地名と三浦A邸は除く）も、陰なら隠す
+  const pn = places.length;
+  for (let c = 0; c < 3 && pn; c++) {
+    const p = places[occPI++ % pn];
+    if (p.kind === "area" || p.kind === "home") { p.occ = false; continue; }
+    p.occ = hiddenFrom(drone.x, drone.y, drone.z, p.x, p.v.y, p.z, 15);
+  }
+  const n = shops.length; if (!n) return;
+  for (let c = 0; c < 6; c++) {
+    const s = shops[occI++ % n];
+    const d = Math.hypot(s.x - drone.x, s.roof - drone.y, s.z - drone.z);
+    s.tooFar = d > PIN_FAR;
+    if (s.tooFar) { s.occ = false; continue; }
+    s.occ = hiddenFrom(drone.x, drone.y, drone.z, s.x, s.roof + 2, s.z, 10);   // ピンの根元（屋根）が陰なら隠す
+  }
+}
 function updatePins() {
   measureUI();
   const W = innerWidth, H = innerHeight, vis = [];
   for (const s of shops) {
     s.group = null;
-    if (!shown(s)) { s.el.style.display = "none"; continue; }
+    if (!shown(s) || (s !== selected && (s.tooFar || s.occ))) { s.el.style.display = "none"; continue; }
     pv.copy(s.v).project(camera);
     s.d = Math.hypot(s.x - drone.x, s.top - drone.y, s.z - drone.z);
     if (pv.z > 1 || pv.x < -1.2 || pv.x > 1.2 || pv.y < -1.2 || pv.y > 1.2 || s.d > 4000) { s.el.style.display = "none"; continue; }
@@ -2013,6 +2240,311 @@ if (hash.get("shop")) {
   if (s) { openDetail(s); flyTo(s); Object.assign(drone, flight.to); flight = null; }
 }
 
+// ---------- 船と水跡（2026-12-09 ヤヌキ指定：漁船やにじいろさかな号が水跡を残して進む。航路は調べた実際のものから） ----------
+const SEA_Y = 0.35;
+// 船の形：上から見た輪郭（船首が -z）を押し出す
+function hullGeo(L, B, D) {
+  const sh = new THREE.Shape();
+  sh.moveTo(0, -L / 2);
+  sh.quadraticCurveTo(B / 2, -L * 0.22, B / 2, L * 0.1);
+  sh.lineTo(B * 0.44, L / 2); sh.lineTo(-B * 0.44, L / 2); sh.lineTo(-B / 2, L * 0.1);
+  sh.quadraticCurveTo(-B / 2, -L * 0.22, 0, -L / 2);
+  return new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, D - 0.5, 0);
+}
+const boxAt = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const lamp = new THREE.MeshBasicMaterial({ color: 0xfff2c0 });
+function makeBoat(kind) {
+  const g = new THREE.Group();
+  const add = (geo, color, flat) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: !!flat })); g.add(m); return m; };
+  let L, B, lights = [];
+  if (kind === "niji") {
+    // にじいろさかな号（三浦海業公社の写真から）：黄色い船体に赤い線、上は手すりのある甲板と白い平らな屋根、横に色とりどりの看板
+    L = 18; B = 6;
+    add(hullGeo(L, B, 1.7), 0xf5c518, true);
+    add(boxAt(B * 0.97, 0.3, L * 0.8, 0, 1.0, 0.8), 0xd8312b);
+    add(boxAt(B * 0.82, 0.1, L * 0.6, 0, 1.75, 1.0), 0xe9e4d4);          // 甲板
+    add(boxAt(B * 0.84, 0.9, 0.08, 0, 2.2, 1.0 - L * 0.3), 0xffffff);    // 手すり（前）
+    add(boxAt(B * 0.84, 0.12, L * 0.62, 0, 3.9, 1.2), 0xffffff, true);   // 白い屋根
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(boxAt(0.12, 2.1, 0.12, sx * B * 0.38, 2.85, 1.2 + sz * L * 0.28), 0xffffff);
+    const cols = [0xe94b4b, 0xf3a33a, 0x55b85a, 0x3a8fd8, 0x7a5bc4];
+    cols.forEach((c, i) => add(boxAt(B * 0.86, 0.55, 1.1, 0, 2.3, -2.2 + i * 1.1), c));   // 看板（虹色）
+    lights.push([0, 4.2, 1.2]);
+  } else if (kind === "ferry") {
+    // 城ヶ島渡船 さんしろ：低く平たい黄色の船体、白い客室、長い白い屋根
+    L = 12; B = 4;
+    add(hullGeo(L, B, 1.3), 0xf2c21b, true);
+    add(boxAt(B * 0.7, 1.4, L * 0.45, 0, 1.55, 0.5), 0xffffff, true);
+    add(boxAt(B * 0.72, 0.45, L * 0.43, 0, 1.75, 0.5), 0x5d7f99);
+    add(boxAt(B * 0.86, 0.1, L * 0.7, 0, 2.4, 0.6), 0xffffff, true);
+    lights.push([0, 2.8, -1.5]);
+  } else if (kind === "fish") {
+    // 漁船：白い船体、青い線、後ろ寄りの操舵室、マスト
+    L = 13; B = 3.6;
+    add(hullGeo(L, B, 1.5), 0xf7f7f2, true);
+    add(boxAt(B * 1.0, 0.22, L * 0.9, 0, 0.75, 0.3), 0x1f5fa8);
+    add(boxAt(B * 0.62, 1.9, 3.0, 0, 2.0, 2.2), 0xf2f2ee, true);
+    add(boxAt(B * 0.64, 0.5, 3.02, 0, 2.5, 2.2), 0x2c3e50);
+    add(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 6).translate(0, 4.2, 0.6), 0xdddddd);
+    lights.push([0, 6.4, 0.6]);
+  } else {
+    // 遊漁船（釣り船）：少し細長く、前寄りの操舵室
+    L = 15; B = 3.8;
+    add(hullGeo(L, B, 1.5), 0xffffff, true);
+    add(boxAt(B * 1.0, 0.25, L * 0.9, 0, 0.75, 0.3), 0xc0392b);
+    add(boxAt(B * 0.66, 1.9, 3.6, 0, 2.0, -0.6), 0xf4f4f0, true);
+    add(boxAt(B * 0.68, 0.55, 3.62, 0, 2.5, -0.6), 0x34495e);
+    add(boxAt(B * 0.9, 0.12, 4.5, 0, 3.0, 3.6), 0x5d6d7e);   // 後ろの日よけ
+    lights.push([0, 4.2, -0.6]);
+  }
+  const lampMeshes = lights.map(p => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), lamp); m.position.set(...p); m.visible = false; g.add(m); return m; });
+  g.userData = { L, B, lampMeshes };
+  return g;
+}
+// 水跡：船の後ろに残る白い泡の帯（真ん中）と、八の字に広がる波の線（左右）
+const WAKE_N = 48, WAKE_DT = 0.25;   // 0.25 秒ごとの位置を 12 秒ぶん
+const wakeMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+function makeWake() {
+  const strips = 3, pos = new Float32Array(strips * WAKE_N * 2 * 3), col = new Float32Array(strips * WAKE_N * 2 * 4), idx = [];
+  for (let s = 0; s < strips; s++) for (let i = 0; i < WAKE_N - 1; i++) {
+    const a = (s * WAKE_N + i) * 2, b = a + 2;
+    idx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, wakeMat); m.frustumCulled = false; m.renderOrder = 2;
+  return m;
+}
+function drawWake(b) {
+  const h = b.hist, pos = b.wake.geometry.attributes.position.array, col = b.wake.geometry.attributes.color.array, n = h.length;
+  const B = b.g.userData.B, sp = Math.max(0.3, b.speed);
+  for (let s = 0; s < 3; s++) for (let i = 0; i < WAKE_N; i++) {
+    const k = Math.min(i, n - 1), p = h[k], q = h[Math.min(k + 1, n - 1)] || p, age = i * WAKE_DT;
+    let dx = p.x - q.x, dz = p.z - q.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    const nx = -dz, nz = dx;   // 進む向きに直角
+    const life = 1 - age / (WAKE_N * WAKE_DT), on = i < n ? 1 : 0;
+    let c, w, a;
+    if (s === 0) { c = 0; w = B * 0.3 + age * 0.12 * sp; a = 0.6 * life * life * life; }          // 真ん中の泡（すぐ薄れる）
+    else { const side = s === 1 ? 1 : -1; c = side * (B * 0.45 + age * sp * 0.36); w = 0.35 + age * 0.05; a = 0.38 * life * Math.min(1, age * 2); }   // 左右の波（約20°で広がる）
+    const v = (s * WAKE_N + i) * 2;
+    for (let e = 0; e < 2; e++) {
+      const o = c + (e ? w : -w) * 0.5, j = (v + e) * 3, jc = (v + e) * 4;
+      pos[j] = p.x + nx * o; pos[j + 1] = SEA_Y + 0.05; pos[j + 2] = p.z + nz * o;
+      col[jc] = col[jc + 1] = col[jc + 2] = 1; col[jc + 3] = a * on * (b.night ? 0.35 : 1);
+    }
+  }
+  b.wake.geometry.attributes.position.needsUpdate = true; b.wake.geometry.attributes.color.needsUpdate = true;
+}
+// 航路：緯度経度の点を、角を丸めた曲線にして、決まった速さ（m/s）で進む。港では止まって待つ
+const boats = [];
+function addBoat(kind, pts, o = {}) {
+  const P = pts.map(q => { const p = Array.isArray(q) ? ll(q[0], q[1]) : q; return new THREE.Vector3(p.x, SEA_Y, p.z); });   // [緯度,経度] か {x,z}（地図の座標）
+  const curve = new THREE.CatmullRomCurve3(P, !!o.loop, "centripetal");
+  const len = curve.getLength();
+  const g = makeBoat(kind), wake = makeWake();
+  scene.add(g); scene.add(wake);
+  const b = { kind, curve, len, g, wake, v: o.v || 5, wait: o.wait || 0, loop: !!o.loop, back: !!o.back, s: (o.phase || 0) * len, dir: 1, pause: 0, hist: [], acc: 0, speed: 0, night: false };
+  boats.push(b); return b;
+}
+const _bp = new THREE.Vector3(), _bt = new THREE.Vector3();
+function boatsStep(dt, night) {
+  for (const b of boats) {
+    b.night = night;
+    let move = 0;
+    if (b.pause > 0) b.pause -= dt;
+    else {
+      // 出る時と着く時は、ゆっくり（端の 60m で速さを落とす）
+      const edge = b.loop ? 1 : Math.min(1, 0.25 + Math.min(b.s, b.len - b.s) / 60);
+      move = b.v * edge * dt; b.s += move * b.dir;
+      if (b.loop) b.s = (b.s + b.len) % b.len;
+      else if (b.s >= b.len || b.s <= 0) {
+        b.s = THREE.MathUtils.clamp(b.s, 0, b.len); b.pause = b.wait;
+        if (b.back) b.dir *= -1; else if (b.s >= b.len) { b.s = 0; b.hist.length = 0; }
+      }
+    }
+    b.speed = move / Math.max(dt, 1e-3);
+    const u = b.s / b.len;
+    b.curve.getPointAt(u, _bp); b.curve.getTangentAt(u, _bt);
+    const t = performance.now() / 1000;
+    b.g.position.set(_bp.x, SEA_Y + Math.sin(t * 1.3 + b.len) * 0.08, _bp.z);
+    b.g.rotation.set(Math.sin(t * 0.9 + b.len) * 0.02, Math.atan2(-_bt.x * b.dir, -_bt.z * b.dir), Math.sin(t * 1.1) * 0.025, "YXZ");
+    for (const m of b.g.userData.lampMeshes) m.visible = night;
+    // 0.25 秒ごとに位置を覚える（止まっている間は泡が消えていく）
+    b.acc += dt;
+    while (b.acc >= WAKE_DT) {
+      b.acc -= WAKE_DT;
+      const stern = { x: _bp.x + _bt.x * b.dir * -b.g.userData.L * 0.5, z: _bp.z + _bt.z * b.dir * -b.g.userData.L * 0.5 };
+      if (b.speed > 0.2) b.hist.unshift(stern); else if (b.hist.length) b.hist.pop();
+      if (b.hist.length > WAKE_N) b.hist.pop();
+    }
+    if (b.hist.length > 1) { b.wake.visible = true; drawWake(b); } else b.wake.visible = false;
+  }
+}
+window.__boats = boats;
+// 航路（2026-12-09 調べ：三浦海業公社の案内・航路図、OpenStreetMap の渡船の線、神奈川県の航路の図。点は地図で海の上に合わせた。細かい線は推定）
+// にじいろさかな号：うらり → 花暮岸壁の沖 → 城ヶ島大橋の下 → 宮川湾の沖（海中を見る所）→ 町並みを見ながら戻る（約40分の船旅を、地図では縮めて回す）
+// 港の中は、調べた線を、この地図の海と岸に合わせて少し動かした（{x,z} はこの地図の座標 m）
+const UR_B = { x: -392, z: 428 }, UR_C = { x: -420, z: 470 }, UR_D = { x: -458, z: 522 }, UR_M = { x: -455, z: 575 };   // うらりの船着き場と、その入り口
+addBoat("niji", [UR_B, UR_C, UR_D, UR_M, { x: -347, z: 669 }, { x: -71, z: 712 }, { x: 105, z: 748 }, { x: 306, z: 794 }, { x: 440, z: 853 }, { x: 525, z: 905 }, [35.13600,139.62850], [35.13570,139.63200],
+  [35.13600,139.62850], { x: 525, z: 905 }, { x: 430, z: 850 }, { x: 306, z: 790 }, { x: 150, z: 738 }, { x: -60, z: 690 }, { x: -300, z: 645 }, UR_M, UR_D, UR_C, UR_B], { v: 3.2, wait: 40, phase: 0.18 });
+// 城ヶ島渡船 さんしろ：うらり → J's Fishing → 白秋碑 → うらり（1区間 約5分）
+addBoat("ferry", [UR_B, UR_C, UR_D, UR_M, { x: -500, z: 650 }, { x: -690, z: 700 }, { x: -760, z: 742 }, { x: -600, z: 765 }, { x: -300, z: 770 }, { x: -70, z: 800 }, { x: -250, z: 705 }, UR_M, UR_D, UR_C, UR_B], { v: 3, wait: 25, phase: 0.55 });
+// 漁船：港の西の口から相模湾へ（行って戻る）
+addBoat("fish", [[35.14120,139.61200],[35.14050,139.61250],[35.14000,139.61180],[35.13950,139.61050],[35.13960,139.60850],[35.13990,139.60550],[35.14000,139.60000],[35.14050,139.59200]], { v: 6, back: true, wait: 30, phase: 0.3 });
+// 漁船：北条湾から城ヶ島大橋の下をくぐって東の口へ
+addBoat("fish", [[35.14200,139.62270],[35.14080,139.62170],[35.13950,139.62090],[35.13860,139.62180],{ x: 306, z: 794 }, { x: 440, z: 853 }, { x: 525, z: 905 },[35.13600,139.62900],[35.13600,139.63400],[35.13400,139.64000]], { v: 5.5, back: true, wait: 30, phase: 0.7 });
+// 釣り船：諸磯湾から相模湾へ／小網代湾から相模湾へ
+addBoat("sport", [[35.15535,139.61750],{ x: -704, z: -1291 },[35.15670,139.61130],[35.15720,139.60800],[35.15800,139.60200],[35.15900,139.59500]], { v: 7, back: true, wait: 40, phase: 0.1 });
+addBoat("sport", [[35.16420,139.62200],[35.16400,139.61700],[35.16400,139.61250],[35.16500,139.60700],[35.16600,139.60000]], { v: 7, back: true, wait: 50, phase: 0.6 });
+// 城ヶ島漁港の小さな漁船：島の北の岸から港の西の口へ
+addBoat("fish", [{ x: -480, z: 820 }, { x: -520, z: 760 }, { x: -650, z: 700 }, [35.13950,139.61050],[35.13960,139.60850],[35.13990,139.60550],[35.14000,139.60000]], { v: 5, back: true, wait: 60, phase: 0.45 });
+
+// ---------- 社寺（2026-12-09 ヤヌキ依頼「海南神社やお寺の建物の形状をリサーチしてリアルにして」）
+// 出典：OpenStreetMap の建物の形と向き、海南神社の案内、Wikipedia、神奈川県の文化財の記録、Wikimedia Commons の写真。
+// 海南神社：拝殿は入母屋・銅板（緑青）の屋根、千鳥破風と唐破風の向拝、朱塗り。南南西（約196°）向き。後ろに幣殿・本殿がつながる（権現造）。
+//   鳥居は石の明神鳥居（場所は推定）。参道の両側に雌雄の大銀杏（高さ約20〜25m は写真からの推定）。
+// 本瑞寺：入母屋の本堂、緑の金属板の屋根、白い壁と焦げ茶の木。向きは港の方（約208°・推定）。山門は切妻の棟門。
+// 見桃寺：木造ではなく鉄筋コンクリートの平らな屋根の本堂。軒の厚い縁はさび茶色。床が約1.2m 上がっている。門は石の柱2本。
+{
+  const P = [], C = [];
+  const M = new THREE.Matrix4(), v = new THREE.Vector3(), col = new THREE.Color();
+  const put = (pts, hex) => { col.setHex(hex); for (const p of pts) { v.set(p[0], p[1], p[2]).applyMatrix4(M); P.push(v.x, v.y, v.z); C.push(col.r, col.g, col.b); } };
+  const tri = (a, b, c, hex) => put([a, b, c], hex);
+  const quad = (a, b, c, d, hex) => put([a, b, c, a, c, d], hex);
+  const box = (x0, x1, y0, y1, z0, z1, hex) => {
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], hex); quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], hex);
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], hex); quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], hex);
+    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], hex);
+  };
+  // 置き場：位置 (x,z)、正面の向き（方位 0＝北・90＝東）。正面＝ローカルの +z
+  const frame = (x, z, bearing, y) => { M.makeRotationY(Math.PI - bearing * Math.PI / 180); M.setPosition(x, y, z); };
+  const baseAt = (x, z, r) => { let m = Infinity; for (const [dx, dz] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) m = Math.min(m, groundAt(x + dx, z + dz)); return m; };
+  // 切妻（棟は x 方向）。W×D の壁の上、軒 yE・棟 yR・出 ov
+  const gable = (W, D, yE, yR, ov, roof, gab, z0 = 0) => {
+    const A = W / 2 + ov, B = D / 2 + ov, yL = yE - ov * (yR - yE) / (D / 2);
+    quad([-A, yL, z0 + B], [A, yL, z0 + B], [A, yR, z0], [-A, yR, z0], roof); quad([A, yL, z0 - B], [-A, yL, z0 - B], [-A, yR, z0], [A, yR, z0], roof);
+    for (const sx of [-1, 1]) tri([sx * W / 2, yE, z0 + D / 2], [sx * W / 2, yE, z0 - D / 2], [sx * W / 2, yR - 0.15, z0], gab);
+  };
+  // 入母屋（棟は x 方向）：下は寄棟、上は切妻の三角
+  const irimoya = (W, D, yE, yR, ov, roof, gab, cap) => {
+    const A = W / 2 + ov, B = D / 2 + ov, k = (yR - yE) / (D / 2), yL = yE - ov * k;
+    const yM = yL + (yR - yL) * 0.5, b2 = B * (yR - yM) / (yR - yL), r2 = A - (B - b2) * 1.25;
+    quad([-A, yL, B], [A, yL, B], [r2, yM, b2], [-r2, yM, b2], roof); quad([A, yL, -B], [-A, yL, -B], [-r2, yM, -b2], [r2, yM, -b2], roof);
+    quad([A, yL, B], [A, yL, -B], [r2, yM, -b2], [r2, yM, b2], roof); quad([-A, yL, -B], [-A, yL, B], [-r2, yM, b2], [-r2, yM, -b2], roof);
+    quad([-r2, yM, b2], [r2, yM, b2], [r2, yR, 0], [-r2, yR, 0], roof); quad([r2, yM, -b2], [-r2, yM, -b2], [-r2, yR, 0], [r2, yR, 0], roof);
+    for (const sx of [-1, 1]) tri([sx * r2, yM, b2], [sx * r2, yM, -b2], [sx * r2, yR, 0], gab);
+    box(-r2 - 0.2, r2 + 0.2, yR - 0.05, yR + 0.35, -0.25, 0.25, cap);   // 棟
+  };
+  // 正面の向拝（棟は z 方向の小さな切妻）＋柱2本
+  const kohai = (w, z0, len, yE, yR, roof, post) => {
+    const zf = z0 + len;
+    quad([-w / 2 - 0.3, yE, zf + 0.3], [0, yR, zf + 0.3], [0, yR, z0], [-w / 2 - 0.3, yE, z0], roof);
+    quad([0, yR, zf + 0.3], [w / 2 + 0.3, yE, zf + 0.3], [w / 2 + 0.3, yE, z0], [0, yR, z0], roof);
+    tri([-w / 2, yE, zf], [w / 2, yE, zf], [0, yR - 0.2, zf], post);
+    for (const sx of [-1, 1]) box(sx * w / 2 - 0.18, sx * w / 2 + 0.18, 0, yE, zf - 0.36, zf, post);
+  };
+  const VERM = 0xd9472b, CU = 0x7fae9e, CU_D = 0x5e8f80, GOLD = 0xc9a23a, STONE = 0x9c9a92;
+
+  // ---- 海南神社
+  {
+    const c = { x: -241, z: 193 }, brg = 196, y0 = baseAt(c.x, c.z, 7);
+    frame(c.x, c.z, brg, y0);
+    box(-6.4, 6.4, -0.6, 0.7, -9.6, 9.6, STONE);                      // 基壇
+    // 拝殿（前・幅 9.7 奥行 7）
+    frame(c.x, c.z, brg, y0 + 0.7);
+    M.multiply(new THREE.Matrix4().makeTranslation(0, 0, 5.3));
+    box(-4.85, 4.85, 0, 3.9, -3.5, 3.5, VERM);
+    box(-5.3, 5.3, 0, 0.9, -4.1, 4.1, 0x8c2f1f);                      // 縁
+    irimoya(9.7, 7, 4.2, 8.6, 1.4, CU, VERM, CU_D);
+    // 千鳥破風（前の屋根の中ほどの三角）
+    quad([-2.4, 5.4, 3.2], [0, 7.2, 3.6], [0, 7.2, 0.8], [-2.4, 6.2, 0.8], CU); quad([0, 7.2, 3.6], [2.4, 5.4, 3.2], [2.4, 6.2, 0.8], [0, 7.2, 0.8], CU);
+    tri([-2.2, 5.5, 3.25], [2.2, 5.5, 3.25], [0, 7.0, 3.55], GOLD);
+    kohai(3.2, 3.5, 2.6, 3.9, 5.0, CU, VERM);                          // 唐破風の向拝（直線で近似）
+    box(-2.8, 2.8, -0.7, 0.0, 5.5, 8.5, STONE);                        // 石段の上
+    for (const sx of [-1, 1]) box(sx * 3.4 - 0.4, sx * 3.4 + 0.4, 0, 1.1, 6.7, 7.4, 0x8ccbc8);   // 天水桶
+    // 幣殿（中）
+    frame(c.x, c.z, brg, y0 + 0.7);
+    box(-2.2, 2.2, 0, 3.2, -2.6, 1.9, VERM);
+    M.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(0, 0, -0.35));
+    gable(4.5, 4.4, 3.4, 5.6, 0.7, CU, VERM);
+    // 本殿（後ろ）
+    frame(c.x, c.z, brg, y0 + 1.1);
+    M.multiply(new THREE.Matrix4().makeTranslation(0, 0, -5.7));
+    box(-3.0, 3.0, 0, 3.4, -3.0, 3.0, VERM);
+    gable(6, 6, 3.6, 6.6, 1.0, CU, VERM);
+    box(-3.4, 3.4, 6.55, 6.9, -0.2, 0.2, CU_D);
+    for (const sx of [-1.8, 1.8]) box(sx - 0.12, sx + 0.12, 6.6, 7.6, -0.08, 0.08, GOLD);   // 千木の代わりの飾り
+    // 相州海南高家神社（末社）
+    frame(-263.1, 205.8, brg, baseAt(-263.1, 205.8, 3));
+    box(-2.2, 2.2, 0, 2.6, -3.4, 3.4, VERM); gable(4.4, 6.8, 2.8, 4.6, 0.6, CU, VERM);
+    // 鳥居（石の明神鳥居・推定の場所）
+    frame(-232.1, 239.3, brg, baseAt(-232.1, 239.3, 3));
+    for (const sx of [-1, 1]) box(sx * 2.1 - 0.24, sx * 2.1 + 0.24, 0, 4.7, -0.24, 0.24, STONE);
+    box(-3.3, 3.3, 4.7, 5.2, -0.35, 0.35, STONE); box(-3.5, -3.0, 4.95, 5.45, -0.35, 0.35, STONE); box(3.0, 3.5, 4.95, 5.45, -0.35, 0.35, STONE);
+    box(-2.9, 2.9, 4.25, 4.6, -0.28, 0.28, STONE); box(-2.7, 2.7, 3.5, 3.8, -0.22, 0.22, STONE);
+    box(-0.45, 0.45, 3.8, 4.5, 0.2, 0.3, 0x4f7f6a);                   // 額
+    for (const sx of [-1, 1]) box(sx * 2.1 - 0.4, sx * 2.1 + 0.4, 0, 0.5, -0.4, 0.4, STONE);
+  }
+  // ---- 本瑞寺
+  {
+    const c = { x: -69, z: 222 }, brg = 208, y0 = baseAt(c.x, c.z, 8);
+    frame(c.x, c.z, brg, y0);
+    box(-9.5, 9.5, -0.8, 0.6, -8.5, 8.5, 0xb8b4ab);                    // 基壇
+    frame(c.x, c.z, brg, y0 + 0.6);
+    box(-8.5, 8.5, 0, 1.3, -7.5, 7.5, 0x4a3a2c);                       // 腰の木
+    box(-8.4, 8.4, 1.3, 4.3, -7.4, 7.4, 0xecEAe3);                     // 白い壁
+    for (const sx of [-8.45, -4.2, 0, 4.2, 8.45]) box(sx - 0.2, sx + 0.2, 1.3, 4.3, 7.4, 7.55, 0x4a3a2c);   // 柱
+    box(-8.5, 8.5, 4.1, 4.5, -7.5, 7.5, 0x4a3a2c);                     // 長押
+    irimoya(17, 15, 4.5, 10.2, 1.8, 0x9dbfaf, 0xecEAe3, 0x6f8f82);
+    kohai(3.6, 7.5, 3.0, 4.2, 5.6, 0x9dbfaf, 0x4a3a2c);
+    // 庫裏（後ろ・推定）
+    M.multiply(new THREE.Matrix4().makeTranslation(3, 0, -17));
+    box(-7, 7, 0, 3.6, -5, 5, 0xe6e1d6); gable(14, 10, 3.6, 6.6, 0.8, 0x5d6367, 0xe6e1d6);
+    // 山門（棟門）：石段を上がった所
+    frame(-55, 258, brg, baseAt(-55, 258, 2));
+    for (const sx of [-1, 1]) box(sx * 1.7 - 0.2, sx * 1.7 + 0.2, 0, 3.4, -0.2, 0.2, 0xa89e90);
+    box(-1.5, 1.5, 0.1, 3.0, -0.06, 0.06, 0x8d8273);
+    gable(4.2, 2.2, 3.5, 4.9, 0.8, 0x5d6367, 0xa89e90);
+    for (const sx of [-1, 1]) box(sx * 4.4 - 2.4, sx * 4.4 + 2.4, 0, 2.0, -0.3, 0.3, 0xecEAe3);   // 白い塀
+  }
+  // ---- 見桃寺（鉄筋コンクリートの本堂）
+  {
+    const c = { x: -562.3, z: 8.3 }, brg = 225, y0 = baseAt(c.x, c.z, 6);
+    frame(c.x, c.z, brg, y0);
+    box(-7.4, 7.4, -0.5, 1.2, -6.4, 6.4, 0xb5b1a8);                    // 上がった床
+    box(-7.0, 7.0, 1.2, 5.6, -6.0, 6.0, 0xd9d2c3);
+    for (const sx of [-1.9, 1.9]) box(sx - 0.35, sx + 0.35, 1.2, 5.6, 6.0, 6.35, 0xa8a6a0);   // 石張りの柱
+    box(-1.5, 1.5, 1.4, 4.4, 6.0, 6.1, 0xe9e6dc);                      // 入口
+    box(-5.6, -2.6, 2.6, 4.6, 6.0, 6.08, 0x8e8a80); box(2.6, 5.6, 2.6, 4.6, 6.0, 6.08, 0x8e8a80);
+    box(-8.2, 8.2, 5.6, 6.6, -7.2, 7.2, 0xa9705a);                     // 厚い軒（さび茶）
+    box(-7.6, 7.6, 6.6, 6.75, -6.6, 6.6, 0x9a9690);
+    box(-1.6, 1.6, -0.5, 1.2, 6.4, 9.0, 0xb5b1a8);                     // 階段
+    frame(-582.6, 32.3, brg, baseAt(-582.6, 32.3, 2));
+    for (const sx of [-1, 1]) box(sx * 1.6 - 0.3, sx * 1.6 + 0.3, 0, 3.5, -0.3, 0.3, 0xa8a6a0);   // 石の門柱
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: THREE.DoubleSide }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh); window.__shrines = mesh;
+
+  // 海南神社の雌雄の大銀杏（12月なので黄葉）
+  const trunkG = new THREE.CylinderGeometry(0.7, 1.2, 10, 7).translate(0, 5, 0);
+  const crownG = new THREE.IcosahedronGeometry(1, 1);
+  const tm = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1, flatShading: true });
+  const cm = new THREE.MeshStandardMaterial({ color: 0xd9b43a, roughness: 1, flatShading: true });
+  for (const [x, z, s] of [[-236.7, 216.0, 1], [-237.6, 223.6, 0.92]]) {
+    const y = groundAt(x, z), t = new THREE.Mesh(trunkG, tm); t.position.set(x, y, z); t.scale.setScalar(s); t.castShadow = true; scene.add(t);
+    for (const [dx, dy, dz, r] of [[0, 14, 0, 5], [2.6, 11.5, 1.5, 3.6], [-2.6, 12, -1.2, 3.6], [0.6, 18, -0.6, 3.4], [-1.5, 10.5, 2.6, 3]]) {
+      const m = new THREE.Mesh(crownG, cm); m.position.set(x + dx * s, y + dy * s, z + dz * s); m.scale.set(r * s, r * 0.85 * s, r * s);
+      m.rotation.y = dx; m.castShadow = true; scene.add(m);
+    }
+  }
+}
+
 // ---------- 三崎の周遊フライト（案内つきの自動飛行。2026-12-09 ヤヌキ指定：三浦A邸から町・城ヶ島・風車・橋の下のルート＋ほか2本）----------
 // 道すじ：点を滑らかな曲線でつなぎ、その上を決めた速さで飛ぶ（ドローンで撮るように、止まらずに流れる）。
 // 点：x,z（東・南 m）、y＝海面からの高さ、h＝地面からの高さ、v＝その点へ向かう速さ（m/s）、
@@ -2030,8 +2562,10 @@ const ROUTES = [
           DN = shopAt("ミサキドーナツ") || { x: -279, z: 377 }, UR = shopAt("うらりマルシェ") || { x: -412, z: 382 };
     const LH = M.jogashima_lighthouse, AW = placeAt("安房崎灯台") || { x: 552, z: 1592 }, ARCH = placeAt("馬の背洞門") || { x: -289, z: 1477 };
     return [
-      { x: H.x, z: H.z + 2, h: 170, look: { yaw: 0, pitch: -1.5 }, cap: [home ? "三浦A邸" : "三崎の町", home ? "ここが出発点。上から見下ろしています。これから低く下りて、港の商店街を飛びます。" : "本瑞寺のあたりの上から出発。これから低く下りて、港の商店街を飛びます。"] },
-      { x: H.x + 4, z: H.z + 22, h: 95, v: 16, look: { at: H } },
+      // 2026-12-09 監修：真上の時点で画面の上をくろば亭の側に向けておき、あとはカメラを起こすだけ。降下は斜めに滑り降りる
+      { x: H.x, z: H.z + 2, h: 170, look: { yaw: Math.atan2(H.x - K.x, H.z - K.z), pitch: -1.5 }, cap: [home ? "三浦A邸" : "三崎の町", home ? "ここが出発点。上から見下ろしています。これから低く下りて、港の商店街を飛びます。" : "本瑞寺のあたりの上から出発。これから低く下りて、港の商店街を飛びます。"] },
+      { x: H.x - 60, z: H.z - 90, h: 120, v: 12, look: { at: { ...K, y: 6 } } },
+      { x: K.x - 40, z: K.z - 70, y: 55, v: 9, look: { at: { ...K, y: 6 } } },
       { x: K.x - 6, z: K.z - 28, y: 28, v: 14, look: { at: { ...K, y: 6 } }, cap: ["くろば亭", "マグロ料理の店。ADDress 会員さん限定の「ADDress 定食」があります。"] },
       { x: -60, z: 335, y: 27, v: 12, look: { pitch: -0.25 } },
       { x: -160, z: 392, y: 27, v: 12, look: { pitch: -0.25 }, cap: ["港の下町", "港へ下る通りに、魚屋・食堂・カフェが並びます。屋根の低い家が多い、昔からの港町です。"] },
@@ -2039,30 +2573,29 @@ const ROUTES = [
       { x: DN.x + 40, z: DN.z - 6, y: 27, v: 10, look: { at: { ...DN, y: 5 } }, cap: ["ミサキドーナツ", "下町のドーナツ店。季節限定のドーナツが楽しみ。"] },
       { x: -338, z: 318, y: 26, v: 10, look: { at: { x: -360, z: 330, y: 2 } }, cap: ["三崎港のバス停", "京急バスの終点。三崎口駅や城ヶ島へのバスがここから出ます。"] },
       { x: UR.x + 15, z: UR.z - 60, y: 42, v: 12, look: { at: { ...UR, y: 6 } }, cap: ["うらりマルシェ", "1階が魚、2階が三浦野菜の産直市場。観光船や渡し船の乗り場もここです。ここから上がります。"] },
-      { x: -600, z: 520, y: 105, v: 30, look: { pitch: -0.18 } },
-      { x: -890, z: 760, y: 105, v: 40, look: { at: { ...LH, y: 25 } } },
-      { x: -1045, z: 1000, y: 45, v: 30, look: { at: { ...LH, y: 25 } }, cap: ["城ヶ島灯台", "島の西の端の白い灯台。1870年に日本で5番目にともった西洋式灯台で、いまの塔は1926年に建て直した2代目です（Wikipedia）。"] },
-      { x: -1030, z: 1235, y: 38, v: 34, look: { pitch: -0.12 } },
-      { x: -720, z: 1400, y: 20, v: 30, look: { pitch: -0.08 }, cap: ["城ヶ島の南の磯", "島の南側は、波に削られた岩の海岸。地層が斜めに傾いた縞模様が続きます。"] },
-      { x: -470, z: 1478, y: 7, v: 16, look: { pitch: -0.03 }, cap: ["馬の背洞門", "波と風が長い年月をかけて岩をくり抜いた、海の岩のアーチ。ここを抜けます（地図の上だけの飛び方です）。"] },
-      { x: -365, z: 1478, y: 4.6, v: 10, look: { pitch: -0.02 } },
-      { x: ARCH.x, z: ARCH.z + 0.5, y: 4.2, v: 9, look: { pitch: -0.02 } },
-      { x: -215, z: 1478, y: 5, v: 10, look: { pitch: -0.03 } },
-      { x: -60, z: 1530, y: 18, v: 26, look: { pitch: -0.08 } },
+      { x: -600, z: 520, y: 92, v: 55,   /* 2026-12-09 ヤヌキ指定：うらり→灯台→馬の背は速く。監修：上がりながら灯台を正面に */ look: { at: { ...LH, y: 25 } } },
+      { x: -890, z: 760, y: 105, v: 75, look: { at: { ...LH, y: 25 } } },
+      { x: -1045, z: 1000, y: 45, v: 55, look: { at: { ...LH, y: 25 } }, cap: ["城ヶ島灯台", "島の西の端の白い灯台。1870年に日本で5番目にともった西洋式灯台で、いまの塔は1926年に建て直した2代目です（Wikipedia）。"] },
+      { x: -1030, z: 1235, y: 38, v: 65, look: { pitch: -0.12 } },
+      { x: -720, z: 1400, y: 32, v: 50, look: { at: { ...ARCH, y: 6 } }, cap: ["城ヶ島の南の磯", "島の南側は、波に削られた岩の海岸。地層が斜めに傾いた縞模様が続きます。"] },
+      { x: -480, z: 1535, y: 24, v: 20, look: { at: { ...ARCH, y: 6 } }, cap: ["馬の背洞門", "波と風が長い年月をかけて岩をくり抜いた、海の岩のアーチ。沖からかすめて見ます。"] },   // 2026-12-09 ヤヌキ判断：くぐらなくてよい
+      { x: ARCH.x - 10, z: ARCH.z + 58, y: 15, v: 14, look: { at: { ...ARCH, y: 5 } } },   // 監修：穴の高さで、ゆっくりかすめる
+      { x: -140, z: 1545, y: 24, v: 22, look: { yaw: -0.35, pitch: -0.08 } },               // 振り返ったまま速く回らない：右前の崖を見る
+      { x: -60, z: 1530, y: 20, v: 20, look: { pitch: -0.1 } },
       { x: 250, z: 1645, y: 35, v: 36, look: { at: { ...AW, y: 40 } } },
       { x: AW.x - 10, z: AW.z + 62, y: 46, v: 26, look: { at: { ...AW, y: 40 } }, cap: ["安房埼灯台", "城ヶ島の東の端の灯台。すぐ横をかすめます。"] },
       { x: 800, z: 1450, y: 90, v: 48, look: { yaw: FUJI_YAW - 0.18, pitch: -0.05 }, cap: ["城ヶ島大橋と富士山", "後ろ向きに飛びながら、橋と富士山を眺めます。晴れた日は、海の向こうの山並みの上に富士山（約85km）。"] },
       { x: 1250, z: 820, y: 110, v: 62, look: { yaw: FUJI_YAW + 0.1, pitch: -0.05 } },
       { x: 1600, z: 330, y: 95, v: 42, look: { at: { x: 1733, z: 195, y: 82 } }, cap: ["宮川の風車", "三浦宮川風力発電所の2基の風車。羽の直径33m、柱の高さ41.5m。すぐ横をかすめます。"] },
       { x: 1835, z: 275, y: 92, v: 28, look: { at: { x: 1779, z: 184, y: 80 } } },
-      { x: 1905, z: 130, y: 100, v: 34, look: { pitch: -0.1 } },
-      { x: 1650, z: 50, y: 110, v: 52, look: { pitch: -0.1 } },
+      { x: 1905, z: 130, y: 100, v: 28, look: { at: { ...UNDER, y: 15 } } },   // 監修：折り返しは、次に向かう赤い橋を見ながら
+      { x: 1650, z: 50, y: 110, v: 52, look: { at: { ...UNDER, y: 15 } } },
       { x: 1050, z: 430, y: 85, v: 62, look: { at: { ...UNDER, y: 15 } } },
       { x: UNDER.x + UNDER_D.x * 190, z: UNDER.z + UNDER_D.z * 190, y: 12, v: 32, look: { at: { ...UNDER, y: 10 } }, cap: ["城ヶ島大橋の下へ", "長さ575mの橋。海の上の赤い桁は、日本で初めて使われた鋼の箱桁です（1960年開通・Wikipedia）。その下をくぐります。"] },
       { x: UNDER.x, z: UNDER.z, y: 8, v: 15, look: { pitch: 0.02 } },
-      { x: UNDER.x - UNDER_D.x * 140, z: UNDER.z - UNDER_D.z * 140, y: 10, v: 16, look: { pitch: -0.05 } },
-      { x: H.x - 40, z: H.z + 190, y: 60, v: 28, look: { at: H } },
-      { x: H.x, z: H.z + 45, h: 140, v: 14, look: { at: H }, cap: [home ? "三浦A邸へもどる" : "町へもどる", "周遊フライトはここまでです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D と矢印で。"] },
+      { x: UNDER.x - UNDER_D.x * 140, z: UNDER.z - UNDER_D.z * 140, y: 22, v: 18, look: { at: { ...H, y: 8 } } },   // 監修：橋を抜けたら正面に町と家
+      { x: H.x - 40, z: H.z + 190, y: 60, v: 16, look: { at: H } },
+      { x: H.x + 20, z: H.z + 150, h: 80, v: 8, look: { at: H }, cap: [home ? "三浦A邸へもどる" : "町へもどる", "周遊フライトはここまでです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D と矢印で。"] },
     ];
   } },
   { id: 2, name: "入り江と森をたどる（油壺・小網代）", sub: "見桃寺・歌舞島 → 諸磯 → 油壺湾を低く → 小網代の森 → 空から半島", build: () => {
@@ -2142,6 +2675,8 @@ const tourBtn = document.getElementById("tourBtn"), capEl = document.getElementB
 const TOUR_LABEL = "▶ 周遊フライト<small>3つのルート</small>";
 tourBtn.innerHTML = TOUR_LABEL;
 let tour = null;
+window.__tourSeek = d => { if (tour) { tour.s = d; tour.i = 0; tour.wait = 0; } };   // 確認用：周遊フライトの途中へ飛ぶ
+window.__tourLen = () => tour ? tour.path.len : 0;
 function showCap(i) {
   const p = tour.path.pts[i], caps = tour.path.pts.filter(q => q.cap), k = caps.indexOf(p), last = k === caps.length - 1;
   capEl.innerHTML = `<h4><span>${esc(p.cap[0])} <span class="step">${k + 1}／${caps.length}</span></span><button type="button" id="capStop">${last ? "閉じる" : "やめる"}</button></h4><p>${esc(p.cap[1])}</p>`;
@@ -2192,7 +2727,11 @@ function tourStep(dt) {
   // いまどの区間か（i → i+1）と、その中の進み具合
   while (tour.i < pts.length - 2 && tour.s >= P.at[tour.i + 1]) tour.i++;
   const i = tour.i, a = pts[i], b = pts[i + 1], f = THREE.MathUtils.clamp((tour.s - P.at[i]) / ((P.at[i + 1] - P.at[i]) || 1), 0, 1);
-  const va = i === 0 ? (b.v || 20) : (a.v || 20), vb = b.v || 20, v = va + (vb - va) * smooth(f);
+  const va = i === 0 ? (b.v || 20) : (a.v || 20), vb = b.v || 20;
+  // 2026-12-09 監修（空撮）：出だしは 3秒かけて速さを上げ、終わりは毎秒毎秒 1.5m で止める（ガクンと動き出さない・壁に当たったように止まらない）
+  tour.el = (tour.el || 0) + dt;
+  let v = (va + (vb - va) * smooth(f)) * Math.max(0.08, smooth(Math.min(1, tour.el / 3)));
+  v = Math.min(v, Math.max(1.2, Math.sqrt(2 * 1.5 * (P.len - tour.s))));
   tour.s = Math.min(P.len, tour.s + v * dt);
   P.curve.getPoint(P.uOf(tour.s), _p);
   P.curve.getPoint(P.uOf(Math.min(P.len, tour.s + 30)), _a);
@@ -2200,14 +2739,20 @@ function tourStep(dt) {
   drone.x = _p.x; drone.z = _p.z; drone.y = Math.max(_p.y, groundAt(_p.x, _p.z) + 3.5);
   // 向き：区間の前の点の見る先 → 後ろの点の見る先 へ、なめらかに移す。急に振らない（ドローンのジンバルの速さ）
   const A = viewOf(a, drone, _a), B = viewOf(b, drone, _a), e = smooth(f);
-  const want = { yaw: A.yaw + wrapA(B.yaw - A.yaw) * e, pitch: A.pitch + (B.pitch - A.pitch) * e };
-  const k = 1 - Math.exp(-dt / 0.5);
-  drone.yaw += wrapA(want.yaw - drone.yaw) * k;
+  // 2026-12-09 監修（空撮）：前の点と次の点の向きが約180°ちがう区間で、途中で回る向きが裏返っていた → 区間に入った時の回る向きを守る
+  let dY = wrapA(B.yaw - A.yaw);
+  if (tour.segI !== i) { tour.segI = i; tour.segSign = Math.sign(dY) || 1; }
+  if (Math.abs(dY) > Math.PI / 2 && Math.sign(dY) !== tour.segSign) dY += Math.PI * 2 * tour.segSign;
+  const want = { yaw: A.yaw + dY * e, pitch: A.pitch + (B.pitch - A.pitch) * e };
+  // 速いほど向きの追いつきを早く（見せたい物が画面の外に出ない）。ただし首を振る速さは毎秒40°まで（低く速い時は25°）
+  const k = 1 - Math.exp(-dt / (0.5 * THREE.MathUtils.clamp(20 / Math.max(v, 1), 0.4, 1)));
+  const low = drone.y - groundAt(drone.x, drone.z) < 40 && v > 20, maxY = (low ? 25 : 40) * Math.PI / 180 * dt;
+  drone.yaw += THREE.MathUtils.clamp(wrapA(want.yaw - drone.yaw) * k, -maxY, maxY);
   drone.pitch += (THREE.MathUtils.clamp(want.pitch, GIM_MIN, GIM_MAX) - drone.pitch) * k;
-  // 案内：次の点の 60m 手前で出す
+  // 案内：次の点の 60m 手前で出す。速い区間は 3.5秒前に（読み終わる前に通り過ぎない）
   for (let j = tour.capI + 1; j < pts.length; j++) {
     if (!pts[j].cap) continue;
-    if (tour.s >= P.at[j] - 60) { tour.capI = j; showCap(j); }
+    if (tour.s >= P.at[j] - Math.max(60, v * 3.5)) { tour.capI = j; showCap(j); }
     break;
   }
   if (tour.s >= P.len - 0.01) tour.done = 0.001;
@@ -2295,7 +2840,7 @@ for (const [id, set] of [["stkL", (x, y) => { stick.yaw = -x; stick.thr = -y; }]
   gm.addEventListener("pointerdown", e => { e.preventDefault(); on = true; try { gm.setPointerCapture(e.pointerId); } catch (er) {} setY(e.clientY); });
   gm.addEventListener("pointermove", e => { if (on) setY(e.clientY); });
   gm.addEventListener("pointerup", () => { on = false; }); gm.addEventListener("pointercancel", () => { on = false; });
-  renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); drone.pitch = THREE.MathUtils.clamp(drone.pitch - e.deltaY * 0.0015, GIM_MIN, GIM_MAX); }, { passive: false });
+  renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); if (tour || flight || orbit) { endTour(true); flight = null; orbit = null; } drone.pitch = THREE.MathUtils.clamp(drone.pitch - e.deltaY * 0.0015, GIM_MIN, GIM_MAX); }, { passive: false });
 }
 document.getElementById("spdBtn").addEventListener("click", () => setSpeed((speedMode + 1) % 3));
 setSpeed(speedMode);
@@ -2500,20 +3045,39 @@ for (let i = 0; i < 9; i++) {
     r: 45 + Math.random() * 70, a: Math.random() * Math.PI * 2, dir: Math.random() < .5 ? 1 : -1,
     h: 55 + Math.random() * 120, sp: 8 + Math.random() * 3, flap: 0, nextFlap: 3 + Math.random() * 10, ph: Math.random() * 10, glide: null });
 }
+// 2026-12-09 ヤヌキ指定：にじいろさかな号のまわりでは、トンビが餌を目当てに低く飛び回る（ときどき船へさっと降りる）
+const niji = boats.find(b => b.kind === "niji");
+if (niji) for (let i = 0; i < 5; i++) {
+  const g = new THREE.Group();
+  const bodyM = new THREE.Mesh(tobiG.body, tobiMat);
+  const wr = new THREE.Mesh(tobiG.wing, tobiMat), wl = new THREE.Mesh(tobiG.wing, tobiMat);
+  wl.scale.x = -1; g.add(bodyM, wr, wl); g.scale.setScalar(TOBI_SCALE * 2); scene.add(g);
+  const bp = niji.g.position;
+  tobis.push({ g, wr, wl, boat: niji, cx: bp.x, cz: bp.z, r: 9 + Math.random() * 16, a: Math.random() * Math.PI * 2, dir: Math.random() < .5 ? 1 : -1,
+    h: 9 + Math.random() * 14, sp: 7 + Math.random() * 3, flap: 0, nextFlap: 1 + Math.random() * 4, ph: Math.random() * 10, glide: null, dive: 0, nextDive: 4 + Math.random() * 10 });
+}
 function tobiStep(dt, t) {
   const show = !document.body.classList.contains("night");
   for (const k of tobis) {
     k.g.visible = show;
     if (!show) continue;
     // ときどき別の気流へ滑空して移る
-    if (!k.glide && Math.random() < dt / 90) { const n = THERMALS[(Math.random() * THERMALS.length) | 0]; k.glide = { x: n.x + (Math.random() - .5) * 120, z: n.z + (Math.random() - .5) * 120 }; }
-    if (k.glide) {
+    if (k.boat) { const bp = k.boat.g.position, f = Math.min(1, dt * 1.2); k.cx += (bp.x - k.cx) * f; k.cz += (bp.z - k.cz) * f; }
+    else if (!k.glide && Math.random() < dt / 90) { const n = THERMALS[(Math.random() * THERMALS.length) | 0]; k.glide = { x: n.x + (Math.random() - .5) * 120, z: n.z + (Math.random() - .5) * 120 }; }
+    if (k.boat) {}
+    else if (k.glide) {
       const dx = k.glide.x - k.cx, dz = k.glide.z - k.cz, d = Math.hypot(dx, dz);
       if (d < 5) k.glide = null; else { const m = Math.min(d, 14 * dt); k.cx += dx / d * m; k.cz += dz / d * m; }
     } else { k.cx += Math.sin(t * 0.05 + k.ph) * 0.6 * dt; k.cz += Math.cos(t * 0.04 + k.ph) * 0.6 * dt; }
     k.a += k.dir * k.sp / k.r * dt;
     const x = k.cx + Math.cos(k.a) * k.r, z = k.cz + Math.sin(k.a) * k.r;
-    const gy = groundAt(x, z), y = Math.max(gy + 40, Math.max(0, gy) + k.h + Math.sin(t * 0.13 + k.ph) * 12);
+    const gy = groundAt(x, z);
+    let y = Math.max(gy + 40, Math.max(0, gy) + k.h + Math.sin(t * 0.13 + k.ph) * 12);
+    if (k.boat) {   // 船の上を低く回り、ときどき甲板の近くまでさっと降りて、また上がる
+      k.nextDive -= dt; if (k.nextDive < 0 && k.dive <= 0) { k.dive = 2.4; k.nextDive = 6 + Math.random() * 12; k.flap = 2.2; }
+      const dv = k.dive > 0 ? Math.sin((1 - k.dive / 2.4) * Math.PI) : 0; if (k.dive > 0) k.dive -= dt;
+      y = Math.max(gy + 3, 0) + k.h + Math.sin(t * 0.5 + k.ph) * 2.5 - dv * (k.h - 4);
+    }
     // 進む向き＝円の接線。内側へ傾く
     const tx = -Math.sin(k.a) * k.dir, tz = Math.cos(k.a) * k.dir;
     k.g.position.set(x, y, z);
@@ -2651,20 +3215,38 @@ window.tobis = tobis; window.tobiCall = () => tobiCall(nearestTobi());
 const status = document.getElementById("status");
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+// 2026-12-09 ヤヌキ指摘「周遊フライトがカクカク」：2秒ごとに平均のこま時間を測り、重ければ描く細かさ（画素の密度）を下げ、軽ければ戻す
+const PR_MAX = Math.min(devicePixelRatio, 1.5), PR_MIN = Math.min(1, PR_MAX);   // 1 より下げるとぼやけるので、1 まで
+let prAcc = 0, prN = 0, prFast = 0;
+function adaptRes(raw) {
+  if (document.hidden || raw > 0.5) return;
+  prAcc += raw; prN++;
+  if (prAcc < 2) return;
+  const avg = prAcc / prN * 1000, pr = renderer.getPixelRatio(); prAcc = prN = 0;
+  if (avg > 24 && pr > PR_MIN) { renderer.setPixelRatio(Math.max(PR_MIN, pr - 0.25)); prFast = 0; }
+  else if (avg < 15 && pr < PR_MAX) { if (++prFast >= 3) { renderer.setPixelRatio(Math.min(PR_MAX, pr + 0.25)); prFast = 0; } }
+  else prFast = 0;
+}
+window.__pr = () => renderer.getPixelRatio();
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.25);
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.25);
+  adaptRes(rawDt);
   if (flight) {
     flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.6));
     const e = flight.t * flight.t * (3 - 2 * flight.t), f = flight.from, t = flight.to;
     let dy = t.yaw - f.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     drone.x = f.x + (t.x - f.x) * e; drone.y = f.y + (t.y - f.y) * e + Math.sin(Math.PI * e) * (flight.lift || 0); drone.z = f.z + (t.z - f.z) * e;
+    if (flight.path) { const q = flight.ease ? flight.ease(flight.t) : e; if (flight.t < 1) flight.path(q, drone); }
     drone.yaw = f.yaw + dy * e; drone.pitch = f.pitch + (t.pitch - f.pitch) * e;
+    if (flight.look) { const L = flight.look, h = Math.hypot(L.x - drone.x, L.z - drone.z); drone.yaw = Math.atan2(drone.x - L.x, drone.z - L.z); drone.pitch = Math.atan2(L.y - drone.y, h); }   // 降りる間も家を画面の真ん中に
     if (flight.t >= 1) { const th = flight.then; flight = null; th && th(); }
   }
   if (anyInput() && (flight || tour || orbit)) { flight = null; orbit = null; endTour(true); }  // キー・ボタン・スティックを動かしたら自動の移動をやめる
   if (flight || tour || orbit) { vel.x = vel.y = vel.z = vel.yaw = 0; }
   tourStep(dt);
   orbitStep(dt);
+  beaconStep();
+  boatsStep(dt, document.body.classList.contains("night"));
   tobiStep(dt, performance.now() / 1000);
   tobiVoice(dt);
   if (hl.children.length) hlMat.opacity = 0.5 + 0.18 * Math.sin(performance.now() / 380);
@@ -2674,10 +3256,15 @@ function tick() {
   for (const r of windRotors) r.rotation.z -= dt * 2.6;   // 約25回転／分
   droneStep(dt);
   // 範囲の外に出すぎない・地面にめり込まない
-  drone.x = THREE.MathUtils.clamp(drone.x, X0 - 300, X1 + 300);
-  drone.z = THREE.MathUtils.clamp(drone.z, Z0 - 300, Z1 + 300);
+  if (!flight?.free) {
+    drone.x = THREE.MathUtils.clamp(drone.x, X0 - 300, X1 + 300);
+    drone.z = THREE.MathUtils.clamp(drone.z, Z0 - 300, Z1 + 300);
+  }
   const g = groundAt(drone.x, drone.z);
-  drone.y = THREE.MathUtils.clamp(drone.y, g + 3, 1500);
+  if (!flight?.free) drone.y = THREE.MathUtils.clamp(drone.y, g + 3, 1500);
+  // 高い所では、霧を遠くへ・近くの切り取りも遠くへ（半島ぜんたいを見るとき）
+  { const k = Math.max(1, (drone.y - g) / 350); scene.fog.near = cur.fn * k; scene.fog.far = cur.ff * k;
+    const nr = THREE.MathUtils.clamp((drone.y - g) * 0.02, 1, 300); if (Math.abs(nr - camera.near) > camera.near * 0.2) { camera.near = nr; camera.updateProjectionMatrix(); } }
 
   camera.position.set(drone.x, drone.y, drone.z);
   sky.position.copy(camera.position);
@@ -2690,17 +3277,28 @@ function tick() {
   hudStep(g);
   sunFollow();
   renderer.render(scene, camera);
+  occStep();
   pinStep(performance.now() / 1000);
   updatePins();
   updatePlaces();
   drawMini();
   requestAnimationFrame(tick);
 }
+// 2026-12-09 監修：スマホ縦は下の約25%がシートで隠れる → 見える所の真ん中（上から約37%）を画面の中心にし、横の画角も少し広げる
+function fitCamera() {
+  const W = innerWidth, H = innerHeight, port = W / H < 0.75;
+  camera.aspect = W / H;
+  if (port) { camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(34)) * 1.25)); camera.setViewOffset(W, H * 1.25, 0, H * 0.25, W, H); }
+  else { camera.fov = 60; camera.clearViewOffset(); }
+  camera.updateProjectionMatrix();
+}
+fitCamera();
 addEventListener("resize", () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  fitCamera();
   renderer.setSize(innerWidth, innerHeight);
 });
 if (hash.has("tour")) startTour(hash.get("tour") || 1);   // #tour=1〜3 で、そのルートの周遊フライトから始める
+else if (!hash.get("cam") && !hash.get("shop") && !hash.has("nointro")) startIntro();   // 何も指定が無いときは、三浦A邸へ降りて回る
 document.getElementById("loading").remove();
 window.__ready = true;
 tick();
