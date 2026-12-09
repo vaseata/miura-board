@@ -544,11 +544,12 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
   <table>
     <tr><td>なぞる</td><td>向きを変える（指2本でつまむと前後に進む）</td></tr>
     <tr><td>右下のボタン</td><td>押している間、前後・回る・上下。方位計で北を向く</td></tr>
-    <tr><td>W ／ S</td><td>上昇 ／ 下降（左の指＝ドローンの送信機の左スティック）</td></tr>
-    <tr><td>A ／ D</td><td>左 ／ 右に向きを変える</td></tr>
-    <tr><td>↑ ↓ ← →</td><td>前後 ／ 横すべり（右スティック）。離すとブレーキで止まる</td></tr>
+    <tr><td>W A S D</td><td>前へ・左へ・後ろへ・右へ（離すとブレーキで止まる）。↑ ↓ でも前後</td></tr>
+    <tr><td>E・Space ／ Q・Shift</td><td>上がる ／ 下がる</td></tr>
+    <tr><td>← ／ →</td><td>左 ／ 右に向きを変える（なぞっても変わる）</td></tr>
+    <tr><td>N</td><td>北を向く</td></tr>
     <tr><td>R ／ F・ホイール</td><td>カメラを上げる ／ 下げる（機体は水平のまま）</td></tr>
-    <tr><td>1 2 3</td><td>速さ：ゆっくり・ふつう・速い（Shift で一時的に1段速く）</td></tr>
+    <tr><td>1 2 3</td><td>速さ：ゆっくり・ふつう・速い</td></tr>
     <tr><td>お店の札</td><td>押すと詳細。建物が光り、まわりを1周する</td></tr>
     <tr><td>建物</td><td>押すと種類・高さ・階数</td></tr>
     <tr><td>全体の地図</td><td>押した場所へ飛ぶ</td></tr>
@@ -572,12 +573,12 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
 <div id="gimbal" aria-label="カメラの上下"><span>カメラ</span><b><i></i></b></div>
 <div id="pad" class="panel" aria-label="飛ぶためのボタン">
   <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#D97757"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
-  <button type="button" data-k="KeyA" title="左に回る（A）"><b>↶</b>左回り</button>
-  <button type="button" data-k="ArrowUp" title="前へ（↑）"><b>▲</b>前へ</button>
-  <button type="button" data-k="KeyD" title="右に回る（D）"><b>↷</b>右回り</button>
-  <button type="button" data-k="KeyW" title="上がる（W）"><b>⤒</b>上がる</button>
-  <button type="button" data-k="ArrowDown" title="後ろへ（↓）"><b>▼</b>後ろへ</button>
-  <button type="button" data-k="KeyS" title="下がる（S）"><b>⤓</b>下がる</button>
+  <button type="button" data-k="ArrowLeft" title="左に回る（←）"><b>↶</b>左回り</button>
+  <button type="button" data-k="KeyW" title="前へ（W・↑）"><b>▲</b>前へ</button>
+  <button type="button" data-k="ArrowRight" title="右に回る（→）"><b>↷</b>右回り</button>
+  <button type="button" data-k="KeyE" title="上がる（E・Space）"><b>⤒</b>上がる</button>
+  <button type="button" data-k="KeyS" title="後ろへ（S・↓）"><b>▼</b>後ろへ</button>
+  <button type="button" data-k="KeyQ" title="下がる（Q・Shift）"><b>⤓</b>下がる</button>
   <div id="status" aria-live="off">—</div>
 </div>
 <div id="places" aria-hidden="true"></div>
@@ -1542,7 +1543,7 @@ window.setTod = m => { todMode = m; setTod(curTod(), true); };
 const M = meta.marks;
 const drone = { x: 0, y: 80, z: 0, yaw: 0, pitch: 0 };
 // ---------- ドローンの動き（2026-12-09 ヤヌキ判断「go」：本物の送信機（モード2）に寄せる）----------
-// 左の指（W/S・A/D）＝上昇下降と向き、右の指（↑↓←→）＝前後と横すべり。倒した量で速さが決まり、離すとブレーキで止まる（慣性）。
+// スマホのスティック：左の指＝上昇下降と向き、右の指＝前後と横すべり（PCのキーは 2026-12-10 にゲームの標準へ：WASD＝前後左右・E/Q＝上下・←→＝向き）。倒した量で速さが決まり、離すとブレーキで止まる（慣性）。
 // カメラの上下（ジンバル）は機体と別（R/F・ホイール・スマホは右端のつまみ）。機体は水平のまま進む
 const SPEEDS = [{ n: "ゆっくり", h: 8, v: 3, y: 0.5 }, { n: "ふつう", h: 20, v: 6, y: 0.85 }, { n: "速い", h: 55, v: 14, y: 1.3 }];
 let speedMode = 1;
@@ -1560,17 +1561,18 @@ const expo = x => Math.sign(x) * (0.35 * Math.abs(x) + 0.65 * Math.abs(x) ** 3);
 function inputs() {
   const cl = v => Math.max(-1, Math.min(1, v));
   return {
-    thr: cl(kAxis("KeyW", "KeyS") + (keys.has("Space") || keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") || keys.has("KeyC") ? 1 : 0) + expo(stick.thr)),
-    yaw: cl(kAxis("KeyA", "KeyD") + expo(stick.yaw)),
-    fwd: cl(kAxis("ArrowUp", "ArrowDown") + expo(stick.fwd)),
-    side: cl(kAxis("ArrowRight", "ArrowLeft") + expo(stick.side)),
+    // 2026-12-10 ヤヌキ判断：3Dゲームの標準に合わせる（WASD で前後左右・E/Space で上がる・Q/C/Shift で下がる・←→ で回る）
+    thr: cl((keys.has("Space") || keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") || keys.has("KeyC") || keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1 : 0) + expo(stick.thr)),
+    yaw: cl(kAxis("ArrowLeft", "ArrowRight") + expo(stick.yaw)),
+    fwd: cl(Math.max(-1, Math.min(1, kAxis("KeyW", "KeyS") + kAxis("ArrowUp", "ArrowDown"))) + expo(stick.fwd)),
+    side: cl(kAxis("KeyD", "KeyA") + expo(stick.side)),
     gim: kAxis("KeyR", "KeyF"),
   };
 }
 const anyInput = () => { const i = inputs(); return !!(i.thr || i.yaw || i.fwd || i.side); };
 function droneStep(dt) {
   const i = inputs();
-  const S = SPEEDS[Math.min(2, speedMode + (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1 : 0))];
+  const S = SPEEDS[speedMode];   // Shift は「下がる」に（2026-12-10）
   const fx = -Math.sin(drone.yaw), fz = -Math.cos(drone.yaw), rx = Math.cos(drone.yaw), rz = -Math.sin(drone.yaw);
   const tvx = (fx * i.fwd + rx * i.side) * S.h, tvz = (fz * i.fwd + rz * i.side) * S.h, tvy = i.thr * S.v, tyaw = i.yaw * S.y;
   // 動き出しは約0.6秒、ブレーキは約0.35秒で目標の速さへ寄る
@@ -1669,7 +1671,7 @@ for (const p of places) {
 }
 function updatePlaces() {
   const W = innerWidth, H = innerHeight, boxes = [];
-  for (const s of shops) if (s.el.style.display !== "none" && s.sx !== undefined) if (!s.far) boxes.push([s.sx - s.name.length * 6.5 - 12, s.sy + 6, s.sx + s.name.length * 6.5 + 12, s.sy + 34]);
+  for (const s of shops) if (s.el.style.display !== "none" && s.sx !== undefined) if (!s.far) { const cx = parseFloat(s.el.style.left) || s.sx, hw = (s.bw || s.name.length * 13) / 2 + 8; boxes.push([cx - hw, s.sy + 6, cx + hw, s.sy + 40]); }
   // 広い地名を先に。近い順
   const vis = [];
   for (const p of places) {
@@ -1685,10 +1687,12 @@ function updatePlaces() {
   vis.sort((a, b) => rank(a.kind) - rank(b.kind) || a.d - b.d);
   for (const p of vis) {
     if (p.kind === "home") {   // この家はいつも出す（お店の札より前に）
-      p.el.style.display = ""; p.el.style.left = p.sx + "px"; p.el.style.top = p.sy + "px";
-      boxes.push([p.sx - 70, p.sy - 44, p.sx + 70, p.sy + 4]); continue;
+      p.el.style.display = ""; const hw = (p.el.offsetWidth || 140) / 2, hx = Math.min(Math.max(p.sx, hw + 6), W - hw - 6);   // 端で切れないよう内側へ
+      p.el.style.left = hx + "px"; p.el.style.top = p.sy + "px";
+      boxes.push([hx - hw, p.sy - 44, hx + hw, p.sy + 4]); continue;
     }
-    const hw = p.name.length * (p.kind === "area" ? 13 : 7) + 8, b = [p.sx - hw, p.sy - 12, p.sx + hw, p.sy + 12];
+    const hw = (p.el.offsetWidth ? p.el.offsetWidth / 2 : p.name.length * (p.kind === "area" ? 13 : 7)) + 8, b = [p.sx - hw, p.sy - 12, p.sx + hw, p.sy + 12];
+    if (b[0] < 4 || b[2] > W - 4) { p.el.style.display = "none"; continue; }   // 端で切れる地名は出さない（2026-12-09）
     if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) { p.el.style.display = "none"; continue; }
     boxes.push(b);
     p.el.style.display = ""; p.el.style.left = p.sx + "px"; p.el.style.top = p.sy + "px";
@@ -2278,14 +2282,28 @@ function updatePins() {
     vis.push(s);
   }
   vis.sort((a, b) => (b === selected) - (a === selected) || a.d - b.d);
+  // 2026-12-09 ヤヌキ指摘「名札の重なりと端で切れる」：札の本当の幅で当たりを見る。重なる札は近い方にまとめて「+N」。
+  // 画面の端にかかる札は内側へずらす。この家の札の所には、お店の札を出さない
+  const keep = [];   // 置いた札の箱 [左, 上, 右, 下, 札の持ち主]
+  const hp = home && places.find(p => p.kind === "home");
+  if (hp) { projView(pv.copy(hp.v)); if (pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05) {
+    const hx = (pv.x + 1) / 2 * W, hy = (1 - pv.y) / 2 * H; keep.push([hx - 80, hy - 48, hx + 80, hy + 8, null]); } }
   const leaders = [];
   for (const s of vis) {
     const far = s.d > 700 && s !== selected;
-    const L = s === selected ? null : leaders.find(l => Math.abs(l.sx - s.sx) < (l.far && far ? 24 : 110) && Math.abs(l.sy - s.sy) < (l.far && far ? 24 : 28));
-    if (L) { L.group.push(s); s.el.style.display = "none"; continue; }
+    if (far) { s.far = true; s.el.style.display = "none"; continue; }   // 遠いお店は札を出さない（CSS でも隠している）。場所も取らない
+    if (!s.bw) { s.el.style.display = ""; s.el.classList.remove("far", "has"); s.bw = s.el.offsetWidth || s.name.length * 13 + 20; }
+    const w = s.bw + (s.el.classList.contains("has") ? 26 : 0);
+    const cx = Math.min(Math.max(s.sx, w / 2 + 6), W - w / 2 - 6);   // 端で切れないよう内側へ
+    const box = far ? [s.sx - 14, s.sy - 14, s.sx + 14, s.sy + 14] : [cx - w / 2 - 3, s.sy + 8, cx + w / 2 + 3, s.sy + 40];
+    if (s !== selected) {
+      const hit = keep.find(k => box[0] < k[2] && box[2] > k[0] && box[1] < k[3] && box[3] > k[1]);
+      if (hit) { if (hit[4]) hit[4].group.push(s); s.el.style.display = "none"; continue; }
+    }
+    keep.push([...box, s]);
     s.far = far; s.group = [s]; leaders.push(s);
     s.el.style.display = "";
-    s.el.style.left = s.sx + "px";
+    s.el.style.left = cx + "px";
     s.el.style.top = s.sy + "px";
     s.el.classList.toggle("far", far);
     s.el.style.zIndex = s === selected ? 5 : String(Math.max(0, 4000 - Math.round(s.d)) >> 8);
@@ -2839,7 +2857,9 @@ window.__tourCheck = id => {
 
 const keys = new Set();
 addEventListener("keydown", e => {
+  if (e.target.closest?.("input, textarea, select")) return;   // 検索欄に字を打っている間は飛ばない
   if (e.code === "KeyH") toggleHelp();
+  if (e.code === "KeyN" && !e.repeat) document.getElementById("compass")?.click();   // N：北を向く（Google Earth と同じ）
   if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3") setSpeed(+e.code.slice(5) - 1);   // 速さ：1 ゆっくり・2 ふつう・3 速い
   if (e.code === "KeyL") document.getElementById("shoplist").classList.toggle("min");
   if (e.code === "Escape") closeAsked();
