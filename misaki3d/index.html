@@ -72,6 +72,11 @@
   #caption button { font: inherit; font-size: 12px; border: 1px solid #0A5A8C; color: #0A5A8C; background: #fff; border-radius: 8px; padding: 2px 10px; cursor: pointer; }
   /* 画面のボタン（タッチでも飛べる） */
   body.touring #shoplist, body.touring #detail { display: none; }
+  /* 2026-12-09 ヤヌキ指示「周遊フライト時はできるだけUIを閉じて」：残すのは やめるボタン・時間帯のボタン（ヤヌキ指示）・案内の文・お店と地名の札・出典 */
+  body.touring #cross, body.touring #helpBtn, body.touring #help, body.touring #viewBtn, body.touring #tobiBtn, body.touring #lensBtn, body.touring #moreBtn, body.touring #moreMenu, body.touring #flyBtn,
+  body.touring #hint, body.touring #hud, body.touring #sticks, body.touring #gimbal, body.touring #pad, body.touring #compass,
+  body.touring #status, body.touring #mini, body.touring #sheetBack, body.touring #brand .bt, body.touring #brand .bs { display: none !important; }
+  body.touring #brand { background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; border: 0; }
   #todBtn { right: 12px; top: 56px; height: 36px; padding: 0 14px; border: 0; font: inherit; font-size: 13px; font-weight: bold; color: #0A5A8C; cursor: pointer; }
   body.night #todBtn { background: #1b2f55; color: #ffe2a8; }
   body.night #cross::before, body.night #cross::after { background: #ffe2a8; }
