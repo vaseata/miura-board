@@ -467,6 +467,19 @@
   #gimbal b { position: relative; display: block; width: 10px; height: 170px; border-radius: 999px; background: rgba(13,43,126,.45); border: 1.5px solid rgba(255,255,255,.8); }
   #gimbal i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px; background: #fff; border: 3px solid var(--dn-royal); pointer-events: none; }
   #gimbal b { cursor: ns-resize; }
+
+  /* ひとまわり：ルートを選ぶ窓（2026-12-09） */
+  #tourMenu { display: none; position: fixed; left: 12px; top: 64px; z-index: 30; width: min(360px, calc(100vw - 24px)); padding: 12px; border-radius: 16px;
+    background: rgba(255,255,255,.96); box-shadow: 0 12px 32px rgba(16,38,63,.22); color: #16263f; box-sizing: border-box; }
+  #tourMenu.open { display: block; }
+  #tourMenu h4 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  #tourMenu .x { width: 32px; height: 32px; border: 0; background: none; font-size: 18px; color: #4F6070; cursor: pointer; border-radius: 8px; }
+  #tourMenu .rt { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; text-align: left; margin: 0 0 6px; padding: 10px 12px; border: 1px solid #d5dde5; border-radius: 12px; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+  #tourMenu .rt:hover, #tourMenu .rt:focus-visible { border-color: #0A5A8C; background: #f2f7fb; }
+  #tourMenu .rt b { font-size: 14px; } #tourMenu .rt i { font-style: normal; font-size: 12px; color: #0A5A8C; grid-row: 1; grid-column: 2; align-self: center; }
+  #tourMenu .rt span { grid-column: 1 / 3; font-size: 12px; color: #4F6070; }
+  body.night #tourMenu { background: rgba(12,22,40,.95); color: #eef2f7; } body.night #tourMenu .rt { background: transparent; border-color: #34465e; } body.night #tourMenu .rt span { color: #b6c3d2; }
+  body.m #tourMenu { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(var(--peek) + var(--sab) + 12px); }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
@@ -480,7 +493,7 @@
 <div id="brand" class="panel">
   <div class="bt">三崎 3Dマップ</div>
   <div class="bs">おすすめのお店と、港町を空から</div>
-  <div class="brow"><button type="button" id="tourBtn">▶ ひとまわり<small>約1分</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
+  <div class="brow"><button type="button" id="tourBtn">▶ ひとまわり<small>3つのルート</small></button><button type="button" id="helpBtn" aria-label="操作の説明" aria-expanded="false">？</button></div>
 </div>
 <div id="help" class="panel min" role="dialog" aria-label="操作の説明">
   <h1 id="helpTitle"><span>操作の説明</span><button type="button" id="helpClose" aria-label="閉じる">×</button></h1>
@@ -596,6 +609,14 @@ function sunFollow() {
   sun.target.position.set(tx, groundAt(tx, tz), tz);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 2500);
   sun.target.updateMatrixWorld();
+}
+
+// 馬の背洞門（城ヶ島の南の岩のアーチ）：標高のデータ（約6.7m 間隔）ではアーチにならないので、
+// 東西に抜ける通り道を海面まで掘り、上に岩の橋を置く（2026-12-09。向きは航空写真で、岩の尾根は南北・穴は東西）
+const ARCH_C = { x: -289, z: 1477 };
+for (let j = 0; j < HH; j++) {
+  const z = Z0 + j / (HH - 1) * DEP; if (Math.abs(z - ARCH_C.z) > 6) continue;
+  for (let i = 0; i < HW; i++) { const x = X0 + i / (HW - 1) * WID; if (x > ARCH_C.x - 45 && x < ARCH_C.x + 45) heights[j * HW + i] = Math.min(heights[j * HW + i], -0.6); }
 }
 
 // ---------- 地形 ----------
@@ -949,6 +970,23 @@ if (roads) {
     g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, bridgeMat));
     window.__bridges = roads.bridges.length; window.__piers = J.piers;
+  }
+  // 馬の背洞門の岩：幅34m・高さ13m、穴は幅7m・高さ8.5m、厚さ12m。表面を少し荒らす
+  {
+    const sh = new THREE.Shape([[-17, -2], [17, -2], [16, 6], [12, 10.5], [5, 12.8], [-3, 13.2], [-10, 11.5], [-15.5, 7]].map(([a, b]) => new THREE.Vector2(a, b)));
+    const hole = new THREE.Path(); hole.moveTo(-3.5, -2); hole.lineTo(3.5, -2); hole.lineTo(3.5, 5); hole.absarc(0, 5, 3.5, 0, Math.PI, false); hole.lineTo(-3.5, -2); sh.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: false, curveSegments: 10 }).toNonIndexed();
+    g.translate(0, 0, -6); g.rotateY(Math.PI / 2); g.translate(ARCH_C.x, 0, ARCH_C.z);
+    const pa = g.attributes.position;
+    for (let k = 0; k < pa.count; k++) {   // 穴の内側（半径4.2m以内）は荒らさない
+      const x = pa.getX(k), y = pa.getY(k), z = pa.getZ(k), u = z - ARCH_C.z;
+      if (Math.abs(u) < 4.2 && y < 9) continue;
+      const n = Math.sin(x * 1.7 + y * 2.3) * Math.cos(z * 1.3 - y) * 0.7;
+      pa.setX(k, x + n); pa.setY(k, y + n * 0.5);
+    }
+    g.computeVertexNormals();
+    const rock = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x7a6e60, flatShading: true }));
+    rock.castShadow = rock.receiveShadow = true; scene.add(rock); window.__arch = rock;
   }
 }
 
@@ -1975,73 +2013,212 @@ if (hash.get("shop")) {
   if (s) { openDetail(s); flyTo(s); Object.assign(drone, flight.to); flight = null; }
 }
 
-// ---------- 三崎をひとまわり（案内つきの自動飛行） ----------
-// 各場所：見る先(tx,tz)、カメラの向き(yaw。0=北を見る)、見る先からの水平距離 d、地面からの高さ h、とどまる秒数
-const TOUR = [
-  { t: "三崎港", p: "マグロの水揚げで知られる港です。オレンジのピンが食べるお店、青いピンが買うお店（番号は港から近い順）。", at: M.misaki_port, yaw: Math.PI, d: 420, h: 220, hold: 6 },
-  { t: "港のまわりのお店", p: "お店は港の通りに集まっています。ピンや札を押すと、お店のことが出ます（家守のおすすめには華さんのひとことも）。", at: M.misaki_port, yaw: Math.PI * 0.72, d: 170, h: 70, hold: 6 },
-  // 城ヶ島大橋：南東の海の上（高さ50m・北西向き）から、ドローンのように橋へ寄りながら少し下がり、左へ振って富士山を入れる
-  { t: "城ヶ島大橋", p: "三崎と城ヶ島を結ぶ長さ575mの橋。海の上の赤い桁は、日本で初めて使われた鋼の箱桁です（1960年開通・Wikipedia）。晴れた日は、海の向こうの山並みの上に富士山（約85km）。5月1日頃と8月11日頃は、夕日が山頂に沈むダイヤモンド富士（富士山とともに）。",
-    at: M.jogashima_bridge, hold: 13,
-    shot: { a: { x: 300, y: 50, z: 905, yaw: 0.8, pitch: -0.13 }, b: { x: 225, y: 30, z: 815, yaw: 1.05, pitch: -0.03 } } },
-  { t: "城ヶ島", p: "橋を渡った先の島です。西の端に灯台、南側には岩場の海岸が続きます。", at: M.jogashima, yaw: Math.PI * 0.15, d: 700, h: 260, hold: 6 },
-  { t: "城ヶ島灯台", p: "島の西の端に立つ白い灯台。1870年に日本で5番目にともった西洋式灯台で、いまの塔は関東大震災のあと1926年に建て直した2代目です（高さ11.5m・Wikipedia）。", at: LH, yaw: -1.18, d: 70, h: 22, hold: 7 },
-  { t: "港へもどる", p: "ひとまわり終わりです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D で。", at: M.misaki_port, yaw: Math.PI, d: 420, h: 220, hold: 5 },
+// ---------- 三崎をひとまわり（案内つきの自動飛行。2026-12-09 ヤヌキ指定：三浦A邸から町・城ヶ島・風車・橋の下のルート＋ほか2本）----------
+// 道すじ：点を滑らかな曲線でつなぎ、その上を決めた速さで飛ぶ（ドローンで撮るように、止まらずに流れる）。
+// 点：x,z（東・南 m）、y＝海面からの高さ、h＝地面からの高さ、v＝その点へ向かう速さ（m/s）、
+// look＝見る先 { at:{x,z,y?} } ／ { yaw, pitch }（yaw 0＝北、+で西回り）／ 無し＝進む向き（pitch で少し下）
+// cap＝その点に近づいたら出す案内 [題, 文]
+const FUJI_YAW = Math.atan2(-FUJI.dx, -FUJI.dz);
+const shopAt = w => { const s = shops.find(o => o.name.startsWith(w)); return s ? { x: s.x, z: s.z } : null; };
+const placeAt = n => { const p = places.find(o => o.name === n); return p ? { x: p.x, z: p.z } : null; };
+// 城ヶ島大橋の下：赤い鋼の桁の真ん中（橋脚と橋脚の間 約95m）。海面から桁の下まで約20m
+const UNDER = { x: 108.9, z: 734.1 }, UNDER_D = { x: 0.944, z: 0.3295 };
+const ROUTES = [
+  { id: 1, name: "三浦A邸から、町と城ヶ島をひとめぐり", sub: "商店街を低く → 城ヶ島を西から → 馬の背洞門 → 風車 → 橋の下", build: () => {
+    const H = home ? { x: home.x, z: home.z, n: home.name } : { x: -77, z: 230, n: "本瑞寺" };
+    const K = shopAt("くろば亭") || { x: -9, z: 292 }, PR = shopAt("ミサキプレッソ") || { x: -266, z: 425 },
+          DN = shopAt("ミサキドーナツ") || { x: -279, z: 377 }, UR = shopAt("うらりマルシェ") || { x: -412, z: 382 };
+    const LH = M.jogashima_lighthouse, AW = placeAt("安房崎灯台") || { x: 552, z: 1592 }, ARCH = placeAt("馬の背洞門") || { x: -289, z: 1477 };
+    return [
+      { x: H.x, z: H.z + 2, h: 170, look: { yaw: 0, pitch: -1.5 }, cap: [home ? "三浦A邸" : "三崎の町", home ? "ここが出発点。上から見下ろしています。これから低く下りて、港の商店街を飛びます。" : "本瑞寺のあたりの上から出発。これから低く下りて、港の商店街を飛びます。"] },
+      { x: H.x + 4, z: H.z + 22, h: 95, v: 16, look: { at: H } },
+      { x: K.x - 6, z: K.z - 28, y: 28, v: 14, look: { at: { ...K, y: 6 } }, cap: ["くろば亭", "マグロ料理の店。ADDress 会員さん限定の「ADDress 定食」があります。"] },
+      { x: -60, z: 335, y: 27, v: 12, look: { pitch: -0.25 } },
+      { x: -160, z: 392, y: 27, v: 12, look: { pitch: -0.25 }, cap: ["港の下町", "港へ下る通りに、魚屋・食堂・カフェが並びます。屋根の低い家が多い、昔からの港町です。"] },
+      { x: PR.x + 38, z: PR.z + 4, y: 28, v: 11, look: { at: { ...PR, y: 5 } }, cap: ["ミサキプレッソ", "コーヒーとお酒のカフェ・バー。かもめ合唱団の練習が見られることも。"] },
+      { x: DN.x + 40, z: DN.z - 6, y: 27, v: 10, look: { at: { ...DN, y: 5 } }, cap: ["ミサキドーナツ", "下町のドーナツ店。季節限定のドーナツが楽しみ。"] },
+      { x: -338, z: 318, y: 26, v: 10, look: { at: { x: -360, z: 330, y: 2 } }, cap: ["三崎港のバス停", "京急バスの終点。三崎口駅や城ヶ島へのバスがここから出ます。"] },
+      { x: UR.x + 15, z: UR.z - 60, y: 42, v: 12, look: { at: { ...UR, y: 6 } }, cap: ["うらりマルシェ", "1階が魚、2階が三浦野菜の産直市場。観光船や渡し船の乗り場もここです。ここから上がります。"] },
+      { x: -600, z: 520, y: 105, v: 30, look: { pitch: -0.18 } },
+      { x: -890, z: 760, y: 105, v: 40, look: { at: { ...LH, y: 25 } } },
+      { x: -1045, z: 1000, y: 45, v: 30, look: { at: { ...LH, y: 25 } }, cap: ["城ヶ島灯台", "島の西の端の白い灯台。1870年に日本で5番目にともった西洋式灯台で、いまの塔は1926年に建て直した2代目です（Wikipedia）。"] },
+      { x: -1030, z: 1235, y: 38, v: 34, look: { pitch: -0.12 } },
+      { x: -720, z: 1400, y: 20, v: 30, look: { pitch: -0.08 }, cap: ["城ヶ島の南の磯", "島の南側は、波に削られた岩の海岸。地層が斜めに傾いた縞模様が続きます。"] },
+      { x: -470, z: 1478, y: 7, v: 16, look: { pitch: -0.03 }, cap: ["馬の背洞門", "波と風が長い年月をかけて岩をくり抜いた、海の岩のアーチ。ここを抜けます（地図の上だけの飛び方です）。"] },
+      { x: -365, z: 1478, y: 4.6, v: 10, look: { pitch: -0.02 } },
+      { x: ARCH.x, z: ARCH.z + 0.5, y: 4.2, v: 9, look: { pitch: -0.02 } },
+      { x: -215, z: 1478, y: 5, v: 10, look: { pitch: -0.03 } },
+      { x: -60, z: 1530, y: 18, v: 26, look: { pitch: -0.08 } },
+      { x: 250, z: 1645, y: 35, v: 36, look: { at: { ...AW, y: 40 } } },
+      { x: AW.x - 10, z: AW.z + 62, y: 46, v: 26, look: { at: { ...AW, y: 40 } }, cap: ["安房埼灯台", "城ヶ島の東の端の灯台。すぐ横をかすめます。"] },
+      { x: 800, z: 1450, y: 90, v: 48, look: { yaw: FUJI_YAW - 0.18, pitch: -0.05 }, cap: ["城ヶ島大橋と富士山", "後ろ向きに飛びながら、橋と富士山を眺めます。晴れた日は、海の向こうの山並みの上に富士山（約85km）。"] },
+      { x: 1250, z: 820, y: 110, v: 62, look: { yaw: FUJI_YAW + 0.1, pitch: -0.05 } },
+      { x: 1600, z: 330, y: 95, v: 42, look: { at: { x: 1733, z: 195, y: 82 } }, cap: ["宮川の風車", "三浦宮川風力発電所の2基の風車。羽の直径33m、柱の高さ41.5m。すぐ横をかすめます。"] },
+      { x: 1835, z: 275, y: 92, v: 28, look: { at: { x: 1779, z: 184, y: 80 } } },
+      { x: 1905, z: 130, y: 100, v: 34, look: { pitch: -0.1 } },
+      { x: 1650, z: 50, y: 110, v: 52, look: { pitch: -0.1 } },
+      { x: 1050, z: 430, y: 85, v: 62, look: { at: { ...UNDER, y: 15 } } },
+      { x: UNDER.x + UNDER_D.x * 190, z: UNDER.z + UNDER_D.z * 190, y: 12, v: 32, look: { at: { ...UNDER, y: 10 } }, cap: ["城ヶ島大橋の下へ", "長さ575mの橋。海の上の赤い桁は、日本で初めて使われた鋼の箱桁です（1960年開通・Wikipedia）。その下をくぐります。"] },
+      { x: UNDER.x, z: UNDER.z, y: 8, v: 15, look: { pitch: 0.02 } },
+      { x: UNDER.x - UNDER_D.x * 140, z: UNDER.z - UNDER_D.z * 140, y: 10, v: 16, look: { pitch: -0.05 } },
+      { x: H.x - 40, z: H.z + 190, y: 60, v: 28, look: { at: H } },
+      { x: H.x, z: H.z + 45, h: 140, v: 14, look: { at: H }, cap: [home ? "三浦A邸へもどる" : "町へもどる", "ひとまわり終わりです。ここからは自由に飛べます。右下のボタンか、キーボードの W・A・S・D と矢印で。"] },
+    ];
+  } },
+  { id: 2, name: "入り江と森をたどる（油壺・小網代）", sub: "見桃寺・歌舞島 → 諸磯 → 油壺湾を低く → 小網代の森 → 空から半島", build: () => {
+    const P = (n, x, z) => placeAt(n) || { x, z };
+    const KT = P("見桃寺", -564, 8), KB = P("歌舞島公園", -728, 86), MO = P("諸磯湾", -348, -1204), AB = P("油壺湾", -330, -1591),
+          AR = P("荒井浜", -889, -1649), KA = P("小網代湾", -169, -2220), KM = P("小網代の森", 784, -2048);
+    return [
+      { x: -330, z: 230, y: 120, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港から", "港から西の海岸へ。谷に海が入り込んだ入り江と、その奥の森をたどります。"] },
+      { x: KT.x + 30, z: KT.z + 70, y: 55, v: 22, look: { at: { ...KT, y: 8 } }, cap: ["見桃寺", "源頼朝の「桃の御所」があったと伝わるお寺。北原白秋も一時ここに住みました。"] },
+      { x: KB.x + 10, z: KB.z - 40, y: 40, v: 20, look: { at: { ...KB, y: 5 } }, cap: ["歌舞島公園", "頼朝が歌や舞を楽しんだと伝わる小さな岬。"] },
+      { x: -930, z: -300, y: 80, v: 34, look: { pitch: -0.2 } },
+      { x: -560, z: -1080, y: 60, v: 36, look: { at: { ...MO, y: 0 } }, cap: ["諸磯", "地震で海岸が持ち上がった跡が残る「諸磯の隆起海岸」は国の天然記念物です。"] },
+      { x: -760, z: -1480, y: 45, v: 28, look: { at: { ...AR, y: 0 } }, cap: ["荒井浜", "油壺の小さな浜。夏は海水浴の人でにぎわいます。"] },
+      { x: -650, z: -1690, y: 16, v: 22, look: { pitch: -0.08 } },
+      { x: -450, z: -1672, y: 12, v: 16, look: { pitch: -0.06 }, cap: ["油壺湾", "細長く奥まった入り江。戦国時代、三浦一族が滅んだとき湾が血で油を流したようになった、という言い伝えが名の由来です。"] },
+      { x: -365, z: -1580, y: 12, v: 14, look: { at: { ...AB, y: 4 } } },
+      { x: AB.x, z: -1470, y: 34, v: 16, look: { pitch: -0.1 } },
+      { x: -120, z: -1880, y: 75, v: 26, look: { at: { ...KA, y: 0 } } },
+      { x: -190, z: -2140, y: 30, v: 22, look: { pitch: -0.1 }, cap: ["小網代湾", "ヨットの浮かぶ静かな湾。奥には干潟があり、カニがたくさん暮らしています。"] },
+      { x: 300, z: -2150, y: 45, v: 22, look: { at: { ...KM, y: 20 } }, cap: ["小網代の森", "川の源から海の干潟まで、ひとつの流れがまるごと残る約70haの森。"] },
+      { x: 720, z: -2040, y: 70, v: 24, look: { pitch: -0.15 } },
+      { x: 900, z: -1500, y: 360, v: 40, look: { yaw: Math.PI, pitch: -0.42 }, cap: ["空から見る半島の南の端", "上がると、平らな台地と、そのふちを刻む入り江がよく分かります。台地の上は大根やキャベツの畑です。"] },
+      { x: 300, z: -500, y: 380, v: 55, look: { at: { ...M.jogashima, y: 0 } } },
+      { x: -250, z: 140, y: 150, v: 35, look: { at: { ...M.misaki_port, y: 0 } } },
+      { x: -318, z: 250, y: 110, v: 18, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港へもどる", "ひとまわり終わりです。ここからは自由に飛べます。"] },
+    ];
+  } },
+  { id: 3, name: "高い空から、半島の形と町", sub: "空から全体 → 台地と畑 → 富士山 → 城ヶ島 → 神社とお寺", build: () => {
+    const P = (n, x, z) => placeAt(n) || { x, z };
+    const HS = P("白秋碑", 26, 871), HZ = P("本瑞寺", -77, 230), KN = P("海南神社", -241, 203);
+    return [
+      { x: -300, z: 100, y: 600, look: { at: { x: -100, z: 950, y: 0 } }, cap: ["空から見る三崎", "高さ600m。手前が三崎の町と港、その先が城ヶ島。三浦半島のいちばん南の端です。"] },
+      { x: -950, z: -1150, y: 560, v: 60, look: { yaw: -Math.PI / 2, pitch: -0.45 }, cap: ["入り江の多い西の海岸", "西の海岸は、谷に海が入り込んだ入り江（油壺・諸磯・小網代）が続きます。"] },
+      { x: 400, z: -1750, y: 520, v: 60, look: { yaw: Math.PI, pitch: -0.5 }, cap: ["台地と畑", "半島の南は、昔の海の底が持ち上がってできた平らな台地。大根やキャベツ、すいかの畑が広がります。"] },
+      { x: 1900, z: -300, y: 450, v: 60, look: { yaw: FUJI_YAW + 0.4, pitch: -0.2 }, cap: ["東の海と富士山", "東の宮川の上から西を見ると、城ヶ島大橋の先、晴れた日は富士山（約85km）。"] },
+      { x: 1250, z: 1300, y: 300, v: 55, look: { at: { ...M.jogashima, y: 0 } }, cap: ["城ヶ島の形", "東西に細長い島。南と西は岩の磯、東の端に城ヶ島公園と安房埼灯台があります。"] },
+      { x: 330, z: 1000, y: 110, v: 40, look: { at: { ...HS, y: 5 } }, cap: ["白秋碑", "北原白秋の「城ヶ島の雨」の詩碑。橋のたもとにあります。"] },
+      { x: 90, z: 560, y: 70, v: 30, look: { at: { ...HZ, y: 10 } } },
+      { x: -40, z: 300, y: 45, v: 16, look: { at: { ...HZ, y: 8 } }, cap: ["本瑞寺", "源頼朝の「桜の御所」があったと伝わるお寺。"] },
+      { x: -190, z: 250, y: 40, v: 14, look: { at: { ...KN, y: 6 } }, cap: ["海南神社", "三崎の総鎮守。1月15日の「チャッキラコ」はユネスコ無形文化遺産の踊りです。"] },
+      { x: -260, z: 420, y: 60, v: 16, look: { at: { ...M.misaki_port, y: 0 } } },
+      { x: -320, z: 560, y: 90, v: 16, look: { at: { ...M.misaki_port, y: 0 } }, cap: ["三崎港", "ひとまわり終わりです。ここからは自由に飛べます。"] },
+    ];
+  } },
 ];
-function stopPose(st) {
-  if (st.shot) return { ...st.shot.a };
-  const x = st.at.x + Math.sin(st.yaw) * st.d, z = st.at.z + Math.cos(st.yaw) * st.d;
-  const gy = groundAt(st.at.x, st.at.z), y = Math.max(groundAt(x, z), gy) + st.h;
-  return { x, y, z, yaw: st.yaw, pitch: Math.atan2(gy + 5 - y, st.d) };
+// 点の列から、飛ぶ道（曲線と、長さの表）を作る
+function makePath(pts) {
+  const v3 = pts.map(p => new THREE.Vector3(p.x, p.y != null ? p.y : groundAt(p.x, p.z) + p.h, p.z));
+  const curve = new THREE.CatmullRomCurve3(v3, false, "centripetal");
+  const n = (pts.length - 1) * 80, us = [0], ss = [0];
+  let prev = curve.getPoint(0);
+  for (let k = 1; k <= n; k++) { const q = curve.getPoint(k / n); ss.push(ss[k - 1] + q.distanceTo(prev)); us.push(k / n); prev = q; }
+  const at = pts.map((_, i) => ss[i * 80]);
+  let T = 0;
+  for (let i = 1; i < pts.length; i++) T += (at[i] - at[i - 1]) / (((pts[i - 1].v || pts[i].v || 20) + (pts[i].v || 20)) / 2);
+  const uOf = s => {   // 長さ → 曲線の位置
+    let lo = 0, hi = ss.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ss[m] < s) lo = m; else hi = m; }
+    const f = (s - ss[lo]) / ((ss[hi] - ss[lo]) || 1); return us[lo] + (us[hi] - us[lo]) * f;
+  };
+  return { pts, curve, at, len: ss[ss.length - 1], uOf, T };
+}
+const smooth = t => t * t * (3 - 2 * t);
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+// その点の「見る先」から、今の場所での向き（yaw, pitch）
+function viewOf(p, pos, ahead) {
+  const L = p.look || {};
+  if (L.at) {
+    const ty = L.at.y != null ? L.at.y : groundAt(L.at.x, L.at.z) + 3;
+    const dx = L.at.x - pos.x, dz = L.at.z - pos.z, d = Math.hypot(dx, dz);
+    return { yaw: Math.atan2(-dx, -dz), pitch: Math.max(-0.62, Math.atan2(ty - pos.y, Math.max(d, 1))), near: d };   // 真下を向きすぎない
+  }
+  if (L.yaw != null) return { yaw: L.yaw, pitch: L.pitch || 0 };
+  return { yaw: Math.atan2(-(ahead.x - pos.x), -(ahead.z - pos.z)), pitch: L.pitch != null ? L.pitch : -0.1 };
 }
 const tourBtn = document.getElementById("tourBtn"), capEl = document.getElementById("caption");
+const TOUR_LABEL = "▶ ひとまわり<small>3つのルート</small>";
+tourBtn.innerHTML = TOUR_LABEL;
 let tour = null;
-function showStop(i) {
-  const st = TOUR[i];
-  capEl.innerHTML = `<h4><span>${esc(st.t)} <span class="step">${i + 1}／${TOUR.length}</span></span><button type="button" id="capStop">${i === TOUR.length - 1 ? "閉じる" : "やめる"}</button></h4><p>${esc(st.p)}</p>`;
+function showCap(i) {
+  const p = tour.path.pts[i], caps = tour.path.pts.filter(q => q.cap), k = caps.indexOf(p), last = k === caps.length - 1;
+  capEl.innerHTML = `<h4><span>${esc(p.cap[0])} <span class="step">${k + 1}／${caps.length}</span></span><button type="button" id="capStop">${last ? "閉じる" : "やめる"}</button></h4><p>${esc(p.cap[1])}</p>`;
   capEl.classList.add("open");
   document.getElementById("capStop").onclick = () => endTour(true);
 }
-function goStop(i) {
-  tour.i = i; tour.hold = 0;
-  const to = stopPose(TOUR[i]);
-  const dist = Math.hypot(to.x - drone.x, to.z - drone.z);
-  flight = { t: 0, dur: THREE.MathUtils.clamp(dist / 260, 2.5, 6), lift: Math.min(160, dist * 0.12), from: { ...drone }, to };
-  showStop(i);
+function startTour(id = 1) {
+  const R = ROUTES.find(r => r.id === +id) || ROUTES[0];
+  closeDetail(); tourMenu.classList.remove("open"); orbit = null;
+  const path = makePath(R.build());
+  tour = { R, path, s: 0, i: 0, capI: -1, done: 0, sy: null };
+  tourBtn.classList.add("on"); document.body.classList.add("touring"); tourBtn.innerHTML = "■ ひとまわりをやめる";
+  // 出発点へ移ってから飛び始める
+  const p0 = path.curve.getPoint(0), v0 = viewOf(path.pts[0], p0, path.curve.getPoint(0.002));
+  const dist = Math.hypot(p0.x - drone.x, p0.z - drone.z);
+  flight = { t: 0, dur: THREE.MathUtils.clamp(dist / 300, 1.5, 5), lift: Math.min(160, dist * 0.1), from: { ...drone }, to: { x: p0.x, y: p0.y, z: p0.z, yaw: v0.yaw, pitch: v0.pitch } };
+  showCap(0); tour.capI = 0; tour.wait = 1.6;
 }
-function startTour() { closeDetail(); tour = { i: 0, hold: 0 }; tourBtn.classList.add("on"); document.body.classList.add("touring"); tourBtn.innerHTML = "■ ひとまわりをやめる"; goStop(0); }
 function endTour(hideCap) {
   if (!tour) return;
   tour = null; flight = null;
-  tourBtn.classList.remove("on"); document.body.classList.remove("touring"); tourBtn.innerHTML = "▶ ひとまわり<small>約1分</small>";
+  tourBtn.classList.remove("on"); document.body.classList.remove("touring"); tourBtn.innerHTML = TOUR_LABEL;
   if (hideCap) capEl.classList.remove("open");
 }
-tourBtn.addEventListener("click", () => tour ? endTour(true) : startTour());
+// ルートを選ぶ小さな窓
+const tourMenu = document.createElement("div");
+tourMenu.id = "tourMenu"; tourMenu.setAttribute("role", "dialog"); tourMenu.setAttribute("aria-label", "ひとまわりのルートを選ぶ");
+tourMenu.innerHTML = `<h4>ひとまわり<button type="button" class="x" aria-label="閉じる">×</button></h4>` + ROUTES.map(R => {
+  const m = Math.max(1, Math.round(makePath(R.build()).T / 60));
+  return `<button type="button" class="rt" data-r="${R.id}"><b>${esc(R.name)}</b><span>${esc(R.sub)}</span><i>約${m}分</i></button>`;
+}).join("");
+document.body.appendChild(tourMenu);
+tourMenu.querySelector(".x").onclick = () => tourMenu.classList.remove("open");
+tourMenu.querySelectorAll(".rt").forEach(b => b.onclick = () => startTour(b.dataset.r));
+tourBtn.addEventListener("click", () => tour ? endTour(true) : tourMenu.classList.toggle("open"));
 document.getElementById("todBtn").addEventListener("click", () => {
   const o = ["auto", "morning", "day", "evening", "night"];
   todMode = o[(o.indexOf(todMode) + 1) % o.length];
   try { localStorage.setItem("misaki3dTod", todMode); } catch (e) {}
   setTod(curTod(), false);
 });
-// とどまっている間は、見る先のまわりをゆっくり回る
+const _p = new THREE.Vector3(), _a = new THREE.Vector3();
 function tourStep(dt) {
   if (!tour || flight) return;
-  const st = TOUR[tour.i];
-  tour.hold += dt;
-  if (st.shot) {   // 決めた道すじをゆっくり動く（ドローンの撮り方）
-    const t = Math.min(1, tour.hold / st.hold), e = t * t * (3 - 2 * t), A = st.shot.a, B = st.shot.b;
-    for (const k of ["x", "y", "z", "yaw", "pitch"]) drone[k] = A[k] + (B[k] - A[k]) * e;
-  } else {
-  const hx = drone.x - st.at.x, hz = drone.z - st.at.z, r = Math.hypot(hx, hz);
-  const a = Math.atan2(hx, hz) + 0.05 * dt;
-  drone.x = st.at.x + Math.sin(a) * r; drone.z = st.at.z + Math.cos(a) * r; drone.yaw = a;
+  const P = tour.path, pts = P.pts;
+  if (tour.wait > 0) { tour.wait -= dt; return; }   // 出発点で少し見せる
+  if (tour.done) { tour.done += dt; if (tour.done > 6) { endTour(false); setTimeout(() => { if (!tour) capEl.classList.remove("open"); }, 4000); } return; }
+  // いまどの区間か（i → i+1）と、その中の進み具合
+  while (tour.i < pts.length - 2 && tour.s >= P.at[tour.i + 1]) tour.i++;
+  const i = tour.i, a = pts[i], b = pts[i + 1], f = THREE.MathUtils.clamp((tour.s - P.at[i]) / ((P.at[i + 1] - P.at[i]) || 1), 0, 1);
+  const va = i === 0 ? (b.v || 20) : (a.v || 20), vb = b.v || 20, v = va + (vb - va) * smooth(f);
+  tour.s = Math.min(P.len, tour.s + v * dt);
+  P.curve.getPoint(P.uOf(tour.s), _p);
+  P.curve.getPoint(P.uOf(Math.min(P.len, tour.s + 30)), _a);
+  if (tour.s >= P.len - 0.01) _a.copy(_p).addScaledVector(new THREE.Vector3().subVectors(_p, P.curve.getPoint(P.uOf(P.len - 5))), 6);
+  drone.x = _p.x; drone.z = _p.z; drone.y = Math.max(_p.y, groundAt(_p.x, _p.z) + 3.5);
+  // 向き：区間の前の点の見る先 → 後ろの点の見る先 へ、なめらかに移す。急に振らない（ドローンのジンバルの速さ）
+  const A = viewOf(a, drone, _a), B = viewOf(b, drone, _a), e = smooth(f);
+  const want = { yaw: A.yaw + wrapA(B.yaw - A.yaw) * e, pitch: A.pitch + (B.pitch - A.pitch) * e };
+  const k = 1 - Math.exp(-dt / 0.5);
+  drone.yaw += wrapA(want.yaw - drone.yaw) * k;
+  drone.pitch += (THREE.MathUtils.clamp(want.pitch, GIM_MIN, GIM_MAX) - drone.pitch) * k;
+  // 案内：次の点の 60m 手前で出す
+  for (let j = tour.capI + 1; j < pts.length; j++) {
+    if (!pts[j].cap) continue;
+    if (tour.s >= P.at[j] - 60) { tour.capI = j; showCap(j); }
+    break;
   }
-  if (tour.hold >= st.hold) {
-    if (tour.i < TOUR.length - 1) goStop(tour.i + 1);
-    else { endTour(false); setTimeout(() => { if (!tour) capEl.classList.remove("open"); }, 5000); }
-  }
+  if (tour.s >= P.len - 0.01) tour.done = 0.001;
 }
 window.startTour = startTour; window.__tour = () => tour;
+// 確かめ用：ルートの道すじで、地面と建物からいちばん近い所
+window.__tourCheck = id => {
+  const P = makePath(ROUTES.find(r => r.id === id).build()); let min = 1e9, where = null;
+  for (let s = 0; s < P.len; s += 2) { const q = P.curve.getPoint(P.uOf(s)); const c = q.y - groundAt(q.x, q.z); if (c < min) { min = c; where = [Math.round(q.x), Math.round(q.y), Math.round(q.z)]; } }
+  return { len: Math.round(P.len), sec: Math.round(P.T), minClear: +min.toFixed(1), where };
+};
 
 const keys = new Set();
 addEventListener("keydown", e => {
@@ -2523,7 +2700,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-if (hash.has("tour")) startTour();   // #tour で、ひとまわりから始める
+if (hash.has("tour")) startTour(hash.get("tour") || 1);   // #tour=1〜3 で、そのルートのひとまわりから始める
 document.getElementById("loading").remove();
 window.__ready = true;
 tick();
