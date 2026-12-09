@@ -739,20 +739,22 @@ buildMat.onBeforeCompile = sh => {
     .replace("#include <color_fragment>", `#include <color_fragment>
       // 窓の升目：壁に沿って 2.6m ごと、階は 3m ごと（2026-12-09 昼もガラスの色を出す）
       float wInside = 0.0; vec2 wCell = vec2(0.0);
-      // 2026-12-09 ヤヌキ指示「建物の窓の描画を消して」→ 窓の升目・階の線・夜の窓明かりを描かない（もとに戻すときは false を外す）
-      if (false && vWin.x > 0.5) {
+      // 2026-12-09 ヤヌキ指示「建物の窓の描画を消して」→ 昼は窓を描かない。そのあと「夜だけ戻す」→ 夕方から夜（uWin > 0）だけ窓と明かりを描く
+      if (uWin > 0.001 && vWin.x > 0.5) {
         float u = vWin.z / 2.6, v = (vWPos.y - vWin.y) / 3.0;
         wCell = floor(vec2(u, v));
         vec2 f = fract(vec2(u, v));
         wInside = step(0.22, f.x) * step(f.x, 0.78) * step(0.32, f.y) * step(f.y, 0.78) * step(0.0, v);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.37, 0.44), wInside * 0.72);
-        diffuseColor.rgb *= 0.93 + 0.07 * step(0.94, fract(v));   // 階の境に細い線
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.37, 0.44), wInside * 0.72 * min(1.0, uWin * 1.5));
+        diffuseColor.rgb *= 1.0 - 0.07 * min(1.0, uWin * 1.5) * (1.0 - step(0.94, fract(v)));   // 階の境に細い線
       }`)
     .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
       if (vWin.x > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uWall * (1.0 - wInside);
       if (uWin > 0.001 && vWin.x > 0.5) {
         float r = h21(wCell + vWin.y * 0.37);
-        float lit = step(r, 0.38) * wInside;
+        // 2026-12-09 ヤヌキ指摘「三崎は空き家が多い。ぽつりぽつりと」→ 約12m のます目ごとに、明かりのある家は4割ほど。その家でも灯る窓は2割ほど
+        float home = step(h21(floor(vWPos.xz / 12.0) + 3.1), 0.42);
+        float lit = step(r, 0.2) * home * wInside;
         vec3 warm = mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.9, 0.7), h21(wCell + 7.0));
         totalEmissiveRadiance += warm * lit * uWin * 1.25;
       }`);
