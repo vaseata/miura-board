@@ -562,11 +562,12 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
   <table>
     <tr><td>なぞる</td><td>向きを変える（指2本でつまむと前後に進む）</td></tr>
     <tr><td>右下のボタン</td><td>押している間、前後・回る・上下。方位計で北を向く</td></tr>
-    <tr><td>W A S D</td><td>前へ・左へ・後ろへ・右へ（離すとブレーキで止まる）。↑ ↓ でも前後</td></tr>
+    <tr><td>W A S D</td><td>前へ・左へ・後ろへ・右へ（離すとブレーキで止まる）</td></tr>
     <tr><td>E・Space ／ Q・Shift</td><td>上がる ／ 下がる</td></tr>
     <tr><td>← ／ →</td><td>左 ／ 右に向きを変える（なぞっても変わる）</td></tr>
+    <tr><td>↑ ／ ↓</td><td>カメラを上げる ／ 下げる（機体は水平のまま）</td></tr>
     <tr><td>N</td><td>北を向く</td></tr>
-    <tr><td>R ／ F・ホイール</td><td>カメラを上げる ／ 下げる（機体は水平のまま）</td></tr>
+    <tr><td>R ／ F・ホイール</td><td>カメラを上げる ／ 下げる（↑ ↓ と同じ）</td></tr>
     <tr><td>1 2 3</td><td>速さ：ゆっくり・ふつう・速い</td></tr>
     <tr><td>お店の札</td><td>押すと詳細。建物が光り、まわりを1周する</td></tr>
     <tr><td>建物</td><td>押すと種類・高さ・階数</td></tr>
@@ -592,10 +593,10 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
 <div id="pad" class="panel" aria-label="飛ぶためのボタン">
   <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#D97757"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
   <button type="button" data-k="ArrowLeft" title="左に回る（←）"><b>↶</b>左回り</button>
-  <button type="button" data-k="KeyW" title="前へ（W・↑）"><b>▲</b>前へ</button>
+  <button type="button" data-k="KeyW" title="前へ（W）"><b>▲</b>前へ</button>
   <button type="button" data-k="ArrowRight" title="右に回る（→）"><b>↷</b>右回り</button>
   <button type="button" data-k="KeyE" title="上がる（E・Space）"><b>⤒</b>上がる</button>
-  <button type="button" data-k="KeyS" title="後ろへ（S・↓）"><b>▼</b>後ろへ</button>
+  <button type="button" data-k="KeyS" title="後ろへ（S）"><b>▼</b>後ろへ</button>
   <button type="button" data-k="KeyQ" title="下がる（Q・Shift）"><b>⤓</b>下がる</button>
   <div id="status" aria-live="off">—</div>
 </div>
@@ -1582,9 +1583,9 @@ function inputs() {
     // 2026-12-10 ヤヌキ判断：3Dゲームの標準に合わせる（WASD で前後左右・E/Space で上がる・Q/C/Shift で下がる・←→ で回る）
     thr: cl((keys.has("Space") || keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") || keys.has("KeyC") || keys.has("ShiftLeft") || keys.has("ShiftRight") ? 1 : 0) + expo(stick.thr)),
     yaw: cl(kAxis("ArrowLeft", "ArrowRight") + expo(stick.yaw)),
-    fwd: cl(Math.max(-1, Math.min(1, kAxis("KeyW", "KeyS") + kAxis("ArrowUp", "ArrowDown"))) + expo(stick.fwd)),
+    fwd: cl(kAxis("KeyW", "KeyS") + expo(stick.fwd)),
     side: cl(kAxis("KeyD", "KeyA") + expo(stick.side)),
-    gim: kAxis("KeyR", "KeyF"),
+    gim: Math.max(-1, Math.min(1, kAxis("KeyR", "KeyF") + kAxis("ArrowUp", "ArrowDown"))),   // 2026-12-10 ヤヌキ：方向キーはカメラの向き（↑↓＝カメラを上げる／下げる）
   };
 }
 const anyInput = () => { const i = inputs(); return !!(i.thr || i.yaw || i.fwd || i.side); };
