@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//miura-board//JA
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:miura-board-121@vaseata.github.io
+DTSTAMP:20261210T220351Z
+DTSTART:20261215T223000Z
+DTEND:20261216T030000Z
+SUMMARY:三崎漁港 マグロの水揚げ見学
+LOCATION:産直センターうらり 隣接の広場（三浦市三崎）
+DESCRIPTION:12/16（水）、三崎漁港でマグロの水揚げ。-60℃
+ に凍ったマグロをクレーンで吊り上げる様子を、産直
+ センターうらり隣の広場から自由に見学できる。見学
+ はおよそ7:30〜12:00（天候等で変更あり）\n※見学時間は
+ 「およそ」。天候等で日程・時間が変わることがある
+ 。実際には少し離れた場所からの見学\n出典: https://www.c
+ ity.miura.kanagawa.jp/shigoto_sangyo_machizukuri/sangyoshinko/5/1/2/12739.
+ html\n最近の三浦: https://vaseata.github.io/miura-board/
+URL:https://vaseata.github.io/miura-board/
+END:VEVENT
+END:VCALENDAR

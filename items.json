@@ -3769,6 +3769,159 @@
      "opened": "2026-12-09"
     }
    ]
+  },
+  {
+   "id": 121,
+   "date": "2026-12-16",
+   "area": "三崎",
+   "category": "イベント",
+   "headline": "12/16 三崎港でマグロの水揚げ、うらり横から見学",
+   "headline_en": "12/16 Watch frozen tuna being unloaded at Misaki Port",
+   "fact": "12/16（水）、三崎漁港でマグロの水揚げ。-60℃に凍ったマグロをクレーンで吊り上げる様子を、産直センターうらり隣の広場から自由に見学できる。見学はおよそ7:30〜12:00（天候等で変更あり）",
+   "talk": "来週水曜の朝、うらりの横でマグロの水揚げが見られるそうです。凍ったマグロがクレーンで揚がりますよ",
+   "confidence": "🟢",
+   "image": "misaki_harbor",
+   "tags": [
+    "マグロ",
+    "港",
+    "食"
+   ],
+   "cal": {
+    "title": "三崎漁港 マグロの水揚げ見学",
+    "place": "産直センターうらり 隣接の広場（三浦市三崎）",
+    "start": "07:30",
+    "end": "12:00",
+    "note": "見学時間は「およそ」。天候等で日程・時間が変わることがある。実際には少し離れた場所からの見学"
+   },
+   "sources": [
+    {
+     "url": "https://www.city.miura.kanagawa.jp/shigoto_sangyo_machizukuri/sangyoshinko/5/1/2/12739.html",
+     "title": "三浦市 2026-12-09",
+     "opened": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "id": 122,
+   "date": "2026-12-19",
+   "area": "三浦市",
+   "category": "イベント",
+   "headline": "12/19 三崎口から黒崎の鼻・ソレイユの丘へ冬の絶景ウォーク",
+   "headline_en": "12/19 Winter scenic walk from Misakiguchi to Kurosaki-no-hana and Soleil Hill",
+   "fact": "12/19（土）、「三浦半島 さきっ歩ウォーク」第4弾「冬の絶景さんぽ」。9:30三崎口駅集合、黒崎の鼻・和田長浜海岸を経てソレイユの丘まで約7km（やや健脚向け）。定員50人先着、参加費500円、申込は12/12締切",
+   "talk": "来週土曜、三崎口から黒崎の鼻を通ってソレイユの丘まで歩く会があるそうです。早咲きの菜の花も見られるとか",
+   "confidence": "🟢",
+   "image": "kurosakinohana",
+   "tags": [
+    "歩く",
+    "海",
+    "花"
+   ],
+   "cal": {
+    "title": "三浦半島 さきっ歩ウォーク 第4弾「冬の絶景さんぽ」",
+    "place": "三崎口駅 集合",
+    "start": "09:30",
+    "note": "約7km・ソレイユの丘まで。定員50人先着・参加費500円・要申込（12/12締切）"
+   },
+   "sources": [
+    {
+     "url": "https://www.townnews.co.jp/0501/2026/12/09/865865.html",
+     "title": "タウンニュース 横須賀・三浦版 2026-12-09",
+     "opened": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "id": 123,
+   "date": "2026-12-05",
+   "area": "三崎",
+   "category": "店",
+   "headline": "三崎宿の新しい宿「表参道」、海南神社の参道に",
+   "headline_en": "Misaki-juku opens new inn \"Omotesando\" on the Kainan Shrine approach",
+   "fact": "12/5（土）、街まるごとホテル「三崎宿」（ミウラトラスト）が、海南神社の参道の古民家を改装した宿「表参道」を開業。最大4名。三崎宿は全8棟12室に",
+   "talk": "海南神社の参道に、三崎宿の新しい古民家の宿ができたそうです。4人まで泊まれるとか",
+   "confidence": "🟢",
+   "image": "misakijyuku_omotesando",
+   "tags": [
+    "宿",
+    "古民家"
+   ],
+   "sources": [
+    {
+     "url": "https://prtimes.jp/main/html/rd/p/000000012.000098590.html",
+     "title": "ミウラトラスト PR TIMES 2026-12-04",
+     "opened": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "id": 124,
+   "date": "2026-12-05",
+   "area": "城ヶ島",
+   "category": "出来事",
+   "headline": "城ヶ島の海をダイバーら80人で清掃、初開催",
+   "headline_en": "80 divers and volunteers clean Jogashima waters, first time",
+   "fact": "12/5、三崎漁港で「城ケ島海中清掃アクティビティ」が初めて開かれ、ダイバーやボランティア計約80人が水中と陸上に分かれてごみを拾った。海底からクレーン車でバイクも引き上げた",
+   "talk": "12月に城ヶ島の海の清掃が初めてあって、海の底からバイクまで出てきたそうです",
+   "confidence": "🟢",
+   "image": "jogashima_seisou_2026",
+   "tags": [
+    "海",
+    "ボランティア"
+   ],
+   "sources": [
+    {
+     "url": "https://www.kanaloco.jp/news/life/article-1326397.html",
+     "title": "神奈川新聞 カナロコ 2026-12-05",
+     "opened": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "id": 125,
+   "date": "2026-12-09",
+   "area": "三浦市",
+   "category": "出来事",
+   "headline": "台風25号の農林水産被害、県内で約44.6億円",
+   "headline_en": "Typhoon No. 25 farm and fishery damage reaches about 4.46 billion yen",
+   "fact": "神奈川県は12/9、9月の台風25号による農林水産業などの被害額が12/3現在で約44億6千万円（681件）と公表。被害の大半は横須賀市と三浦市の農地（のり面崩落・土砂堆積）。小網代の森の防護柵の破損も含む",
+   "talk": "9月の台風の農業などの被害は県全体で44億円あまり、そのほとんどが横須賀と三浦の畑だそうです",
+   "confidence": "🟢",
+   "image": "koajiro_forest",
+   "tags": [
+    "災害",
+    "農業"
+   ],
+   "sources": [
+    {
+     "url": "https://www.kanaloco.jp/news/government/article-1327489.html",
+     "title": "神奈川新聞 カナロコ 2026-12-10",
+     "opened": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "id": 126,
+   "date": "2026-12-10",
+   "area": "三浦市",
+   "category": "出来事",
+   "headline": "砂浜にBBQごみを埋めた疑い、2人書類送検",
+   "headline_en": "Two men referred to prosecutors for burying BBQ trash on a Miura beach",
+   "fact": "三崎署は12/10、バーベキューで出たごみを三浦市の砂浜に埋めたとして、廃棄物処理法違反（不法投棄）の疑いで横浜市とさいたま市の会社員の男性2人を書類送検した",
+   "talk": "浜でバーベキューのごみを埋めた人が、12月に書類送検されたそうです。ごみは持ち帰りですね",
+   "confidence": "🟢",
+   "image": "miura_beach",
+   "tags": [
+    "海",
+    "事件"
+   ],
+   "sources": [
+    {
+     "url": "https://www.kanaloco.jp/news/social/case/article-1327815.html",
+     "title": "神奈川新聞 カナロコ 2026-12-10",
+     "opened": "2026-12-11"
+    }
+   ]
   }
  ]
 }

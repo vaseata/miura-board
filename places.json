@@ -266,6 +266,18 @@
    "credit": "タウンニュース 横須賀・三浦版（og:image）",
    "license": "出典記事の画像",
    "source": "https://www.townnews.co.jp/0501/2026/11/27/863704.html"
+  },
+  "misakijyuku_omotesando": {
+   "file": "img/misakijyuku_omotesando.jpg",
+   "credit": "ミウラトラスト株式会社 PR TIMES（og:image）",
+   "license": "出典記事の画像",
+   "source": "https://prtimes.jp/main/html/rd/p/000000012.000098590.html"
+  },
+  "jogashima_seisou_2026": {
+   "file": "img/jogashima_seisou_2026.jpg",
+   "credit": "神奈川新聞 カナロコ（og:image）",
+   "license": "出典記事の画像",
+   "source": "https://www.kanaloco.jp/news/life/article-1326397.html"
   }
  }
 }
