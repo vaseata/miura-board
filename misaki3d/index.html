@@ -208,6 +208,7 @@
   #detail dl { grid-template-columns: 3.6em 1fr; gap: 4px 10px; margin: 8px 0; font-size: 12.5px; }
   #detail dt { color: var(--sub); }
   #detail a { color: var(--sea); font-size: 12.5px; }
+  #detail a.photo { display: block; margin: 2px 0 6px; font-weight: 700; }   /* 2026-12-13 お店の写真（Googleマップ）へ */
   #detail .draft { margin-top: 6px; font-size: 11px; color: var(--sub); }
   #detail .row { gap: 8px; margin-top: 12px; }
   #detail .row .main { flex: 1; height: 44px; border: 0; border-radius: 12px; background: var(--sea); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(10,90,140,.3); }
@@ -544,6 +545,14 @@
   #gimbal b { position: relative; display: block; width: 10px; height: 170px; border-radius: 999px; background: rgba(13,43,126,.45); border: 1.5px solid rgba(255,255,255,.8); }
   #gimbal i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px; background: #fff; border: 3px solid var(--dn-royal); pointer-events: none; }
   #gimbal b { cursor: ns-resize; }
+  /* スマホの向きで見回す（2026-12-16 ヤヌキ依頼「直進中、スマホを右へ向けると視点が同期」） */
+  #lookBtn { display: none; }
+  body.m.sh-peek.flyon:not(.touring) #lookBtn.can { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: fixed; right: 4px; top: calc(318px + var(--sat)); z-index: 9;
+    width: 48px; height: 48px; padding: 0; border: 2px solid rgba(255,255,255,.85); border-radius: 14px; background: rgba(13,43,126,.55); color: #fff; font: inherit; font-size: 10px; font-weight: 900; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+  #lookBtn svg { width: 20px; height: 20px; }
+  #lookBtn[aria-pressed="true"] { background: #fff; color: var(--dn-royal); border-color: var(--dn-royal); }
+  #lookMsg { display: none; }
+  body.m.sh-peek.flyon:not(.touring) #lookMsg.show { display: block; position: fixed; right: 58px; top: calc(322px + var(--sat)); z-index: 9; max-width: 200px; padding: 6px 10px; border-radius: 10px; background: rgba(13,43,126,.88); color: #fff; font-size: 12px; line-height: 1.4; }
 
   /* 周遊フライト：ルートを選ぶ窓（2026-12-09） */
   #tourMenu { display: none; position: fixed; left: 12px; top: 64px; z-index: 30; width: min(360px, calc(100vw - 24px)); padding: 12px; border-radius: 16px;
@@ -620,6 +629,8 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
   <div class="stk" id="stkR"><span class="lb t">前へ</span><span class="lb b">後ろ</span><span class="lb l">◀</span><span class="lb r">▶</span><i></i></div>
 </div>
 <div id="gimbal" aria-label="カメラの上下"><span>カメラ</span><b><i></i></b></div>
+<button type="button" id="lookBtn" aria-pressed="false" title="スマホの向きで見回す（進む向きはそのまま）"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3.5 9a9 9 0 0 0 0 6M20.5 9a9 9 0 0 1 0 6"/></svg>見回す</button>
+<div id="lookMsg" role="status"></div>
 <div id="pad" class="panel" aria-label="飛ぶためのボタン">
   <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#D97757"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
   <button type="button" data-k="ArrowLeft" title="左に回る（←）"><b>↶</b>左回り</button>
@@ -1732,13 +1743,21 @@ const places = (await (await fetch("data/places.json")).json().catch(() => []))
            { name: "バス停 三崎港", kind: "spot", words: "バス バス停 三崎港 終点 京急 三崎口 城ヶ島", x: -360, z: 330 }]);   // 周遊フライト1の「三崎港のバス停」と同じ所
 // 三浦A邸（この家）：会員さん向けの手元の試作なので、公開しない置き場（data/home.local.json）から読む。無ければ出さない
 if (home) places.unshift({ name: home.name, kind: "home", words: "家 この家 a邸 三浦a邸 宿 泊まる address アドレス", x: home.x, z: home.z, landmark: home.landmark });
+// ---------- ハザード版（hazard.html だけ。2026-12-13 ヤヌキ依頼「別バージョンで、ハザードマップの要素を入れて」） ----------
+// hazard.html は prepare.py hazard_page がこのファイルから書き出す（<html data-ver="hazard">）。index.html では何もしない
+const HZ = document.documentElement.dataset.ver === "hazard";
+const hzData = HZ ? await fetch("data/hazard.json").then(r => r.ok ? r.json() : null).catch(() => null) : null;
+const evacSafe = f => !f.zone && f.kind !== "津波避難ビル";   // 津波の区域外の高台
+if (hzData) for (const f of hzData.fac) places.push({ name: f.name, kind: "evac", words: "避難 避難所 避難先 ハザード 津波 高台 " + f.kind, x: f.x, z: f.z, ev: f });
 const placeLayer = document.getElementById("places");
 for (const p of places) {
   p.gy = groundAt(p.x, p.z);
-  p.v = new THREE.Vector3(p.x, p.gy + (p.kind === "area" ? 60 : p.kind === "home" ? 12 : 14), p.z);
+  p.v = new THREE.Vector3(p.x, p.gy + (p.kind === "area" ? 60 : p.kind === "home" ? 12 : p.kind === "evac" ? 8 : 14), p.z);
   p.el = document.createElement("div");
   p.el.className = "plc " + p.kind;
   if (p.kind === "home") p.el.innerHTML = `<span class="hlbl"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 1.5 7.5h2V14h3.5v-4h2v4h3.5V7.5h2z" fill="currentColor"/></svg>${esc(p.name)}<small>この家</small></span><i class="hstick"></i><i class="hdot"></i>`;
+  else if (p.kind === "evac") { const f = p.ev, c = evacSafe(f) ? "safe" : f.kind === "福祉避難所" ? "fuku" : "bld";
+    p.el.classList.add(c); p.el.innerHTML = `<span class="elbl">${c === "safe" ? "⛰ " : ""}${esc(p.name)}<small>${esc(f.kind)}・標高${Math.round(f.el)}m</small></span><i class="estick"></i>`; }
   else p.el.textContent = p.name;
   placeLayer.appendChild(p.el);
 }
@@ -1751,12 +1770,12 @@ function updatePlaces() {
     projView(pv.copy(p.v));
     p.d = Math.hypot(p.x - drone.x, p.v.y - drone.y, p.z - drone.z);
     const maxD = p.kind === "spot" ? 2200 : 5200;
-    if (p.occ ||pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05 || p.d > maxD || (p.d < 30 && p.kind !== "home")) { p.el.style.display = "none"; continue; }
+    if (p.hide || p.occ ||pv.z > 1 || Math.abs(pv.x) > 1.05 || Math.abs(pv.y) > 1.05 || p.d > maxD || (p.d < 30 && p.kind !== "home")) { p.el.style.display = "none"; continue; }
     p.sx = (pv.x + 1) / 2 * W; p.sy = (1 - pv.y) / 2 * H;
     if (underUI(p.sx, p.sy) || p.sy < 24 || p.sx < 40 || p.sx > W - 40) { p.el.style.display = "none"; continue; }
     vis.push(p);
   }
-  const rank = k => k === "home" ? -1 : k === "area" ? 0 : 1;
+  const rank = k => k === "home" ? -2 : k === "evac" ? -1 : k === "area" ? 0 : 1;
   vis.sort((a, b) => rank(a.kind) - rank(b.kind) || a.d - b.d);
   for (const p of vis) {
     if (p.kind === "home") {   // この家はいつも出す（お店の札より前に）
@@ -1766,7 +1785,7 @@ function updatePlaces() {
       p.el.style.left = hx + "px"; p.el.style.top = p.sy + "px";
       boxes.push([hx - hw, p.sy - 44, hx + hw, p.sy + 4]); continue;
     }
-    const hw = (p.el.offsetWidth ? p.el.offsetWidth / 2 : p.name.length * (p.kind === "area" ? 13 : 7)) + 8, b = [p.sx - hw, p.sy - 12, p.sx + hw, p.sy + 12];
+    const hw = (p.el.offsetWidth ? p.el.offsetWidth / 2 : p.name.length * (p.kind === "area" ? 13 : 7)) + 8, b = p.kind === "evac" ? [p.sx - hw, p.sy - 44, p.sx + hw, p.sy] : [p.sx - hw, p.sy - 12, p.sx + hw, p.sy + 12];
     if (b[0] < 4 || b[2] > W - 4) { p.el.style.display = "none"; continue; }   // 端で切れる地名は出さない（2026-12-09）
     if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) { p.el.style.display = "none"; continue; }
     boxes.push(b);
@@ -2245,6 +2264,7 @@ function openDetail(s) {
     <div class="mk"><button type="button" data-m="want" aria-pressed="${marks[s.id] === "want"}">☆ 行きたい</button><button type="button" data-m="been" aria-pressed="${marks[s.id] === "been"}">✓ 行った</button><small>印はこのスマホの中だけに残ります</small></div>
     ${s.comment.length ? `<figure class="hana"><figcaption>家守の華さん</figcaption>${s.comment.map(esc).join("<br>")}</figure>` : s.note ? `<p class="note">${esc(s.note)}</p>` : ""}
     <dl>${row("営業", s.hours)}${row("休み", s.closed)}${row("予算", s.price)}${row("住所", s.address)}</dl>
+    ${s.photo ? `<a class="photo" href="${esc(s.photo)}" target="_blank" rel="noopener">📷 お店の写真を見る（Googleマップ）</a>` : ""}
     ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">お店のページ・出典を開く</a>` : ""}
     ${s.draft ? `<div class="draft">※ 営業時間などは確認中の候補です。行く前にお店のページで確かめてください。</div>` : ""}
     ${s.walkMin ? `<p class="walk">この家から <span class="wk">歩いて約${s.walkMin}分</span>（約${s.walkM}m・坂があるので目安）・<a href="${dirUrl(home)}" target="_blank" rel="noopener">帰りの道順</a><br><small>地図の赤い線が、この家からの道です</small>${(() => { const I = routeInfo(s); return I ? `<br><small class="memo">${esc(I.memo)}</small>` : ""; })()}</p>` : ""}
@@ -2606,7 +2626,7 @@ let uiRects = [], uiT = 0;
 function measureUI() {
   const now = performance.now(); if (now - uiT < 300) return; uiT = now;
   uiRects = [];
-  for (const id of ["brand", "help", "topBtns", "shoplist", "detail", "mini", "pad", "caption", "credit", "flyBtn", "moreMenu", "hint", "hud", "gimbal"]) {
+  for (const id of ["brand", "help", "topBtns", "shoplist", "detail", "mini", "pad", "caption", "credit", "flyBtn", "moreMenu", "hint", "hud", "gimbal", "hzBar"]) {
     const el = document.getElementById(id); if (!el || !el.offsetWidth) continue;
     const r = el.getBoundingClientRect(); if (r.width) uiRects.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]);
   }
@@ -3322,6 +3342,39 @@ for (const [id, set] of [["stkL", (x, y) => { stick.yaw = -x; stick.thr = -y; }]
   gm.addEventListener("pointerup", () => { on = false; }); gm.addEventListener("pointercancel", () => { on = false; });
   renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); if (tour || flight || orbit) { endTour(true); flight = null; orbit = null; } drone.pitch = THREE.MathUtils.clamp(drone.pitch - e.deltaY * 0.0015, GIM_MIN, GIM_MAX); }, { passive: false });
 }
+// スマホの向きで見回す（2026-12-16 ヤヌキ依頼）：進む向き（drone.yaw）はそのまま、見る向きにだけスマホの傾きを足す。
+// 押したときのスマホの向きが「正面」。もう一度押すと止まり、見る向きはゆっくり正面へ戻る。
+const look = { on: false, yaw: 0, pitch: 0, ty: 0, tp: 0, base: null, got: false };
+{
+  const btn = document.getElementById("lookBtn"), msg = document.getElementById("lookMsg");
+  if (window.DeviceOrientationEvent && "ontouchstart" in window) btn.classList.add("can");
+  const q = new THREE.Quaternion(), e3 = new THREE.Euler(), back = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), qs = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1);
+  let msgT = 0;
+  const say = t => { msg.textContent = t; msg.classList.add("show"); clearTimeout(msgT); msgT = setTimeout(() => msg.classList.remove("show"), 3500); };
+  const onOri = ev => {
+    if (ev.alpha == null || ev.beta == null) return;
+    const D = THREE.MathUtils.DEG2RAD, so = (screen.orientation?.angle ?? window.orientation ?? 0) * D;
+    // スマホの背中が向いている方向（三.js の DeviceOrientationControls と同じ計算）
+    e3.set(ev.beta * D, ev.alpha * D, -ev.gamma * D, "YXZ"); q.setFromEuler(e3).multiply(back).multiply(qs.setFromAxisAngle(Z, -so));
+    e3.setFromQuaternion(q, "YXZ");
+    if (!look.base) look.base = { y: e3.y, p: e3.x };
+    look.got = true;
+    look.ty = wrapA(e3.y - look.base.y);
+    look.tp = THREE.MathUtils.clamp(e3.x - look.base.p, -1.4, 1.4);
+  };
+  const stop = () => { look.on = false; look.ty = 0; look.tp = 0; removeEventListener("deviceorientation", onOri); btn.setAttribute("aria-pressed", "false"); };
+  btn.addEventListener("click", async () => {
+    if (look.on) { stop(); return; }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === "function" && await DeviceOrientationEvent.requestPermission() !== "granted") { say("向きの読み取りが許可されませんでした。Safari の設定で「モーションと画面の向き」を許可してください"); return; }
+    } catch (er) { say("向きの読み取りを始められませんでした（https のページで開いてください）"); return; }
+    look.on = true; look.base = null; look.got = false;
+    addEventListener("deviceorientation", onOri);
+    btn.setAttribute("aria-pressed", "true");
+    say("いまの向きが正面です。スマホを向けた方を見ます");
+    setTimeout(() => { if (look.on && !look.got) { stop(); say("この端末・このページでは向きを読み取れませんでした（https のページで開いてください）"); } }, 1500);
+  });
+}
 document.getElementById("spdBtn").addEventListener("click", () => setSpeed((speedMode + 1) % 3));
 setSpeed(speedMode);
 // 方位計：押すと北を向く（いまの場所・見下ろしのまま）
@@ -3364,6 +3417,106 @@ document.getElementById("viewBtn").addEventListener("click", () => {
   setView(viewMode === "photo" ? "illust" : "photo");
   try { localStorage.setItem("misaki3dView", viewMode); } catch (e) {}
 });
+
+// ---------- ハザード版：地面に色を重ねる・海抜で塗る・操作の帯（HZ のときだけ） ----------
+if (HZ) {
+  document.title = "三崎 3Dハザードマップ（津波・高潮・土砂と避難先）";
+  document.querySelector("#brand .bt").textContent = "三崎 3Dハザードマップ";
+  document.querySelector("#brand .bs").textContent = "津波・高潮・土砂と避難先を、空から";
+  const css = document.createElement("style");
+  css.textContent = `
+  #places .plc.evac { transform: translate(-50%, -100%); text-shadow: none; display: flex; flex-direction: column; align-items: center; z-index: 2; }
+  #places .evac .elbl { display: flex; flex-direction: column; align-items: center; padding: 3px 9px 4px; border-radius: 9px; color: #fff; font-size: 12px; line-height: 1.25; letter-spacing: .02em; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  #places .evac .elbl small { font-size: 10px; font-weight: 500; opacity: .92; }
+  #places .evac .estick { width: 2px; height: 12px; display: block; }
+  #places .evac.safe .elbl, #places .evac.safe .estick { background: #0a8f5a; }
+  #places .evac.bld .elbl, #places .evac.bld .estick { background: #c46a12; }
+  #places .evac.fuku .elbl, #places .evac.fuku .estick { background: #8a3fa8; }
+  #hzBar { left: 50%; bottom: 14px; transform: translateX(-50%); padding: 8px 10px; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; background: var(--glass); color: var(--ink);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 16px; box-shadow: var(--shadow); z-index: 9; }
+  body:not(.m).dopen #hzBar { left: calc(50% + 120px); width: min(520px, calc(100vw - 480px)); }
+  #hzBar .hzRow { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #hzBar .hzT { flex: none; font-size: 12.5px; color: #B8243A; margin-right: 2px; }
+  #hzBar .hzRow button { flex: none; height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.6); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  body.night #hzBar .hzRow button { background: rgba(255,255,255,.08); }
+  #hzBar .hzRow button[aria-pressed="true"] { background: #16263f; color: #fff; border-color: #16263f; }
+  #hzBar .hzRow #hzInfo { margin-left: auto; background: none; border: 0; color: var(--sea); }
+  #hzWater { display: flex; align-items: center; gap: 10px; margin: 8px 2px 0; font-size: 12px; }
+  #hzWater[hidden], #hzLeg[hidden] { display: none; }
+  #hzWater input { flex: 1; accent-color: #0070e6; }
+  #hzLeg { margin-top: 8px; max-height: min(46vh, 380px); overflow: auto; font-size: 12px; line-height: 1.55; }
+  #hzLeg .lg { display: flex; flex-wrap: wrap; gap: 3px 10px; margin: 2px 0 8px; }
+  #hzLeg .lg .t { width: 100%; font-weight: 700; }
+  #hzLeg .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.12); }
+  #hzLeg .act { margin: 6px 0; padding: 8px 10px; border-left: 3px solid #B8243A; background: rgba(184,36,58,.07); border-radius: 0 8px 8px 0; }
+  #hzLeg .act b { color: #B8243A; }
+  #hzLeg ul { margin: 4px 0; padding-left: 1.2em; }
+  #hzLeg .src { color: var(--sub); font-size: 11px; }
+  #hzLeg a { color: var(--sea); }
+  body.touring #hzBar, body.intro #hzBar { display: none; }
+  body.m #hzBar { left: 10px; right: 10px; bottom: auto; top: calc(62px + var(--sat)); transform: none; width: auto; padding: 6px 8px; border-radius: 14px; }
+  body.m.sh-peek.flyon:not(.touring) #hzBar { top: calc(110px + var(--sat)); }
+  body.m.sh-full #hzBar, body.m.sh-listfull #hzBar { display: none; }
+  body.m #hzBar .hzT { display: none; }
+  body.m #hzBar .hzRow { gap: 5px; }
+  body.m #hzBar .hzRow button { height: 30px; padding: 0 9px; font-size: 12px; }
+  body.m #hzBar .hzRow #hzInfo { padding: 0 4px; }
+  body.m #hzInfo .lg2 { display: none; }
+  body.m #mini { top: calc(114px + var(--sat)); }
+  body.m.sh-peek.flyon:not(.touring) #mini { top: calc(162px + var(--sat)); }
+  body.m.hzleg #mini { display: none; }`;
+  document.head.appendChild(css);
+
+  // 地面の色（国土地理院の重ねるハザードマップのタイル。地面の写真と同じ範囲で prepare.py がつないだ物）
+  const tl = new THREE.TextureLoader(), layers = {};
+  const mk = async (name, op, ord) => {
+    const tx = await tl.loadAsync(`data/hz_${name}.png`).catch(() => null); if (!tx) return;
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - ord, polygonOffsetUnits: -2 - ord }));
+    m.renderOrder = 2 + ord; m.visible = false; scene.add(m); layers[name] = m;
+  };
+  await Promise.all([mk("dosha", 0.75, 0), mk("takashio", 0.7, 1), mk("tsunami", 0.72, 2)]);
+  // 海抜で塗る目安：その高さ以下の陸地を青く（実際の浸水域ではない）
+  const lvMat = new THREE.ShaderMaterial({ uniforms: { lv: { value: 5 } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
+    vertexShader: "varying float vh; void main() { vh = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform float lv; varying float vh; void main() { if (vh > lv || vh < 0.6) discard; gl_FragColor = vec4(0.0, 0.44, 0.9, 0.5); }" });
+  const water = new THREE.Mesh(tg, lvMat); water.renderOrder = 6; water.visible = false; scene.add(water);
+
+  const sw = (c, t) => `<span><i class="sw" style="background:${c}"></i>${t}</span>`;
+  const LEG = {
+    tsunami: '<div class="lg"><span class="t">津波の浸水の深さ（神奈川県の想定・最大クラス）</span>' + [["#ffffb3", "0.3m未満"], ["#f8e1a6", "0.5〜1m"], ["#ffd8c0", "1〜3m"], ["#ffb7b7", "3〜5m"], ["#ff9191", "5〜10m"], ["#f285c9", "10〜20m"], ["#dc7abc", "20m以上"]].map(a => sw(a[0], a[1])).join("") + "</div>",
+    takashio: '<div class="lg"><span class="t">高潮の浸水想定（色の付いた所）</span></div>',
+    dosha: '<div class="lg"><span class="t">土砂災害（がけ崩れ）</span>' + sw("#f7e600", "警戒区域") + sw("#e8341c", "特別警戒区域") + sw("#e0e0fe", "急傾斜地崩壊危険区域") + "</div>",
+    evac: '<div class="lg"><span class="t">避難先</span>' + sw("#0a8f5a", "⛰ 津波の区域外の高台（避難所・避難階段）") + sw("#c46a12", "津波避難ビル（区域内の建物）") + sw("#8a3fa8", "福祉避難所") + "</div>",
+    water: '<div class="lg"><span class="t">海抜で塗った目安（実際の浸水域ではありません）</span>' + sw("#0070e6", "海抜 指定のm 以下の陸地") + "</div>",
+  };
+  const bar = document.createElement("div"); bar.id = "hzBar"; bar.className = "panel"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "ハザードの表示");
+  bar.innerHTML = `<div class="hzRow"><b class="hzT">⚠ ハザード</b>
+    <button type="button" data-l="tsunami">津波</button><button type="button" data-l="takashio">高潮</button><button type="button" data-l="dosha">土砂</button>
+    <button type="button" data-l="evac">避難先</button><button type="button" data-l="water">海抜</button>
+    <button type="button" id="hzInfo" aria-expanded="false" aria-controls="hzLeg">凡例<span class="lg2">と行動</span> <i>▴</i></button></div>
+    <div id="hzWater" hidden><input type="range" min="1" max="30" step="1" value="5" aria-label="海抜（m）"><span>海抜 <b id="hzLv">5</b>m 以下の陸地</span></div>
+    <div id="hzLeg" hidden></div>`;
+  document.body.appendChild(bar);
+  const on = { tsunami: true, takashio: false, dosha: false, evac: true, water: false };
+  const leg = bar.querySelector("#hzLeg"), info = bar.querySelector("#hzInfo");
+  const paint = () => {
+    for (const k of ["tsunami", "takashio", "dosha"]) if (layers[k]) layers[k].visible = on[k];
+    water.visible = on.water; bar.querySelector("#hzWater").hidden = !on.water;
+    for (const p of places) if (p.kind === "evac") p.hide = !on.evac;
+    bar.querySelectorAll("[data-l]").forEach(b => b.setAttribute("aria-pressed", String(on[b.dataset.l])));
+    leg.innerHTML = `<div class="act"><b>大きな揺れ・長くゆっくりした揺れ・スマホの警報音。</b>どれか1つで、すぐ<b>高台へ歩いて</b>。緑の⛰が、津波の区域外の高台です。警報が解けるまで戻らない。</div>`
+      + Object.keys(LEG).filter(k => on[k]).map(k => LEG[k]).join("")
+      + `<p class="src">色の地図：<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener">国土地理院 ハザードマップポータルサイト</a>（重ねるハザードマップ）。避難先の位置は市の津波ハザードマップからの概算、標高は国土地理院。想定は最大クラスの目安で、想定外もありえます。最新の避難情報（市・気象庁）を優先してください。<br>三浦市の公式（PDF）：<a href="https://www.city.miura.kanagawa.jp/material/files/group/14/tunami.pdf" target="_blank" rel="noopener">津波</a>・<a href="https://www.city.miura.kanagawa.jp/material/files/group/14/takashio.pdf" target="_blank" rel="noopener">高潮</a>・<a href="https://www.city.miura.kanagawa.jp/material/files/group/14/doshamap.pdf" target="_blank" rel="noopener">土砂災害</a></p>`;
+    uiT = 0;
+  };
+  bar.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { on[b.dataset.l] = !on[b.dataset.l]; paint(); });
+  info.onclick = () => { const o = leg.hidden; leg.hidden = !o; info.setAttribute("aria-expanded", String(o)); info.querySelector("i").textContent = o ? "▾" : "▴"; document.body.classList.toggle("hzleg", o); uiT = 0; };
+  const rg = bar.querySelector("#hzWater input");
+  rg.oninput = () => { lvMat.uniforms.lv.value = +rg.value; bar.querySelector("#hzLv").textContent = rg.value; };
+  paint();
+  window.__hz = { layers, water, on, paint };
+}
 
 // ---------- F：建物を押すと、高さ・階数・名前 ----------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -3457,8 +3610,8 @@ function drawMini() {
   // 見ている範囲（扇形）と、いまの場所（三角）
   const px = mx(drone.x), pz = mz(drone.z), a = Math.atan2(-Math.cos(drone.yaw), -Math.sin(drone.yaw));   // 画面上の進む向き
   const R = Math.max(14 * d, Math.min(60 * d, (drone.y - groundAt(drone.x, drone.z) + 200) / vw * W * 2.2));
-  const half = THREE.MathUtils.degToRad(camera.fov * camera.aspect / 2);
-  mctx.beginPath(); mctx.moveTo(px, pz); mctx.arc(px, pz, R, a - half, a + half); mctx.closePath();
+  const half = THREE.MathUtils.degToRad(camera.fov * camera.aspect / 2), av = a - look.yaw;   // 扇形は見ている向き（見回し中は三角とずれる）
+  mctx.beginPath(); mctx.moveTo(px, pz); mctx.arc(px, pz, R, av - half, av + half); mctx.closePath();
   mctx.fillStyle = "rgba(10,90,140,.22)"; mctx.fill();
   mctx.save(); mctx.translate(px, pz); mctx.rotate(a);
   mctx.beginPath(); mctx.moveTo(7 * d, 0); mctx.lineTo(-5 * d, 4.5 * d); mctx.lineTo(-2.5 * d, 0); mctx.lineTo(-5 * d, -4.5 * d); mctx.closePath();
@@ -3759,7 +3912,9 @@ function tick() {
 
   camera.position.set(drone.x, drone.y, drone.z);
   sky.position.copy(camera.position);
-  camera.rotation.set(drone.pitch, drone.yaw, 0);
+  { const k = 1 - Math.exp(-dt / (look.on ? 0.07 : 0.35));   // スマホの細かい震えをならす・止めたら正面へ戻る
+    look.yaw += wrapA(look.ty - look.yaw) * k; look.pitch += (look.tp - look.pitch) * k; }
+  camera.rotation.set(THREE.MathUtils.clamp(drone.pitch + look.pitch, -1.55, 1.2), drone.yaw + look.yaw, 0);
   let deg = (-THREE.MathUtils.radToDeg(drone.yaw)) % 360; if (deg < 0) deg += 360;
   const dir = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"][Math.round(deg / 45) % 8];
   needle.setAttribute("transform", `rotate(${(-deg).toFixed(1)})`);
