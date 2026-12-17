@@ -73,6 +73,9 @@
   #summary .sub { color:var(--sub); font-size:14px; margin-bottom:10px; }
   .modal ul { padding-left:20px; margin:10px 0 16px; font-size:15px; line-height:1.7; }
   #menu button { display:block; width:100%; margin-top:8px; text-align:left; }
+  .modal .card { position:relative; }
+  .xBtn, #menu .xBtn { position:absolute; margin:0; top:12px; right:12px; width:44px; height:44px; border-radius:22px; background:#eef1f5; font-size:26px; line-height:1; color:var(--sub); display:flex; align-items:center; justify-content:center; padding:0; }
+  #menu h2 { padding-right:48px; }
   #menu .danger { color:var(--red); margin-top:22px; }
   #menu p { font-size:13px; color:var(--sub); line-height:1.6; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; background:var(--bg); flex-direction:column; gap:8px; padding:20px; text-align:center; }
@@ -184,11 +187,11 @@
 </div></div>
 
 <div id="menu" class="modal" role="dialog" aria-modal="true" aria-labelledby="menuH"><div class="card">
+  <button class="xBtn" id="closeMenu" aria-label="とじる">×</button>
   <h2 id="menuH" tabindex="-1">メニュー</h2>
   <button class="ghost" id="simBtn">早送りで試しに歩く（家の中で・記録しない）</button>
   <button class="ghost" id="exportBtn">記録をファイルに書き出す</button>
   <button class="ghost" id="importBtn">書き出した記録を読み込む</button>
-  <button class="ghost" id="closeMenu">とじる</button>
   <p>「ひらいた」は、家から1kmの中にある道のうち、歩いた道の割合です。</p>
   <p>記録はこの端末の中だけにあります。ホーム画面に置いて開くと、記録が消えにくくなります（Safari の共有ボタン →「ホーム画面に追加」）。</p>
   <button class="ghost danger" id="resetBtn">歩いた記録を全部消す</button>
@@ -839,6 +842,7 @@ $("recenter").onclick = () => { follow = true; $("recenter").style.display = "no
 $("sClose").onclick = () => { closeModal("summary"); updateOpened(); if (lastDone) frameCourse(lastDone); setTimeout(() => { if (mode === "plan" && choices.length) showChoice(); }, 6000); };
 $("menuBtn").onclick = () => openModal("menu");
 $("closeMenu").onclick = () => closeModal("menu");
+$("menu").onclick = e => { if (e.target.id === "menu") closeModal("menu"); };
 $("simBtn").onclick = () => { closeModal("menu"); startWalk(true); };
 $("exportBtn").onclick = () => { save(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = `misaki-sanpo-${today()}.json`; a.click(); };
 $("importBtn").onclick = () => $("importFile").click();
