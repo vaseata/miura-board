@@ -446,7 +446,7 @@ function setCourse(pts) {
   const top = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...cUni, uScale: { value: 1 } }, vertexShader: ribbonVS, transparent: true, depthTest: false,
     fragmentShader: `uniform float uProg; uniform float uT; uniform float uW; varying float vD; varying float vS;
       void main(){ vec3 c = vec3(.18,.49,.96);
-        float v = abs(vS); float ch = fract((vD - v*uW*1.2 - uT*18.)/(uW*5.));
+        float v = abs(vS); float ch = fract((vD + v*uW*1.2 - uT*18.)/(uW*5.));
         if (ch < .22) c = mix(c, vec3(1.), .55);
         if (vD < uProg) { if (fract(vD/(uW*4.)) > .6) discard; c = vec3(.45,.5,.58); }
         gl_FragColor = vec4(c, 1.); }` }));
