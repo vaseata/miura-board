@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2733">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="三崎さんぽ">
+<title>三崎さんぽ ― 歩くと地図がひらく</title>
+<!--
+  三崎さんぽ（試作・2026-12-17 ハカセ依頼）
+  - 三崎3Dマップ（index.html）と同じ地形・建物を使う。道は散歩用に私道などを外した data/walk_sanpo.json（build_walk_sanpo.py）
+  - 地面の写真は家のまわり2.4km四方を切り出した data/sanpo_photo.jpg（範囲は data/sanpo_photo.json）
+  - 家から往復約20分の輪のコースを、まだ歩いていない道を多めに3案出す（時間は歩く速さ＋のぼり10mごとに1分）
+  - 歩いた道のまわりだけ、霧が晴れて本当の色になる
+  - 記録はこの端末の中だけ（localStorage "misakiWalk"）。道の表を作り直しても、歩いた道の場所（座標）から引き継ぐ
+  - 2026-12-17 /tougi（プロダクトデザイナー・位置情報エンジニア・安全とアクセシビリティ・本人役）の指摘を反映
+-->
+<style>
+  :root { --bg:#1d2733; --card:rgba(255,255,255,.97); --ink:#1f2328; --sub:#4a535c; --blue:#2f7cf6; --red:#c0392b; --orange:#b4520f; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); -webkit-tap-highlight-color:transparent; }
+  canvas#gl { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
+  .card { background:var(--card); border-radius:16px; box-shadow:0 4px 18px rgba(0,0,0,.22); }
+  button { font:inherit; border:0; border-radius:12px; cursor:pointer; color:var(--ink); }
+  #top { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 10px); display:flex; gap:8px; align-items:flex-start; pointer-events:none; }
+  #top > * { pointer-events:auto; }
+  #opened { padding:8px 12px; font-size:13px; line-height:1.35; }
+  #opened b { font-size:22px; }
+  #opened .bar { height:6px; background:#e6e9ee; border-radius:3px; margin-top:4px; width:170px; overflow:hidden; }
+  #opened .bar i { display:block; height:100%; background:linear-gradient(90deg,#f2b84b,#e8783c); width:0; transition:width 1.2s; }
+  #opened .next { font-size:13px; color:var(--sub); margin-top:3px; }
+  #menuBtn { margin-left:auto; width:48px; height:48px; font-size:22px; }
+  #guide { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 10px); padding:12px 16px; display:none; align-items:center; gap:14px; }
+  #gArrow { width:56px; height:56px; flex:none; display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:800; color:var(--blue); }
+  #gArrow svg { width:56px; height:56px; transition:transform .4s; }
+  #gT1 { font-size:24px; font-weight:800; line-height:1.2; }
+  #gT2 { font-size:14px; color:var(--sub); margin-top:2px; }
+  #sheet { position:fixed; left:0; right:0; bottom:0; padding:12px 12px calc(env(safe-area-inset-bottom) + 18px); }
+  #sheet .card { padding:14px; }
+  #sheet h2 { margin:0 0 2px; font-size:18px; }
+  #sheet .hint { font-size:13px; color:var(--sub); margin:0 0 10px; line-height:1.5; }
+  #choices { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+  .choice { display:flex; align-items:center; gap:10px; background:#f1f3f6; border:2px solid transparent; padding:8px 12px; text-align:left; border-radius:12px; min-height:60px; }
+  .choice.sel { border-color:var(--blue); background:#eaf2ff; }
+  .choice .l { flex:1; min-width:0; }
+  .choice .nm { font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .choice .lm { font-size:14px; line-height:1.35; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .choice .meta { font-size:13px; color:var(--sub); line-height:1.4; }
+  .choice .r { width:92px; flex:none; }
+  #resumeNew { display:none; background:none; color:var(--sub); text-decoration:underline; font-size:14px; padding:10px 0 0; }
+  .choice .r { text-align:right; white-space:nowrap; }
+  .choice .new { font-size:13px; font-weight:700; color:var(--orange); line-height:1.1; }
+  .choice .new b { font-size:20px; }
+  .choice .min { font-size:15px; font-weight:700; }
+  .row { display:flex; gap:8px; }
+  .primary { flex:1; background:var(--blue); color:#fff; font-weight:800; font-size:18px; padding:15px; }
+  .ghost { background:#eef1f5; padding:13px 14px; font-size:15px; }
+  #walkBar { display:none; }
+  #walkBar .prog { height:10px; background:#e6e9ee; border-radius:5px; overflow:hidden; margin:2px 0 10px; }
+  #walkBar .prog i { display:block; height:100%; background:var(--blue); width:0; }
+  #walkBar .stat { display:flex; justify-content:space-between; font-size:14px; color:var(--sub); margin-bottom:6px; }
+  #walkBar .stat b { color:var(--ink); font-size:17px; }
+  #walkBar .note { font-size:13px; color:var(--sub); margin-top:8px; }
+  #toast { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); padding:12px 18px; background:rgba(20,28,38,.9); color:#fff; border-radius:12px; font-size:15px; display:none; text-align:center; max-width:86vw; line-height:1.5; }
+  #recenter { position:fixed; right:12px; bottom:230px; width:52px; height:52px; font-size:22px; display:none; }
+  .modal { position:fixed; inset:0; background:rgba(15,22,30,.55); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal .card { width:100%; max-width:400px; padding:20px; max-height:90vh; overflow:auto; }
+  .modal h2 { margin:0 0 6px; font-size:21px; }
+  #summary .big { font-size:42px; font-weight:800; color:var(--orange); margin:2px 0 0; }
+  #summary .sub { color:var(--sub); font-size:14px; margin-bottom:10px; }
+  .modal ul { padding-left:20px; margin:10px 0 16px; font-size:15px; line-height:1.7; }
+  #menu button { display:block; width:100%; margin-top:8px; text-align:left; }
+  #menu .danger { color:var(--red); margin-top:22px; }
+  #menu p { font-size:13px; color:var(--sub); line-height:1.6; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; background:var(--bg); flex-direction:column; gap:8px; padding:20px; text-align:center; }
+  #credit { position:fixed; right:6px; bottom:calc(env(safe-area-inset-bottom) + 2px); font-size:10px; color:rgba(255,255,255,.85); text-shadow:0 0 3px #000; }
+  #credit a { color:inherit; }
+  body.walking #credit { pointer-events:none; bottom:calc(env(safe-area-inset-bottom) + 200px); }
+  @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:24px; right:452px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="gl" aria-label="三崎の地図。歩いた道のまわりだけ色が戻ります"></canvas>
+
+<div id="top">
+  <div id="opened" class="card" role="status">家から1kmの道<br><b id="pct">0%</b> ひらいた<div class="bar"><i id="pctBar"></i></div><div class="next" id="pctNext"></div></div>
+  <button id="menuBtn" class="card" aria-label="メニュー">⋯</button>
+</div>
+
+<div id="guide" class="card" aria-live="polite"><div id="gArrow" aria-hidden="true"></div><div><div id="gT1">場所をさがしています…</div><div id="gT2"></div></div></div>
+
+<div id="sheet">
+  <div class="card" id="planCard">
+    <h2 id="planTitle">今日のさんぽ</h2>
+    <p class="hint" id="planHint">家から出て、家に帰る輪のコースです。オレンジの数字は、まだ歩いていない道の割合です。</p>
+    <div id="choices" role="group" aria-label="コースの案"></div>
+    <div class="row">
+      <button class="primary" id="startBtn">歩きはじめる</button>
+      <button class="ghost" id="rerollBtn">別の3案</button>
+    </div>
+    <button id="resumeNew">この途中はやめて、新しく選ぶ</button>
+  </div>
+  <div class="card" id="walkBar">
+    <div class="stat"><span>のこり <b id="wLeft">0</b> m</span><span>新しくひらいた道 <b id="wNew">0</b> m</span></div>
+    <div class="prog"><i id="wProg"></i></div>
+    <div class="row">
+      <button class="ghost" id="blockBtn" style="flex:1">この道は通れない</button>
+      <button class="ghost" id="endBtn" style="flex:1">おわる</button>
+    </div>
+    <div class="row" id="backRow" style="display:none;margin-top:8px"><button class="primary" id="backBtn">コース選びに戻る</button></div>
+    <div class="note">画面は点けたままで。消えている間は道がひらきません。</div>
+  </div>
+</div>
+
+<button id="recenter" class="card" aria-label="いまの場所へ">◎</button>
+<div id="toast" role="status"></div>
+
+<div id="intro" class="modal" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="card">
+  <h2 id="introH" tabindex="-1">歩く前に</h2>
+  <ul>
+    <li><b>画面は点けたまま</b>にしてください。画面が消えている間は、場所が取れず道がひらきません。iPhone の「設定 → 画面表示と明るさ → 自動ロック」を「なし」にしておくと安心です。</li>
+    <li>前を見て歩いてください。曲がる手前で、画面をちらっと見るくらいで大丈夫です。</li>
+    <li>階段と、歩道の無い車道に気をつけて。通れない道があったら「この道は通れない」を押すと、次から出しません。</li>
+    <li>途中でやめても、歩いた道はひらいたまま残ります。</li>
+  </ul>
+  <button class="primary" id="introOk" style="width:100%">わかった、歩く</button>
+</div></div>
+
+<div id="summary" class="modal" role="dialog" aria-modal="true" aria-labelledby="sumH"><div class="card">
+  <h2 id="sumH" tabindex="-1">おかえりなさい</h2>
+  <div class="sub" id="sDate"></div>
+  <div>今日ひらいた新しい道</div>
+  <div class="big" id="sNew">0 m</div>
+  <ul id="sList"></ul>
+  <button class="primary" id="sClose" style="width:100%">今日ひらいた道を見る</button>
+</div></div>
+
+<div id="menu" class="modal" role="dialog" aria-modal="true" aria-labelledby="menuH"><div class="card">
+  <h2 id="menuH" tabindex="-1">メニュー</h2>
+  <button class="ghost" id="simBtn">早送りで試しに歩く（家の中で・記録しない）</button>
+  <button class="ghost" id="exportBtn">記録をファイルに書き出す</button>
+  <button class="ghost" id="importBtn">書き出した記録を読み込む</button>
+  <button class="ghost" id="closeMenu">とじる</button>
+  <p>記録はこの端末の中だけにあります。ホーム画面に置いて開くと、記録が消えにくくなります（Safari の共有ボタン →「ホーム画面に追加」）。</p>
+  <button class="ghost danger" id="resetBtn">歩いた記録を全部消す</button>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</div></div>
+
+<div id="loading"><div>三崎の地図を読み込んでいます…</div><div id="loadMsg" style="font-size:13px;opacity:.75"></div></div>
+<div id="credit">地形・写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a> ／ 道・建物：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+
+<script type="module">
+import * as THREE from "three";
+import { MapControls } from "three/addons/controls/MapControls.js";
+
+const $ = id => document.getElementById(id);
+const toast = (msg, ms = 2800) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); };
+const fail = msg => { $("loadMsg").textContent = msg; };
+const openModal = id => { $(id).style.display = "flex"; $(id).querySelector("h2")?.focus(); };
+const closeModal = id => { $(id).style.display = "none"; };
+
+// ---------- データ（並べて読む） ----------
+const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+const maybeJSON = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+let meta, heights, walk, home, buildings, photo, crop, places, shops;
+try {
+  [meta, heights, walk, home, buildings, photo, crop, places, shops] = await Promise.all([
+    getJSON("data/meta.json"),
+    fetch("data/height.bin").then(r => r.arrayBuffer()).then(b => new Float32Array(b)),
+    getJSON("data/walk_sanpo.json"),
+    maybeJSON("data/home.json"),
+    getJSON("data/buildings.json"),
+    new THREE.TextureLoader().loadAsync("data/sanpo_photo.jpg"),
+    getJSON("data/sanpo_photo.json"),
+    maybeJSON("data/places.json"), maybeJSON("data/shops.json"),
+  ]);
+} catch (e) { fail("読み込みに失敗しました。電波の良い所で、読み込み直してください。"); throw e; }
+if (!home) { fail("家の位置が見つかりません（data/home.json）。"); throw new Error("no home"); }
+photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 4;
+
+const HW = meta.hmap.w, HH = meta.hmap.h, X0 = meta.x0, Z0 = meta.z0, WID = meta.x1 - meta.x0, DEP = meta.z1 - meta.z0;
+const LL0 = meta.origin, LLc = Math.cos(LL0.lat * Math.PI / 180), mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360));
+const ll = (lat, lon) => ({ x: (lon - LL0.lon) * Math.PI / 180 * 6378137 * LLc, z: -(mercY(lat) - mercY(LL0.lat)) * 6378137 * LLc });
+function groundAt(x, z) {
+  const fx = (x - X0) / WID * (HW - 1), fz = (z - Z0) / DEP * (HH - 1);
+  if (fx < 0 || fz < 0 || fx > HW - 1 || fz > HH - 1) return 0;
+  const i = Math.min(Math.floor(fx), HW - 2), j = Math.min(Math.floor(fz), HH - 2), u = fx - i, v = fz - j, h = (a, b) => heights[b * HW + a];
+  return h(i, j) * (1 - u) * (1 - v) + h(i + 1, j) * u * (1 - v) + h(i, j + 1) * (1 - u) * v + h(i + 1, j + 1) * u * v;
+}
+const HX = home.x, HZ = home.z;
+
+// ---------- 道のつながり ----------
+const P = walk.p, E = walk.e, TY = walk.t, NN = P.length / 2, NE = E.length / 2;
+const px = i => P[2 * i], pz = i => P[2 * i + 1];
+const eLen = new Float32Array(NE), adj = Array.from({ length: NN }, () => []);
+for (let k = 0; k < NE; k++) { const a = E[2 * k], b = E[2 * k + 1]; eLen[k] = Math.hypot(px(a) - px(b), pz(a) - pz(b)); adj[a].push(k); adj[b].push(k); }
+const other = (k, n) => E[2 * k] === n ? E[2 * k + 1] : E[2 * k];
+const eMid = k => [(px(E[2 * k]) + px(E[2 * k + 1])) / 2, (pz(E[2 * k]) + pz(E[2 * k + 1])) / 2];
+const CELL = 50, grid = new Map(), gk = (cx, cz) => cx * 100003 + cz;
+for (let k = 0; k < NE; k++) {
+  const a = E[2 * k], b = E[2 * k + 1];
+  const cx0 = Math.floor(Math.min(px(a), px(b)) / CELL), cx1 = Math.floor(Math.max(px(a), px(b)) / CELL);
+  const cz0 = Math.floor(Math.min(pz(a), pz(b)) / CELL), cz1 = Math.floor(Math.max(pz(a), pz(b)) / CELL);
+  for (let cx = cx0; cx <= cx1; cx++) for (let cz = cz0; cz <= cz1; cz++) { const key = gk(cx, cz); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(k); }
+}
+function segDist(x, z, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; let t = L2 ? ((x - ax) * dx + (z - az) * dz) / L2 : 0; t = Math.max(0, Math.min(1, t)); return [Math.hypot(x - ax - t * dx, z - az - t * dz), t]; }
+function edgesNear(x, z, r) {
+  const out = [], cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), seen = new Set();
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of grid.get(gk(cx + i, cz + j)) || []) {
+    if (seen.has(k)) continue; seen.add(k);
+    const a = E[2 * k], b = E[2 * k + 1], [d, t] = segDist(x, z, px(a), pz(a), px(b), pz(b));
+    if (d < r) out.push([k, d, t]);
+  }
+  return out;
+}
+function nearestNode(x, z) { let best = -1, bd = 1e9; for (const [k] of edgesNear(x, z, 60)) for (const n of [E[2 * k], E[2 * k + 1]]) { const d = Math.hypot(px(n) - x, pz(n) - z); if (d < bd) { bd = d; best = n; } } return best; }
+function edgeAtXY(x, z) { let best = -1, bd = 2; for (const [k, d] of edgesNear(x, z, 2)) if (d < bd) { bd = d; best = k; } return best; }
+let homeNode = nearestNode(HX, HZ);
+{
+  const reach = n => { const seen = new Set([n]), q = [n]; while (q.length && seen.size < 400) { const c = q.pop(); for (const k of adj[c]) { const o = other(k, c); if (!seen.has(o)) { seen.add(o); q.push(o); } } } return seen.size; };
+  if (reach(homeNode) < 400) { let bd = 1e9; for (let n = 0; n < NN; n++) { const d = Math.hypot(px(n) - HX, pz(n) - HZ); if (d < bd && d < 120 && reach(n) >= 400) { bd = d; homeNode = n; } } }
+}
+const NEAR = [], nearSet = new Uint8Array(NE); let nearTotal = 0;
+for (let k = 0; k < NE; k++) { const [x, z] = eMid(k); if (Math.hypot(x - HX, z - HZ) < 1000) { NEAR.push(k); nearSet[k] = 1; nearTotal += eLen[k]; } }
+
+// ---------- 記録 ----------
+// 歩いた道は「道の番号」と「道のまん中の座標」の両方で残す。道の表を作り直しても座標から引き継ぐ。
+const KEY = "misakiWalk";
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fresh = () => ({ v: 2, ver: walk.ver, walkedXY: [], blockedXY: [], walks: [], recent: [], skipped: [], tracks: [], plan: null, active: null, hint: { opens: 0 } });
+let S;
+{
+  let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  S = raw && raw.v === 2 ? raw : fresh();
+  if (raw && raw.v === 2 && raw.ver !== walk.ver) { try { localStorage.setItem(KEY + ".bak", JSON.stringify(raw)); } catch {} S.ver = walk.ver; S.recent = []; S.skipped = []; S.plan = null; S.active = null; }
+  S.hint ??= { opens: 0 }; S.tracks ??= []; S.skipped ??= []; S.blockedXY ??= [];
+}
+const walked = new Uint8Array(NE), blocked = new Uint8Array(NE);
+for (const [x, z] of S.walkedXY) { const k = edgeAtXY(x, z); if (k >= 0) walked[k] = 1; }
+for (const [x, z] of S.blockedXY) { const k = edgeAtXY(x, z); if (k >= 0) blocked[k] = 1; }
+const xyOf = k => eMid(k).map(v => Math.round(v * 2) / 2);
+const save = () => {
+  if (typeof sim !== "undefined" && sim) return; // 早送りの間は保存しない
+  S.walkedXY = []; S.blockedXY = [];
+  for (let k = 0; k < NE; k++) { if (walked[k]) S.walkedXY.push(xyOf(k)); if (blocked[k]) S.blockedXY.push(xyOf(k)); }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast("記録を保存できませんでした（空き容量）"); }
+};
+navigator.storage?.persist?.().catch(() => {});
+const openedMeters = () => { let m = 0; for (const k of NEAR) if (walked[k]) m += eLen[k]; return m; };
+// 歩く速さ（分速 m）：3回分の記録がたまったら、その真ん中の値を使う
+function pace() {
+  const v = S.walks.filter(w => w.min >= 8 && w.done >= 600).map(w => w.done / w.min).sort((a, b) => a - b);
+  return v.length >= 3 ? Math.max(55, Math.min(90, v[v.length >> 1])) : 72;
+}
+const isNight = () => { const h = new Date().getHours(); return h >= 17 || h < 6; };
+
+// ---------- コースを作る ----------
+let seed = (Date.now() ^ 0x9e3779b9) >>> 0;
+const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+function dijkstra(src, dst, cost) {
+  const dist = new Float64Array(NN).fill(Infinity), prevE = new Int32Array(NN).fill(-1), heap = [[0, src]]; dist[src] = 0;
+  const push = it => { heap.push(it); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  while (heap.length) {
+    const [d, n] = pop(); if (n === dst) break; if (d > dist[n]) continue;
+    if (Math.hypot(px(n) - HX, pz(n) - HZ) > 1100) continue;
+    for (const k of adj[n]) { const c = cost(k); if (c === Infinity) continue; const o = other(k, n), nd = d + c; if (nd < dist[o]) { dist[o] = nd; prevE[o] = k; push([nd, o]); } }
+  }
+  if (dist[dst] === Infinity) return null;
+  const path = []; let n = dst; while (n !== src) { const k = prevE[n]; path.push(k); n = other(k, n); } return path.reverse();
+}
+const TF0 = [1, 1.5, 1.6, 1.3, 1];
+const nodeHc = new Float32Array(NN).fill(NaN), nodeH = n => isNaN(nodeHc[n]) ? (nodeHc[n] = groundAt(px(n), pz(n))) : nodeHc[n];
+const setOf = lists => { const s = new Uint8Array(NE); for (const c of lists) for (const k of c) s[k] = 1; return s; };
+function measure(edges) {
+  let L = 0, newM = 0, dup = 0, climb = 0, steps = 0, big = 0, n = homeNode, prevT = -1; const cnt = new Map();
+  for (const k of edges) {
+    L += eLen[k]; cnt.set(k, (cnt.get(k) || 0) + 1);
+    const o = other(k, n), d = nodeH(o) - nodeH(n); if (d > 0 && TY[k] !== 4) climb += d; n = o;
+    if (TY[k] === 1 && prevT !== 1) steps++; if (TY[k] === 2) big += eLen[k]; prevT = TY[k];
+  }
+  for (const [k, c] of cnt) { if (!walked[k]) newM += eLen[k]; if (c > 1) dup += eLen[k] * (c - 1); }
+  return { L, newM, dup, climb, steps, big, min: L / pace() + climb / 10 };
+}
+function loopOnce(ctx, th, th2, r1, r2) {
+  const A = nearestNode(HX + r1 * Math.cos(th), HZ + r1 * Math.sin(th)), B = nearestNode(HX + r2 * Math.cos(th2), HZ + r2 * Math.sin(th2));
+  if (A < 0 || B < 0 || A === B) return null;
+  const noise = new Map(), used = new Uint8Array(NE), night = isNight();
+  const TF = [1, night ? 3 : 1.5, 1.6, night ? 2 : 1.3, 1];
+  const cost = k => { if (blocked[k]) return Infinity; if (!noise.has(k)) noise.set(k, 0.75 + rnd() * 0.5);
+    return eLen[k] * noise.get(k) * TF[TY[k]] * (walked[k] ? 1.8 : 1) * (ctx.rec[k] ? 1.3 : 1) * (ctx.skip[k] ? 1.15 : 1) * (ctx.avoid[k] ? 1.4 : 1) * (used[k] ? 9 : 1); };
+  const edges = [];
+  for (const [s, t] of [[homeNode, A], [A, B], [B, homeNode]]) { const p = dijkstra(s, t, cost); if (!p) return null; for (const k of p) { edges.push(k); used[k] = 1; } }
+  const m = measure(edges); let recM = 0, avM = 0; for (const k of new Set(edges)) { if (ctx.rec[k]) recM += eLen[k]; if (ctx.avoid[k]) avM += eLen[k]; }
+  const score = m.newM / m.L * 1.2 - Math.abs(m.min - 20) / 20 * 1.6 - m.dup / m.L * 1.5 - recM / m.L * 0.8 - avM / m.L * 2 - m.big / m.L * 0.5;
+  return { edges, ...m, score };
+}
+function makeLoop(ctx, lo, hi) {
+  const th = rnd() * Math.PI * 2, sgn = rnd() < .5 ? -1 : 1, r1 = 330 + rnd() * 200, r2 = 330 + rnd() * 200, th2 = th + sgn * (0.9 + rnd() * 0.8);
+  let sc = 1, c = null;
+  for (let t = 0; t < 3; t++) { c = loopOnce(ctx, th, th2, r1 * sc, r2 * sc); if (!c || c.min <= hi) break; sc *= Math.pow(20 / c.min, 1.1); }
+  return c && c.min >= lo && c.min <= hi ? c : null;
+}
+function toPolyline(edges) { const pts = [[px(homeNode), pz(homeNode)]], nodes = [homeNode]; let n = homeNode; for (const k of edges) { n = other(k, n); pts.push([px(n), pz(n)]); nodes.push(n); } return [pts, nodes]; }
+// 行き先の手がかり：コースのそばを通る名所・お店（家から150m以内のものはいつも通るので外す）
+const MARKS = [...(places || []).map(p => ({ ...p, w: 2 })), ...(shops || []).map(p => ({ ...p, w: 1 }))].filter(p => Math.hypot(p.x - HX, p.z - HZ) > 150);
+function describe(c) {
+  const [pts, nodes] = toPolyline(c.edges); c.pts = pts; c.nodes = nodes;
+  const dirs = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"];
+  let far = 0, fx = 0, fz = 0; for (const [x, z] of pts) { const d = Math.hypot(x - HX, z - HZ); if (d > far) { far = d; fx = x; fz = z; } }
+  c.dir = dirs[((Math.round(Math.atan2(fz - HZ, fx - HX) / (Math.PI / 4)) % 8) + 8) % 8];
+  const found = [];
+  for (const m of MARKS) { let d = 1e9; for (let i = 0; i < pts.length; i += 2) d = Math.min(d, Math.hypot(pts[i][0] - m.x, pts[i][1] - m.z)); if (d < 45) found.push({ m, s: m.w * 100 - d + Math.hypot(m.x - HX, m.z - HZ) * 0.05 }); }
+  found.sort((a, b) => b.s - a.s); c.marks = found.map(f => `${f.m.name.replace(/（.*?）/g, "")}の近く`);
+  let sea = 0; for (let i = 1; i < pts.length; i++) if (groundAt(pts[i][0], pts[i][1]) < 4) sea += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let top = 0; for (const n of nodes) top = Math.max(top, nodeH(n));
+  c.tag = sea > 250 ? "港・海ぞいを歩く" : top > 35 ? `高台（${Math.round(top)}m）を通る` : "路地をめぐる";
+  c.mark = c.marks[0] || c.tag;
+  c.min = Math.round(c.min); c.climb = Math.round(c.climb);
+  return c;
+}
+const idle = () => new Promise(r => setTimeout(r, 0));
+async function makeChoices(avoidPrev) {
+  const ctx = { rec: setOf(S.recent.slice(-8)), skip: setOf(S.skipped.slice(-9)), avoid: setOf((avoidPrev || []).map(c => c.edges)) };
+  const cands = [], t0 = performance.now();
+  for (const [lo, hi] of [[17, 23], [15, 26]]) {
+    for (let i = 0; i < 160 && (cands.length < 40 || performance.now() - t0 < 300) && performance.now() - t0 < 3000; i++) { const c = makeLoop(ctx, lo, hi); if (c) cands.push(c); if (i % 8 === 7) await idle(); }
+    if (cands.length >= 3) break;
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const pick = [];
+  for (const c of cands) { if (pick.length >= 3) break; const s = new Set(c.edges); if (pick.every(p => { let ov = 0; for (const k of p.edges) if (s.has(k)) ov += eLen[k]; return ov / p.L < 0.35; })) pick.push(c); }
+  for (const c of cands) { if (pick.length >= 3) break; if (!pick.includes(c)) pick.push(c); }
+  return dedupeMarks(pick.map(describe));
+}
+function dedupeMarks(out) { const used = new Set(); for (const c of out) { c.mark = c.marks.find(m => !used.has(m)) || c.tag; used.add(c.mark); } return out; } // 3案で同じ名前を出さない
+
+// ---------- 3D の画面 ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true });
+const fullPR = Math.min(devicePixelRatio, 2); renderer.setPixelRatio(fullPR);
+const scene = new THREE.Scene(); const SKY = new THREE.Color(0xcfe6f3); scene.background = SKY;
+const camera = new THREE.PerspectiveCamera(50, 1, 2, 20000);
+const controls = new MapControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = 1.25; controls.minDistance = 80; controls.maxDistance = 2600; controls.screenSpacePanning = false;
+const H0 = groundAt(HX, HZ);
+controls.target.set(HX, H0, HZ); camera.position.set(HX + 300, H0 + 900, HZ + 700);
+renderer.domElement.addEventListener("webglcontextlost", e => { e.preventDefault(); saveActive(); toast("画面の描画が止まりました。読み込み直すと続きから歩けます", 8000); });
+
+const RS = 2400, RN = 1200, RX0 = HX - RS / 2, RZ0 = HZ - RS / 2;
+const revCv = document.createElement("canvas"); revCv.width = revCv.height = RN;
+const rctx = revCv.getContext("2d");
+const revTex = new THREE.CanvasTexture(revCv); revTex.colorSpace = THREE.NoColorSpace; revTex.minFilter = THREE.LinearFilter;
+const toR = (x, z) => [(x - RX0) / RS * RN, (z - RZ0) / RS * RN];
+function revealEdges(list) {
+  rctx.globalCompositeOperation = "lighter"; rctx.lineCap = "round";
+  for (const [w, a] of [[30, .28], [22, .3], [14, .5]]) {
+    rctx.strokeStyle = `rgba(255,255,255,${a})`; rctx.lineWidth = w; rctx.beginPath();
+    for (const k of list) { rctx.moveTo(...toR(px(E[2 * k]), pz(E[2 * k]))); rctx.lineTo(...toR(px(E[2 * k + 1]), pz(E[2 * k + 1]))); }
+    rctx.stroke();
+  }
+  revTex.needsUpdate = true; dirty = true;
+}
+function revealDot(x, z, r) { const [cx, cz] = toR(x, z), rr = r / RS * RN; const g = rctx.createRadialGradient(cx, cz, 0, cx, cz, rr); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); rctx.globalCompositeOperation = "lighter"; rctx.fillStyle = g; rctx.beginPath(); rctx.arc(cx, cz, rr, 0, 7); rctx.fill(); revTex.needsUpdate = true; dirty = true; }
+function redrawReveal() { rctx.globalCompositeOperation = "source-over"; rctx.fillStyle = "#000"; rctx.fillRect(0, 0, RN, RN); revealDot(HX, HZ, 70); const l = []; for (let k = 0; k < NE; k++) if (walked[k]) l.push(k); revealEdges(l); }
+let dirty = true;
+redrawReveal();
+
+const common = { uRev: { value: revTex }, uR: { value: new THREE.Vector3(RX0, RZ0, RS) }, uHome: { value: new THREE.Vector2(HX, HZ) }, uSky: { value: SKY }, uT: { value: 0 }, uFlash: { value: new THREE.Vector3(0, 0, -1) } };
+const fogGLSL = `
+  uniform sampler2D uRev; uniform vec3 uR; uniform vec2 uHome; uniform vec3 uSky; uniform float uT; uniform vec3 uFlash;
+  float revAt(vec2 w){ vec2 uv=(w-uR.xy)/uR.z; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) return 0.; return clamp(texture2D(uRev, vec2(uv.x,1.-uv.y)).r,0.,1.); }
+  vec3 fogMix(vec3 c, vec2 w){
+    float r = smoothstep(0.08, 0.75, revAt(w));
+    float l = dot(c, vec3(.299,.587,.114));
+    vec3 mist = vec3(.50,.56,.64)*(.72+.38*l);
+    vec3 o = mix(mist, c, r);
+    float edge = r*(1.-r)*4.; o += vec3(.45,.28,.06)*edge*.45;
+    if (uFlash.z > 0.) { float d = length(w-uFlash.xy); o += vec3(1.,.8,.4)*uFlash.z*smoothstep(60.,0.,d)*.6; }
+    float far = smoothstep(950., 1200., length(w-uHome));
+    return mix(o, uSky, far);
+  }`;
+const gGeo = new THREE.PlaneGeometry(RS, RS, 300, 300); gGeo.rotateX(-Math.PI / 2); gGeo.translate(HX, 0, HZ);
+{ const pos = gGeo.attributes.position, uv = gGeo.attributes.uv; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); pos.setY(i, groundAt(x, z)); uv.setXY(i, (x - crop.x0) / crop.size, 1 - (z - crop.z0) / crop.size); } gGeo.computeVertexNormals(); }
+const gMat = new THREE.ShaderMaterial({
+  uniforms: { ...common, uPhoto: { value: photo } },
+  vertexShader: `varying vec2 vUv; varying vec3 vW; varying vec3 vN; void main(){ vUv=uv; vW=position; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: fogGLSL + `uniform sampler2D uPhoto; varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+    void main(){ vec3 c = texture2D(uPhoto, vUv).rgb; float sh = .82 + .18*dot(normalize(vN), normalize(vec3(-.4,1.,.3)));
+      c = pow(c, vec3(.92))*sh*1.12; gl_FragColor = vec4(fogMix(c, vW.xz),1.);
+      #include <colorspace_fragment>
+    }`,
+});
+scene.add(new THREE.Mesh(gGeo, gMat));
+{
+  const pos = [];
+  for (const [h, q] of buildings) {
+    const n = q.length / 2 - 1; if (n < 3) continue;
+    if (Math.hypot(q[0] - HX, q[1] - HZ) > 1180) continue;
+    let base = 1e9; for (let i = 0; i < n; i++) base = Math.min(base, groundAt(q[2 * i], q[2 * i + 1]));
+    const top = base + Math.max(3, h);
+    for (let i = 0; i < n; i++) { const ax = q[2 * i], az = q[2 * i + 1], bx = q[2 * i + 2], bz = q[2 * i + 3]; pos.push(ax, base - 2, az, bx, base - 2, bz, bx, top, bz, ax, base - 2, az, bx, top, bz, ax, top, az); }
+    const ct = []; for (let i = 0; i < n; i++) ct.push(new THREE.Vector2(q[2 * i], q[2 * i + 1]));
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(ct, [])) pos.push(ct[a].x, top, ct[a].y, ct[b].x, top, ct[b].y, ct[c].x, top, ct[c].y);
+  }
+  const bGeo = new THREE.BufferGeometry(); bGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); bGeo.computeVertexNormals();
+  const bMat = new THREE.ShaderMaterial({ uniforms: common, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vW; varying vec3 vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: fogGLSL + `varying vec3 vW; varying vec3 vN; void main(){ vec3 n=normalize(vN); float s = abs(n.y)>.5 ? 1. : .72 + .2*abs(dot(n.xz, normalize(vec2(-.6,.8))));
+      vec3 c = vec3(.93,.91,.88)*s; gl_FragColor = vec4(fogMix(c, vW.xz),1.);
+      #include <colorspace_fragment>
+    }` });
+  scene.add(new THREE.Mesh(bGeo, bMat));
+}
+
+// コースの線：これからの道は青に白い矢じり、歩いた所は灰色の破線
+let courseMesh = null, courseL = 0;
+const cUni = { uW: { value: 6 }, uProg: { value: 0 }, uT: common.uT };
+function buildRibbon(pts) {
+  const cs = [], sd = [], dd = [], ss = [], dense = [];
+  for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 4)); for (let s = (i === 1 ? 0 : 1); s <= n; s++) dense.push([ax + (bx - ax) * s / n, az + (bz - az) * s / n]); }
+  const ds = [0]; for (let i = 1; i < dense.length; i++) ds.push(ds[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]));
+  const idx = [];
+  for (let i = 0; i < dense.length; i++) {
+    const a = dense[Math.max(0, i - 1)], b = dense[Math.min(dense.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const y = groundAt(dense[i][0], dense[i][1]) + 1.5;
+    for (const s of [-1, 1]) { cs.push(dense[i][0], y, dense[i][1]); sd.push(-tz * s, tx * s); dd.push(ds[i]); ss.push(s); }
+    if (i) { const o = 2 * i; idx.push(o - 2, o - 1, o, o - 1, o + 1, o); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(cs, 3)); g.setAttribute("aSide", new THREE.Float32BufferAttribute(sd, 2));
+  g.setAttribute("aD", new THREE.Float32BufferAttribute(dd, 1)); g.setAttribute("aS", new THREE.Float32BufferAttribute(ss, 1)); g.setIndex(idx);
+  return [g, ds[ds.length - 1]];
+}
+const ribbonVS = `attribute vec2 aSide; attribute float aD; attribute float aS; uniform float uW; uniform float uScale; varying float vD; varying float vS;
+  void main(){ vD=aD; vS=aS; vec3 p=position+vec3(aSide.x,0.,aSide.y)*uW*uScale; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`;
+function setCourse(pts) {
+  if (courseMesh) { scene.remove(courseMesh); courseMesh.children[0].geometry.dispose(); }
+  const [g, L] = buildRibbon(pts); courseL = L;
+  const under = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...cUni, uScale: { value: 1.7 } }, vertexShader: ribbonVS, transparent: true, depthTest: false,
+    fragmentShader: `uniform float uProg; uniform float uW; varying float vD; void main(){ if (vD < uProg && fract(vD/(uW*4.)) > .6) discard; gl_FragColor=vec4(1.,1.,1.,.95); }` }));
+  const top = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...cUni, uScale: { value: 1 } }, vertexShader: ribbonVS, transparent: true, depthTest: false,
+    fragmentShader: `uniform float uProg; uniform float uT; uniform float uW; varying float vD; varying float vS;
+      void main(){ vec3 c = vec3(.18,.49,.96);
+        float v = abs(vS); float ch = fract((vD - v*uW*1.2 - uT*18.)/(uW*5.));
+        if (ch < .22) c = mix(c, vec3(1.), .55);
+        if (vD < uProg) { if (fract(vD/(uW*4.)) > .6) discard; c = vec3(.45,.5,.58); }
+        gl_FragColor = vec4(c, 1.); }` }));
+  under.renderOrder = 10; top.renderOrder = 11;
+  courseMesh = new THREE.Group(); courseMesh.add(under, top); scene.add(courseMesh); dirty = true;
+}
+const mk = (geo, color) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true }));
+const homePin = new THREE.Group();
+{ const pole = mk(new THREE.CylinderGeometry(.06, .06, 1.6, 8), 0xffffff); pole.position.y = .8; const ball = mk(new THREE.SphereGeometry(.42, 20, 14), 0xd93a2b); ball.position.y = 1.8;
+  homePin.add(pole, ball); homePin.children.forEach(m => m.renderOrder = 20); homePin.position.set(HX, H0, HZ); scene.add(homePin); }
+const me = new THREE.Group();
+{ const ring = mk(new THREE.CircleGeometry(.62, 32), 0xffffff); ring.rotation.x = -Math.PI / 2; const dot = mk(new THREE.CircleGeometry(.46, 32), 0x2f7cf6); dot.rotation.x = -Math.PI / 2; dot.position.y = .01;
+  const cone = mk(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.35, -.55), new THREE.Vector2(0, -1.25), new THREE.Vector2(.35, -.55)])), 0x2f7cf6); cone.rotation.x = -Math.PI / 2; cone.material.opacity = .7;
+  me.add(ring, dot, cone); me.children.forEach(m => m.renderOrder = 21); me.visible = false; scene.add(me); }
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 58 : 45; camera.updateProjectionMatrix(); dirty = true; }
+addEventListener("resize", resize); resize();
+let follow = false, camGoal = null, heading = 0;
+controls.addEventListener("start", () => { if (mode === "walk") { follow = false; $("recenter").style.display = "block"; } camGoal = null; });
+controls.addEventListener("change", () => dirty = true);
+const clock = new THREE.Clock(); let lastDraw = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // 歩いている間は電池と熱のために、こま数を約20に落とす
+  if (mode === "walk" && now - lastDraw < 48 && !dirty) return;
+  const dt = Math.min(clock.getDelta(), .1); common.uT.value += dt; lastDraw = now; dirty = false;
+  const camD = camera.position.distanceTo(controls.target);
+  cUni.uW.value = THREE.MathUtils.clamp(camD * 0.0075, 2.2, 14);
+  const sc = THREE.MathUtils.clamp(camD * 0.022, 4, 40); homePin.scale.setScalar(sc); me.scale.setScalar(sc * .8);
+  if (common.uFlash.value.z > 0) common.uFlash.value.z = Math.max(0, common.uFlash.value.z - dt * 1.5);
+  if (follow && me.visible) {
+    const t = me.position, d = 420, tilt = 0.62;
+    const want = new THREE.Vector3(t.x - Math.sin(heading) * d * Math.sin(tilt), t.y + d * Math.cos(tilt), t.z + Math.cos(heading) * d * Math.sin(tilt));
+    controls.target.lerp(t, 1 - Math.exp(-dt * 3)); camera.position.lerp(want, 1 - Math.exp(-dt * 2));
+  } else if (camGoal) {
+    controls.target.lerp(camGoal.t, 1 - Math.exp(-dt * 2.5)); camera.position.lerp(camGoal.p, 1 - Math.exp(-dt * 2.5));
+    if (camera.position.distanceTo(camGoal.p) < 2) camGoal = null;
+  }
+  controls.update(); renderer.render(scene, camera);
+}
+function frameCourse(c) {
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9; for (const [x, z] of c.pts) { minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
+  const span0 = Math.max(maxx - minx, maxz - minz), cx = (minx + maxx) / 2, cz = (minz + maxz) / 2 + (innerWidth < 700 ? span0 * 0.45 : 0), span = Math.max(maxx - minx, (maxz - minz) * 1.2, 500);
+  const d = span * (innerWidth < innerHeight ? 2.1 : 1.25), y = groundAt(cx, cz);
+  camGoal = { t: new THREE.Vector3(cx, y, cz), p: new THREE.Vector3(cx, y + d * .82, cz + d * .55) };
+}
+
+// ---------- 今日の3案 ----------
+let choices = [], cur = 0, mode = "plan";
+const fmtM = m => m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`;
+function updateOpened() {
+  const o = openedMeters(), p = o / nearTotal * 100;
+  $("pct").textContent = (p < 10 ? p.toFixed(1) : Math.round(p)) + "%"; $("pctBar").style.width = Math.min(100, p) + "%";
+  const step = p < 10 ? 1 : 5, goal = (Math.floor(p / step) + 1) * step;
+  $("pctNext").textContent = p >= 100 ? "ぜんぶ ひらきました" : `次の ${goal}% まで あと ${fmtM(goal / 100 * nearTotal - o)}`;
+}
+function renderChoices() {
+  const names = ["A", "B", "C"], pcts = choices.map(c => Math.round(c.newM / c.L * 100));
+  const same = Math.max(...pcts) - Math.min(...pcts) < 10;
+  $("choices").innerHTML = choices.map((c, i) => `<button class="choice${i === cur ? " sel" : ""}" data-i="${i}" aria-pressed="${i === cur}">
+    <div class="l"><div class="nm">${names[i]}・${c.dir}へ</div><div class="lm">${c.mark}</div>
+    <div class="meta">${(c.L / 1000).toFixed(1)}km・のぼり${c.climb}m${c.steps ? `・階段${c.steps}` : ""}</div></div>
+    <div class="r"><div class="min">約${c.min}分</div>${same ? "" : `<div class="new">新しい道 <b>${pcts[i]}</b>%</div>`}</div></button>`).join("");
+  $("choices").querySelectorAll(".choice").forEach(b => b.onclick = () => { cur = +b.dataset.i; renderChoices(); showChoice(); });
+  const tips = [];
+  if (S.hint.opens < 3) tips.push("歩いた道のまわりだけ、地図の色が戻ります。");
+  if (same) tips.push(Math.min(...pcts) >= 95 ? "どれも初めての道ばかりです。行き先で選んでください。" : "新しい道はどれも同じくらい。行き先で選んでください。");
+  if (isNight()) tips.push("暗い時間なので、階段を少なめにしています。");
+  $("planHint").textContent = tips.join(""); $("planHint").style.display = tips.length ? "block" : "none";
+}
+function showChoice() { const c = choices[cur]; if (!c) return; setCourse(c.pts); cUni.uProg.value = 0; frameCourse(c); S.plan = { date: today(), list: choices.map(c => c.edges), cur }; save(); }
+let busy = false;
+async function newChoices(avoidPrev) {
+  if (busy) return; busy = true; $("startBtn").disabled = $("rerollBtn").disabled = true; $("planTitle").textContent = "コースを考えています…";
+  choices = await makeChoices(avoidPrev); cur = 0;
+  busy = false; $("startBtn").disabled = $("rerollBtn").disabled = false; $("planTitle").textContent = "今日のさんぽ";
+  if (!choices.length) { toast("コースが作れませんでした。読み込み直してください。"); return; }
+  renderChoices(); showChoice();
+}
+function fromEdges(edges) { return describe({ edges, ...measure(edges) }); }
+$("rerollBtn").onclick = () => { const prev = choices; S.skipped.push(...prev.map(c => c.edges)); S.skipped = S.skipped.slice(-9); newChoices(prev); };
+
+// ---------- 歩く ----------
+let watchId = null, wakeLock = null, prog = 0, walkNew = 0, turns = [], dense = [], sim = null, walkStart = 0;
+let lastFix = null, gotFix = false, misses = 0, offCourse = false, offCount = 0, badAcc = 0, errShown = false, openedAtStart = 0;
+let trailM = 0, lastSavedProg = 0, walkedAtStart = null, cover = new Map(), courseSet = new Set(), track = [], lastSaveActive = 0, lastFixAt = 0;
+const ARROW = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 6 L46 26 H34 V50 H22 V26 H10 Z" fill="currentColor"/></svg>`;
+function setGuide(rot, t1, t2) {
+  const a = $("gArrow");
+  if (typeof rot === "number") { if (!a.querySelector("svg")) a.innerHTML = ARROW; a.querySelector("svg").style.transform = `rotate(${rot}deg)`; }
+  else a.textContent = rot;
+  $("gT1").textContent = t1; $("gT2").textContent = t2 || "";
+}
+function prepareGuide(c) {
+  dense = []; const ds = [];
+  const pts = c.pts, nodeAtPt = [];
+  for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 3)); for (let s = (i === 1 ? 0 : 1); s <= n; s++) dense.push([ax + (bx - ax) * s / n, az + (bz - az) * s / n]); }
+  for (let i = 0; i < dense.length; i++) ds.push(i ? ds[i - 1] + Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]) : 0);
+  dense.forEach((p, i) => p[2] = ds[i]);
+  // 節点ごとの距離
+  const nd = [0]; for (let i = 1; i < pts.length; i++) nd.push(nd[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const at = d => { let lo = 0, hi = dense.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (dense[m][2] < d) lo = m + 1; else hi = m; } return dense[lo]; };
+  const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const norm = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  // 曲がり角は「分かれ道」（3本以上つながる所）だけで言う。行き止まりで戻る所は「引き返す」
+  turns = [];
+  for (let i = 1; i < c.nodes.length - 1; i++) {
+    const n = c.nodes[i], d = nd[i]; if (d < 8 || d > courseL - 8) continue;
+    const inA = ang(at(Math.max(0, d - 12)), at(d)), outA = ang(at(d), at(Math.min(courseL, d + 12))), da = norm(outA - inA);
+    const deg = adj[n].filter(k => !blocked[k]).length;
+    if (Math.abs(da) > 2.8) { turns.push({ d, da, back: true }); continue; }
+    if (deg < 3) continue;
+    // まっすぐ先に、コースでない道があるか（迷いやすい分かれ道）
+    const prevN = c.nodes[i - 1], nextN = c.nodes[i + 1];
+    let straightOther = false;
+    for (const k of adj[n]) { const o = other(k, n); if (o === prevN || o === nextN) continue; const a2 = Math.atan2(pz(o) - pz(n), px(o) - px(n)); if (Math.abs(norm(a2 - inA)) < 0.6) straightOther = true; }
+    if (Math.abs(da) >= 0.52 || straightOther) { const last = turns[turns.length - 1]; if (last && d - last.d < 10) continue; turns.push({ d, da }); }
+  }
+}
+function saveActive() {
+  if (mode !== "walk" || sim) return;
+  S.active = { date: today(), at: Date.now(), edges: choices[cur].edges, prog, walkNew, walkStart, openedAtStart, track: track.slice(-400) };
+  save();
+}
+function startWalk(useSim, resume) {
+  const c = choices[cur]; if (!c) return;
+  if (!useSim && !("geolocation" in navigator)) { toast("この端末では場所が取れません"); return; }
+  mode = "walk"; document.body.classList.add("walking");
+  prog = resume?.prog || 0; walkNew = resume?.walkNew || 0; walkStart = resume?.walkStart || Date.now(); openedAtStart = resume?.openedAtStart ?? openedMeters();
+  track = resume?.track || []; trailM = resume ? 1e9 : 0; lastFix = null; gotFix = !!resume; misses = 0; offCourse = false; offCount = 0; badAcc = 0; errShown = false;
+  walkedAtStart = walked.slice(); cover = new Map(); courseSet = new Set(c.edges);
+  prepareGuide(c); cUni.uProg.value = prog;
+  $("planCard").style.display = "none"; $("walkBar").style.display = "block"; $("guide").style.display = "flex"; $("top").style.display = "none"; $("backRow").style.display = "none";
+  renderer.setPixelRatio(1); resize();
+  setGuide("…", "場所をさがしています…", "空の見える所で少し待ってください");
+  updateBar(); follow = true; heading = dirAt(prog);
+  if (useSim) { sim = { d: prog }; toast("早送りで歩きます（記録には残りません）"); }
+  else { watchGeo(); requestWake(); }
+}
+function watchGeo() {
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(onFix, onGeoErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function requestWake() { navigator.wakeLock?.request("screen").then(l => wakeLock = l).catch(() => { if (!errShown && $("backRow").style.display === "none") toast("画面が自動で消えないよう、自動ロックを「なし」にしてください", 5000); }); }
+function problem(t1, t2) { setGuide("!", t1, t2); $("backRow").style.display = "flex"; }
+function onGeoErr(err) {
+  if (err.code === 1) { stopWalkIO(); problem("場所の使用が許可されていません", "設定 → プライバシーとセキュリティ → 位置情報サービス → Safari のWebサイト を「使用中のみ」に"); return; }
+  if (!gotFix && !errShown) { errShown = true; problem("場所が取れません", "空の見える所で少し待つか、コース選びに戻ってください"); }
+}
+function dirAt(d) { let i = 0; while (i < dense.length - 1 && dense[i][2] < d) i++; const a = dense[Math.max(0, i - 3)], b = dense[Math.min(dense.length - 1, i + 3)]; return Math.atan2(b[0] - a[0], -(b[1] - a[1])); }
+function onFix(pos) {
+  const { latitude, longitude, accuracy, speed } = pos.coords;
+  const { x, z } = ll(latitude, longitude); lastFixAt = Date.now();
+  if (Math.hypot(x - HX, z - HZ) > 1500) { problem("家から遠いようです", "この地図は三崎の家のまわりだけです"); return; }
+  if (accuracy > 500) { if (++badAcc >= 3) problem("場所がおおまかにしか取れません", "設定 → プライバシーとセキュリティ → 位置情報サービス → Safari のWebサイト →「正確な位置情報」をオンに"); return; }
+  badAcc = 0;
+  if (accuracy > 40) { if (!gotFix) setGuide("…", "場所をさがしています…", `いまの精度 約${Math.round(accuracy)}m`); return; }
+  $("backRow").style.display = "none";
+  step(x, z, accuracy, speed);
+}
+function step(x, z, acc, speed) {
+  const y = groundAt(x, z); me.position.set(x, y, z); me.visible = true; dirty = true;
+  if (!gotFix) { // 最初の位置：コースのいちばん近い所を起点にする（家の前は始まりの側）
+    gotFix = true; let bs = null;
+    for (const p of dense) if (Math.hypot(p[0] - x, p[1] - z) < 40 && (!bs || p[2] < bs[2])) bs = p;
+    if (bs && bs[2] < courseL - 60) prog = Math.max(prog, bs[2]);
+  }
+  // 動いた分（GPSの揺れを数えない）
+  let moved = 0;
+  if (!lastFix) lastFix = [x, z];
+  else { const m = Math.hypot(x - lastFix[0], z - lastFix[1]); if (m > Math.max(3, acc * 0.5)) { moved = Math.min(m, 40); trailM += moved; if (speed == null || speed > 0.5) { heading = Math.atan2(x - lastFix[0], -(z - lastFix[1])); me.rotation.y = -heading; } lastFix = [x, z]; } }
+  if (moved && !sim) { const t = track[track.length - 1]; if (!t || Math.hypot(t[0] - x, t[1] - z) >= 5) track.push([Math.round(x), Math.round(z), Math.round(acc), Math.round((Date.now() - walkStart) / 1000)]); }
+  // コース上の進み具合（進みすぎに罰をつけて、いちばん近い点を選ぶ）
+  const progBefore = prog; let best = null, bscore = 1e9;
+  for (const p of dense) { if (p[2] < prog - 30 || p[2] > prog + 400) continue; const d = Math.hypot(p[0] - x, p[1] - z); if (d >= 25) continue; const s = d + 0.15 * Math.max(0, p[2] - prog - 10); if (s < bscore) { bscore = s; best = p; } }
+  if (best) { misses = 0; if (best[2] > prog) prog = best[2]; }
+  else if (++misses >= 5) { let gb = null, gd = 15; for (const p of dense) { if (!(p[2] < courseL * 0.5 || prog > courseL * 0.5)) continue; const d = Math.hypot(p[0] - x, p[1] - z); if (d < gd) { gd = d; gb = p; } } if (gb) { prog = gb[2]; misses = 0; } }
+  // 逆回りで歩きはじめた人：歩いた分だけ終わりの側にいたら、コースの向きを入れ替える
+  if (prog < 30 && trailM > 40 && trailM < 300) {
+    let rb = null, rd = 15; for (const p of dense) { if (p[2] < courseL * 0.6) continue; const d = Math.hypot(p[0] - x, p[1] - z); if (d < rd) { rd = d; rb = p; } }
+    if (rb && Math.abs(courseL - rb[2] - trailM) < Math.max(40, trailM * 0.5)) {
+      const c = choices[cur], r = { ...c, pts: c.pts.slice().reverse(), nodes: c.nodes.slice().reverse(), edges: c.edges.slice().reverse() };
+      choices[cur] = r; setCourse(r.pts); prepareGuide(r); prog = Math.max(0, courseL - rb[2]); misses = 0;
+      toast("逆回りで歩いていますね。向きを入れ替えました", 3500);
+    }
+  }
+  cUni.uProg.value = prog;
+  // 歩いた道を塗る（精度15m以内の位置だけ。コースの道を先に見る。長い道は6割を通ったら）
+  if (acc <= 15) {
+    let nk = -1, nd = 1e9, nt = 0;
+    for (const [k, d, t] of edgesNear(x, z, 15)) { const dd = courseSet.has(k) ? d - 3 : d; if (d < (courseSet.has(k) ? 12 : 9) && dd < nd) { nd = dd; nk = k; nt = t; } }
+    if (nk >= 0) {
+      const cv = cover.get(nk) || [nt, nt]; cv[0] = Math.min(cv[0], nt); cv[1] = Math.max(cv[1], nt); cover.set(nk, cv);
+      const enough = eLen[nk] < 12 || (cv[1] - cv[0]) >= 0.6;
+      // コースの上ではコースを進んだ分、外では動いた分を足す（揺れで増えすぎないように）
+      if (!walkedAtStart[nk]) walkNew += best ? Math.max(0, Math.min(moved || 40, prog - progBefore)) : moved;
+      if (enough && !walked[nk]) { walked[nk] = 1; if (sim) simPainted.push(nk); revealEdges([nk]); common.uFlash.value.set(x, z, 1); if (!sim) updateOpened(); }
+    }
+    revealDot(x, z, 16);
+  }
+  updateBar();
+  // コースの外？（50mを2回続けて超えたら外、30mを切ったら戻り）
+  let ahead = null, ad = 1e9; for (const p of dense) { if (p[2] < prog - 20) continue; const d = Math.hypot(p[0] - x, p[1] - z); if (d < ad) { ad = d; ahead = p; } }
+  if (ad > 50) offCount++; else offCount = 0;
+  if (offCount >= 2) offCourse = true; if (ad < 30) offCourse = false;
+  if (offCourse && ahead) { const a = Math.atan2(ahead[0] - x, -(ahead[1] - z)); const rel = ((a - heading) * 180 / Math.PI + 540) % 360 - 180; setGuide(rel, "コースから外れています", `矢印の方へ 約${Math.round(ad / 10) * 10}m で青い線に戻れます（寄り道も記録しています）`); }
+  else updateGuide();
+  if (!sim && (Date.now() - lastSaveActive > 10000 || prog - lastSavedProg > 40)) { lastSaveActive = Date.now(); lastSavedProg = prog; saveActive(); }
+  const nearHome = Math.hypot(x - HX, z - HZ) < 30;
+  const enoughWalk = sim || Date.now() - walkStart > 5 * 60e3 || trailM > 300;
+  if (enoughWalk && (prog > courseL - 25 || (prog > courseL * .6 && nearHome))) finishWalk();
+}
+function updateBar() { $("wLeft").textContent = Math.max(0, Math.round(courseL - prog)); $("wNew").textContent = Math.round(walkNew); $("wProg").style.width = (prog / courseL * 100) + "%"; }
+function updateGuide() {
+  const left = courseL - prog, nt = turns.find(t => t.d > prog + 4);
+  const t2 = `のこり ${Math.max(0, Math.round(left))}m・約${Math.max(0, Math.round(left / pace()))}分`;
+  if (nt && nt.d - prog < left - 20) {
+    const m = Math.round(nt.d - prog), r = nt.da > 0, near = m < 15;
+    if (nt.back) return setGuide(180, near ? "ここで引き返す" : `${m}m 先で引き返す`, t2);
+    if (Math.abs(nt.da) < 0.52) return setGuide(0, near ? "分かれ道を まっすぐ" : `${m}m 先の分かれ道を まっすぐ`, t2);
+    const deg = Math.max(45, Math.min(135, Math.abs(nt.da) * 180 / Math.PI)) * (r ? 1 : -1);
+    return setGuide(m > 60 ? 0 : deg, near ? `ここを${r ? "右" : "左"}へ` : `${m}m 先を${r ? "右" : "左"}へ`, t2);
+  }
+  setGuide("⌂", `家まで あと ${Math.round(left)}m`, t2);
+}
+function stopWalkIO() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; wakeLock?.release?.().catch(() => {}); wakeLock = null; }
+document.addEventListener("visibilitychange", () => {
+  if (mode !== "walk" || sim) return;
+  if (document.visibilityState === "hidden") { saveActive(); return; }
+  requestWake();
+  // 戻ってきて場所が来ていなければ、場所の見張りをかけ直す
+  setTimeout(() => { if (mode === "walk" && Date.now() - lastFixAt > 8000) watchGeo(); }, 3000);
+  if (Date.now() - lastFixAt > 30000 && gotFix) toast("画面が消えていた間の道は、記録できませんでした", 4000);
+});
+let simPainted = [], lastDone = null;
+function exitWalkUI() {
+  stopWalkIO(); mode = "plan"; follow = false; document.body.classList.remove("walking");
+  $("walkBar").style.display = "none"; $("guide").style.display = "none"; $("recenter").style.display = "none"; $("top").style.display = "flex"; $("planCard").style.display = "block";
+  renderer.setPixelRatio(fullPR); resize();
+}
+async function finishWalk() {
+  if (mode !== "walk") return;
+  const wasSim = !!sim, c = choices[cur]; sim = null; exitWalkUI(); lastDone = c;
+  const before = openedAtStart / nearTotal * 100, after = openedMeters() / nearTotal * 100, doneM = prog;
+  let nextLine = "";
+  if (wasSim) { for (const k of simPainted) walked[k] = 0; simPainted = []; }
+  if (!wasSim && (prog > 100 || walkNew > 0)) {
+    S.walks.push({ date: today(), at: new Date().toISOString(), course: Math.round(courseL), done: Math.round(prog), newM: Math.round(walkNew), min: Math.round((Date.now() - walkStart) / 60000) });
+    S.recent.push(c.edges); S.recent = S.recent.slice(-12); S.plan = null; S.active = null;
+    S.tracks.push({ date: today(), pts: track }); S.tracks = S.tracks.slice(-10);
+    save();
+  } else if (!wasSim) { S.active = null; save(); }
+  // 今日の輪を見せる（歩いた所は破線）
+  cUni.uProg.value = doneM; frameCourse(c);
+  const days = new Set(S.walks.map(w => w.date)).size, d = new Date();
+  $("sDate").textContent = `${d.getMonth() + 1}月${d.getDate()}日${wasSim ? "（早送りの試し・記録はしていません）" : ""}`;
+  $("sNew").textContent = fmtM(walkNew);
+  const items = [
+    `家から1kmの道の ${before.toFixed(1)}% → <b>${after.toFixed(1)}%</b> がひらいた`,
+    doneM < courseL * 0.9 ? `コースの ${Math.round(doneM / courseL * 100)}% を歩きました。途中まででも、歩いた道はひらいたまま残ります` : `コースを一周しました（${fmtM(doneM)}）`,
+    wasSim ? "" : `これまでに歩いた日：${days}日`,
+  ];
+  const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (!wasSim && ios && !standalone && !S.hint.homeTip) { items.push("ホーム画面に置くと、すぐ開けて記録も消えにくくなります（共有ボタン →「ホーム画面に追加」）"); S.hint.homeTip = 1; save(); }
+  $("sList").innerHTML = items.filter(Boolean).map(s => `<li>${s}</li>`).join("") + `<li id="sNext">次のおすすめを考えています…</li>`;
+  if (wasSim) { $("pct").textContent = after.toFixed(1) + "%"; $("pctBar").style.width = after + "%"; } else updateOpened();
+  toast("おかえりなさい", 2000);
+  await new Promise(r => setTimeout(r, 2600)); // まず地図の上で、今日ひらいた輪を見せる
+  openModal("summary");
+  if (wasSim) { redrawReveal(); $("sNext").textContent = "本番で歩くと、ひらいた色が残ります"; return; }
+  const keep = c; await newChoices(); setCourse(keep.pts); cUni.uProg.value = doneM;
+  const n = choices[0]; if (n) $("sNext").textContent = `次のおすすめ：${n.dir}へ・${n.mark}・新しい道 ${Math.round(n.newM / n.L * 100)}%`;
+}
+$("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); };
+$("introOk").onclick = () => { S.hint.intro = 1; save(); closeModal("intro"); startWalk(false); };
+$("endBtn").onclick = () => { if (!sim && prog < courseL * .6 && !confirm("ここで終わりにしますか？ 歩いた道は、ひらいたまま残ります。")) return; finishWalk(); };
+$("backBtn").onclick = () => { sim = null; exitWalkUI(); S.active = null; save(); showChoice(); };
+$("blockBtn").onclick = () => {
+  if (!me.visible) { toast("場所が取れてから押してください"); return; }
+  const { x, z } = me.position; let nk = -1, nd = 25;
+  for (const [k, d] of edgesNear(x, z, 25)) if (courseSet.has(k) && !walked[k] && d < nd) { nd = d; nk = k; }
+  if (nk < 0) for (const [k, d] of edgesNear(x, z, 25)) if (courseSet.has(k) && d < nd) { nd = d; nk = k; }
+  if (nk < 0) { toast("近くにコースの道が見つかりません"); return; }
+  blocked[nk] = 1; save();
+  // ふさいだ道をよけて、いまの場所から家までの道を引き直す
+  const from = nearestNode(x, z), path = from >= 0 ? dijkstra(from, homeNode, k => blocked[k] ? Infinity : eLen[k] * TF0[TY[k]]) : null;
+  const undoTo = { c: choices[cur], prog, blockedK: nk };
+  if (path && path.length) {
+    const c2 = { edges: path, start: from }; const pts = [[px(from), pz(from)]], nodes = [from]; let n = from; for (const k of path) { n = other(k, n); pts.push([px(n), pz(n)]); nodes.push(n); }
+    c2.pts = pts; c2.nodes = nodes; c2.L = path.reduce((a, k) => a + eLen[k], 0);
+    choices[cur] = { ...choices[cur], ...c2, rerouted: true }; courseSet = new Set(path); setCourse(pts); prepareGuide(choices[cur]); prog = 0; cUni.uProg.value = 0; updateBar(); updateGuide();
+    toast("この道は次から出しません。よけて家までの道を引き直しました", 4000);
+  } else toast("この道は次から出しません。好きな道で帰ってください", 4000);
+  const b = $("blockBtn"); b.textContent = "取り消す"; clearTimeout(b.h);
+  b.onclick = () => { blocked[undoTo.blockedK] = 0; save(); choices[cur] = undoTo.c; courseSet = new Set(undoTo.c.edges); setCourse(undoTo.c.pts); prepareGuide(undoTo.c); prog = undoTo.prog; cUni.uProg.value = prog; updateBar(); updateGuide(); toast("取り消しました"); resetBlockBtn(); };
+  b.h = setTimeout(resetBlockBtn, 5000);
+};
+const blockHandler = $("blockBtn").onclick;
+function resetBlockBtn() { const b = $("blockBtn"); clearTimeout(b.h); b.textContent = "この道は通れない"; b.onclick = blockHandler; }
+$("recenter").onclick = () => { follow = true; $("recenter").style.display = "none"; };
+$("sClose").onclick = () => { closeModal("summary"); updateOpened(); if (lastDone) frameCourse(lastDone); setTimeout(() => { if (mode === "plan" && choices.length) showChoice(); }, 6000); };
+$("menuBtn").onclick = () => openModal("menu");
+$("closeMenu").onclick = () => closeModal("menu");
+$("simBtn").onclick = () => { closeModal("menu"); startWalk(true); };
+$("exportBtn").onclick = () => { save(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = `misaki-sanpo-${today()}.json`; a.click(); };
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => { try { const j = JSON.parse(await e.target.files[0].text()); if (j.v !== 2) throw 0; S = { ...fresh(), ...j, ver: walk.ver }; walked.fill(0); blocked.fill(0); for (const [x, z] of S.walkedXY) { const k = edgeAtXY(x, z); if (k >= 0) walked[k] = 1; } for (const [x, z] of S.blockedXY) { const k = edgeAtXY(x, z); if (k >= 0) blocked[k] = 1; } save(); redrawReveal(); updateOpened(); closeModal("menu"); toast("記録を読み込みました"); } catch { toast("この記録は読み込めませんでした"); } };
+$("resetBtn").onclick = () => { if (!confirm("歩いた道の記録を全部消します。元に戻せません。消しますか？")) return; try { localStorage.setItem(KEY + ".bak", JSON.stringify(S)); } catch {} S = fresh(); walked.fill(0); blocked.fill(0); save(); redrawReveal(); updateOpened(); closeModal("menu"); newChoices(); };
+
+setInterval(() => { if (mode === "walk" && !sim && gotFix && Date.now() - lastFixAt > 10000 && $("backRow").style.display === "none") setGuide("…", "場所をさがしています", "空の見える所で少し待ってください。曲がり角は青い線で確かめて"); }, 2000);
+// 早送り：時計の時間で、コースの上を毎秒約40m進む（画面が裏でも道を飛ばさない）
+setInterval(() => {
+  if (!sim || mode !== "walk") return;
+  const now = performance.now(); sim.t ??= now; const goal = Math.min(sim.d + (now - sim.t) / 1000 * 40, courseL + 5); sim.t = now;
+  while (sim && mode === "walk" && sim.d < goal) { sim.d += 2.5; const p = dense.find(q => q[2] >= sim.d) || dense[dense.length - 1]; step(p[0] + (Math.random() - .5), p[1] + (Math.random() - .5), 5, 1.2); }
+}, 60);
+
+// ---------- はじめに ----------
+S.hint.opens = (S.hint.opens || 0) + 1;
+updateOpened();
+$("loading").style.display = "none";
+requestAnimationFrame(frame);
+const act = S.active;
+if (S.plan && S.plan.date === today() && S.plan.list?.length === 3) {
+  choices = dedupeMarks(S.plan.list.map(fromEdges)); cur = S.plan.cur || 0; renderChoices(); showChoice();
+} else await newChoices();
+if (act && act.date === today() && Date.now() - act.at < 3 * 3600e3) {
+  const i = choices.findIndex(c => c.edges.join() === act.edges.join());
+  if (i < 0) choices.unshift(fromEdges(act.edges)), choices = choices.slice(0, 3);
+  cur = Math.max(0, i); renderChoices(); showChoice();
+  $("planTitle").textContent = "さんぽの途中です"; $("startBtn").textContent = "続きから歩く";
+  [...$("choices").children].forEach((b, j) => b.style.display = j === cur ? "" : "none"); $("rerollBtn").style.display = "none"; $("resumeNew").style.display = "block";
+  $("planHint").textContent = `のこり ${Math.round(choices[cur].L - act.prog)}m。このコースの続きから歩けます。`; $("planHint").style.display = "block";
+  $("resumeNew").onclick = () => { S.active = null; save(); location.reload(); };
+  $("startBtn").onclick = () => { $("startBtn").textContent = "歩きはじめる"; $("planTitle").textContent = "今日のさんぽ"; $("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); }; startWalk(false, act); };
+} else if (act) { S.active = null; }
+save();
+window.__walk = { choices: () => choices, S: () => S, stats: () => ({ NE, nearTotal, opened: openedMeters(), homeNode, pace: pace() }) };
+</script>
+</body>
+</html>
