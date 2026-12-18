@@ -55,6 +55,12 @@
   .choice .new { font-size:13px; font-weight:700; color:var(--orange); line-height:1.1; }
   .choice .new b { font-size:20px; }
   .choice .min { font-size:15px; font-weight:700; }
+  #stopRow { margin:0 0 8px; }
+  #stopRow .stl { font-size:13px; color:var(--sub); }
+  #stops { display:flex; gap:6px; overflow-x:auto; padding:4px 0 2px; scrollbar-width:none; }
+  #stops::-webkit-scrollbar { display:none; }
+  #stops button { flex:none; padding:0 11px; height:40px; border-radius:20px; background:#f1f3f6; font-size:14px; font-weight:700; border:2px solid transparent; }
+  #stops button[aria-pressed="true"] { background:var(--blue); color:#fff; }
   .row { display:flex; gap:8px; }
   .primary { flex:1; background:var(--blue); color:#fff; font-weight:800; font-size:18px; padding:15px; }
   .ghost { background:#eef1f5; padding:13px 14px; font-size:15px; }
@@ -86,7 +92,8 @@
   .grip, .smOnly { display:none; }
   .choice .new .sm { display:none; }
   #planHead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-  #pctNext { font-size:13px; color:var(--sub); white-space:nowrap; }
+  #pctNext { font-size:13px; color:var(--sub); white-space:nowrap; flex:none; }
+  #planTitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   #sheet .card { animation:pop .26s ease-out; }
   @keyframes pop { from { transform:translateY(10px); opacity:.85; } to { transform:none; opacity:1; } }
   @media (max-width:699px) {
@@ -141,6 +148,7 @@
     <div class="smOnly" id="planSum" role="button" aria-label="コースの案を広げる"><div id="sumLm"></div><div id="sumMeta"></div></div>
     <div class="lgOnly" id="planHead"><h2 id="planTitle">今日のさんぽ</h2><span id="pctNext"></span></div>
     <p class="hint lgOnly" id="planHint">家から出て、家に帰る輪のコースです。オレンジの数字は、まだ歩いていない道の割合です。</p>
+    <div class="lgOnly" id="stopRow"><div id="stops" role="group" aria-label="寄るところ"></div></div>
     <div id="choices" role="group" aria-label="コースの案"></div>
     <div class="row">
       <button class="primary" id="startBtn">歩きはじめる</button>
@@ -334,23 +342,34 @@ function measure(edges) {
   for (const [k, c] of cnt) { if (!walked[k]) newM += eLen[k]; if (c > 1) dup += eLen[k] * (c - 1); }
   return { L, newM, dup, climb, steps, big, min: L / pace() + climb / 10 };
 }
-function loopOnce(ctx, th, th2, r1, r2) {
-  const A = nearestNode(HX + r1 * Math.cos(th), HZ + r1 * Math.sin(th)), B = nearestNode(HX + r2 * Math.cos(th2), HZ + r2 * Math.sin(th2));
-  if (A < 0 || B < 0 || A === B) return null;
+// 寄るところ：日ごろ行く所を通る輪（2026-12-18 ハカセ依頼「買い物に行く時にも使いたい」）
+const STOP_DEF = [["keikyu", "京急ストア", "keikyu_store_higashioka"], ["famima", "ファミマ", "famima_misaki"], ["urari", "うらり", "urari_marche"], ["kainan", "海南神社", "海南神社"]];
+const STOPS = STOP_DEF.map(([id, name, key]) => { const p = (shops || []).find(q => q.id === key) || (places || []).find(q => q.name === key); if (!p) return null; const n = nearestNode(p.x, p.z); return n < 0 ? null : { id, name, x: p.x, z: p.z, node: n }; }).filter(Boolean);
+let stop = null; // いま選んでいる寄るところ
+function loopOnce(ctx, th, th2, r1, r2, flip, direct) {
+  let A = nearestNode(HX + r1 * Math.cos(th), HZ + r1 * Math.sin(th)), B = nearestNode(HX + r2 * Math.cos(th2), HZ + r2 * Math.sin(th2));
+  if (stop) { if (flip) A = stop.node; else B = stop.node; }
+  if (!direct && (A < 0 || B < 0 || A === B)) return null;
   const noise = new Map(), used = new Uint8Array(NE), night = isNight();
   const TF = [1, night ? 3 : 1.5, 1.6, night ? 2 : 1.3, 1];
   const cost = k => { if (blocked[k]) return Infinity; if (!noise.has(k)) noise.set(k, 0.75 + rnd() * 0.5);
     return eLen[k] * noise.get(k) * TF[TY[k]] * (walked[k] ? 1.8 : 1) * (ctx.rec[k] ? 1.3 : 1) * (ctx.skip[k] ? 1.15 : 1) * (ctx.avoid[k] ? 1.4 : 1) * (used[k] ? 9 : 1); };
   const edges = [];
-  for (const [s, t] of [[homeNode, A], [A, B], [B, homeNode]]) { const p = dijkstra(s, t, cost); if (!p) return null; for (const k of p) { edges.push(k); used[k] = 1; } }
+  for (const [s, t] of direct ? [[homeNode, stop.node], [stop.node, homeNode]] : [[homeNode, A], [A, B], [B, homeNode]]) { const p = dijkstra(s, t, cost); if (!p) return null; for (const k of p) { edges.push(k); used[k] = 1; } }
   const m = measure(edges); let recM = 0, avM = 0; for (const k of new Set(edges)) { if (ctx.rec[k]) recM += eLen[k]; if (ctx.avoid[k]) avM += eLen[k]; }
   const score = m.newM / m.L * 1.2 - Math.abs(m.min - 20) / 20 * 1.6 - m.dup / m.L * 1.5 - recM / m.L * 0.8 - avM / m.L * 2 - m.big / m.L * 0.5;
   return { edges, ...m, score };
 }
 function makeLoop(ctx, lo, hi) {
-  const th = rnd() * Math.PI * 2, sgn = rnd() < .5 ? -1 : 1, r1 = 330 + rnd() * 200, r2 = 330 + rnd() * 200, th2 = th + sgn * (0.9 + rnd() * 0.8);
+  let th = rnd() * Math.PI * 2, sgn = rnd() < .5 ? -1 : 1, r1 = 330 + rnd() * 200, r2 = 330 + rnd() * 200, th2 = th + sgn * (0.9 + rnd() * 0.8);
+  const flip = rnd() < .5;
+  // 遠い寄るところ（行って帰るだけで約20分）は、行きと帰りで別の道を通る形も作る
+  if (stop) { const rs = Math.hypot(stop.x - HX, stop.z - HZ); if (rnd() < (rs > 380 ? 0.6 : 0.15)) { const c = loopOnce(ctx, 0, 0, 0, 0, false, true); return c && c.min >= lo && c.min <= hi ? c : null; } }
+  // 寄るところがある時：もう1つの曲がり点は、寄るところの方角の左右に置く（行って戻るだけの形にしない）
+  if (stop) { const ts = Math.atan2(stop.z - HZ, stop.x - HX), rs = Math.hypot(stop.x - HX, stop.z - HZ), o = ts + sgn * (0.5 + rnd() * 1.1), r = 150 + rnd() * Math.max(150, 520 - rs * 0.6);
+    if (flip) { th2 = o; r2 = r; } else { th = o; r1 = r; } }
   let sc = 1, c = null;
-  for (let t = 0; t < 3; t++) { c = loopOnce(ctx, th, th2, r1 * sc, r2 * sc); if (!c || c.min <= hi) break; sc *= Math.pow(20 / c.min, 1.1); }
+  for (let t = 0; t < 3; t++) { c = loopOnce(ctx, th, th2, (stop && flip ? 1 : r1 * sc), (stop && !flip ? 1 : r2 * sc), flip); if (stop) { if (flip) { if (!c || c.min <= hi) break; r2 *= Math.pow(20 / c.min, 1.1); } else { if (!c || c.min <= hi) break; r1 *= Math.pow(20 / c.min, 1.1); } continue; } if (!c || c.min <= hi) break; sc *= Math.pow(20 / c.min, 1.1); }
   return c && c.min >= lo && c.min <= hi ? c : null;
 }
 function toPolyline(edges) { const pts = [[px(homeNode), pz(homeNode)]], nodes = [homeNode]; let n = homeNode; for (const k of edges) { n = other(k, n); pts.push([px(n), pz(n)]); nodes.push(n); } return [pts, nodes]; }
@@ -363,7 +382,7 @@ function describe(c) {
   c.dir = dirs[((Math.round(Math.atan2(fz - HZ, fx - HX) / (Math.PI / 4)) % 8) + 8) % 8];
   const found = [];
   for (const m of MARKS) { let d = 1e9; for (let i = 0; i < pts.length; i += 2) d = Math.min(d, Math.hypot(pts[i][0] - m.x, pts[i][1] - m.z)); if (d < 45) found.push({ m, s: m.w * 100 - d + Math.hypot(m.x - HX, m.z - HZ) * 0.05 }); }
-  found.sort((a, b) => b.s - a.s); c.marks = found.map(f => `${f.m.name.replace(/（.*?）/g, "")}の近く`);
+  found.sort((a, b) => b.s - a.s); c.marks = found.filter(f => !stop || Math.hypot(f.m.x - stop.x, f.m.z - stop.z) > 90).map(f => `${f.m.name.replace(/（.*?）/g, "")}の近く`);
   let sea = 0; for (let i = 1; i < pts.length; i++) if (groundAt(pts[i][0], pts[i][1]) < 4) sea += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   let top = 0; for (const n of nodes) top = Math.max(top, nodeH(n));
   c.tag = sea > 250 ? "港・海ぞいを歩く" : top > 35 ? `高台（${Math.round(top)}m）を通る` : "路地をめぐる";
@@ -372,16 +391,19 @@ function describe(c) {
   return c;
 }
 const idle = () => new Promise(r => setTimeout(r, 0));
+// 重なりが半分未満の案がいくつ取れるか（寄るところが遠いと、20分では道の選び方が少ない）
+function distinctCount(cs) { const pk = []; for (const c of cs) { const st = new Set(c.edges); if (pk.every(p => { let ov = 0; for (const k of p.edges) if (st.has(k)) ov += eLen[k]; return ov / p.L < 0.5; })) pk.push(c); if (pk.length >= 3) break; } return pk.length; }
 async function makeChoices(avoidPrev) {
   const ctx = { rec: setOf(S.recent.slice(-8)), skip: setOf(S.skipped.slice(-9)), avoid: setOf((avoidPrev || []).map(c => c.edges)) };
   const cands = [], t0 = performance.now();
-  for (const [lo, hi] of [[17, 23], [15, 26]]) {
-    for (let i = 0; i < 160 && (cands.length < 40 || performance.now() - t0 < 300) && performance.now() - t0 < 3000; i++) { const c = makeLoop(ctx, lo, hi); if (c) cands.push(c); if (i % 8 === 7) await idle(); }
-    if (cands.length >= 3) break;
+  for (const [lo, hi] of stop ? [[17, 23], [15, 26], [12, 32]] : [[17, 23], [15, 26]]) {
+    for (let i = 0; i < 160 && (cands.length < 40 || performance.now() - t0 < 300) && performance.now() - t0 < 3000; i++) { const c = makeLoop(ctx, lo, hi); if (c) { const key = c.edges.slice().sort((a, b) => a - b).join(); if (!cands.some(o => o.key === key)) { c.key = key; cands.push(c); } } if (i % 8 === 7) await idle(); }
+    if (cands.length >= 3 && (!stop || distinctCount(cands) >= 3)) break;
   }
   cands.sort((a, b) => b.score - a.score);
   const pick = [];
-  for (const c of cands) { if (pick.length >= 3) break; const s = new Set(c.edges); if (pick.every(p => { let ov = 0; for (const k of p.edges) if (s.has(k)) ov += eLen[k]; return ov / p.L < 0.35; })) pick.push(c); }
+  // 重なりの少ない順に拾う（35%未満→50%→65%と、そろわない時だけゆるめる）
+  for (const lim of [0.35, 0.5, 0.65]) for (const c of cands) { if (pick.length >= 3) break; if (pick.includes(c)) continue; const s = new Set(c.edges); if (pick.every(p => { let ov = 0; for (const k of p.edges) if (s.has(k)) ov += eLen[k]; return ov / p.L < lim; })) pick.push(c); }
   for (const c of cands) { if (pick.length >= 3) break; if (!pick.includes(c)) pick.push(c); }
   return dedupeMarks(pick.map(describe));
 }
@@ -504,6 +526,11 @@ const mk = (geo, color) => new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ col
 const homePin = new THREE.Group();
 { const pole = mk(new THREE.CylinderGeometry(.06, .06, 1.6, 8), 0xffffff); pole.position.y = .8; const ball = mk(new THREE.SphereGeometry(.42, 20, 14), 0xd93a2b); ball.position.y = 1.8;
   homePin.add(pole, ball); homePin.children.forEach(m => m.renderOrder = 20); homePin.position.set(HX, H0, HZ); scene.add(homePin); }
+// 寄るところの印（オレンジの玉）
+const stopPin = new THREE.Group();
+{ const pole = mk(new THREE.CylinderGeometry(.06, .06, 1.6, 8), 0xffffff); pole.position.y = .8; const ball = mk(new THREE.SphereGeometry(.42, 20, 14), 0xe8783c); ball.position.y = 1.8;
+  stopPin.add(pole, ball); stopPin.children.forEach(m => m.renderOrder = 20); stopPin.visible = false; scene.add(stopPin); }
+function placeStopPin() { stopPin.visible = !!stop; if (stop) stopPin.position.set(stop.x, groundAt(stop.x, stop.z), stop.z); dirty = true; }
 const me = new THREE.Group();
 { const ring = mk(new THREE.CircleGeometry(.62, 32), 0xffffff); ring.rotation.x = -Math.PI / 2; const dot = mk(new THREE.CircleGeometry(.46, 32), 0x2f7cf6); dot.rotation.x = -Math.PI / 2; dot.position.y = .01;
   const cone = mk(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.35, -.55), new THREE.Vector2(0, -1.25), new THREE.Vector2(.35, -.55)])), 0x2f7cf6); cone.rotation.x = -Math.PI / 2; cone.material.opacity = .7;
@@ -560,7 +587,7 @@ function frame(now) {
   const dt = Math.min(clock.getDelta(), .1); common.uT.value += dt; lastDraw = now; dirty = false;
   const camD = camera.position.distanceTo(controls.target);
   cUni.uW.value = THREE.MathUtils.clamp(camD * 0.0075, 2.2, 14);
-  const sc = THREE.MathUtils.clamp(camD * 0.022, 4, 40); homePin.scale.setScalar(sc); me.scale.setScalar(sc * .8);
+  const sc = THREE.MathUtils.clamp(camD * 0.022, 4, 40); homePin.scale.setScalar(sc); stopPin.scale.setScalar(sc * .85); me.scale.setScalar(sc * .8);
   if (common.uFlash.value.z > 0) common.uFlash.value.z = Math.max(0, common.uFlash.value.z - dt * 1.5);
   if (follow && me.visible) {
     const t = me.position, d = 420, tilt = 0.62;
@@ -592,6 +619,11 @@ function updateOpened() {
   const step = p < 10 ? 1 : 5, goal = (Math.floor(p / step) + 1) * step;
   $("pctNext").textContent = p >= 100 ? "ぜんぶ ひらきました" : `次の ${goal}% まで あと ${fmtM(goal / 100 * nearTotal - o)}`;
 }
+function renderStops() {
+  placeStopPin();
+  $("stops").innerHTML = [{ id: "", name: "寄り道なし" }, ...STOPS].map(q => `<button data-s="${q.id}" aria-pressed="${(stop?.id || "") === q.id}">${q.name}</button>`).join("");
+  $("stops").querySelectorAll("button").forEach(b => b.onclick = () => { if (busy) return; const n = STOPS.find(q => q.id === b.dataset.s) || null; if (n === stop) return; stop = n; renderStops(); newChoices(); });
+}
 function renderChoices() {
   const names = ["A", "B", "C"], pcts = choices.map(c => Math.round(c.newM / c.L * 100));
   const same = Math.max(...pcts) - Math.min(...pcts) < 10;
@@ -600,20 +632,22 @@ function renderChoices() {
     <div class="meta">${(c.L / 1000).toFixed(1)}km・のぼり${c.climb}m${c.steps ? `・階段${c.steps}か所` : ""}</div></div>
     <div class="r"><div class="min">約${c.min}分</div>${same ? "" : `<div class="new"><span class="lg">新しい道 </span><span class="sm">・新</span><b>${pcts[i]}</b>%</div>`}</div></button>`).join("");
   $("choices").querySelectorAll(".choice").forEach((b, i) => b.setAttribute("aria-label", `${names[i]} ${choices[i].dir}へ ${choices[i].mark} 約${choices[i].min}分`));
-  const cc = choices[cur]; if (cc) { $("sumLm").textContent = cc.mark; $("sumMeta").textContent = `${names[cur]}・${(cc.L / 1000).toFixed(1)}km・のぼり${cc.climb}m${cc.steps ? `・階段${cc.steps}か所` : ""}・約${cc.min}分`; }
+  $("planTitle").textContent = stop ? `${stop.name}に寄る` : "今日のさんぽ";
+  const cc = choices[cur]; if (cc) { $("sumLm").textContent = stop ? `${stop.name}に寄る・${cc.mark}` : cc.mark; $("sumMeta").textContent = `${names[cur]}・${(cc.L / 1000).toFixed(1)}km・のぼり${cc.climb}m${cc.steps ? `・階段${cc.steps}か所` : ""}・約${cc.min}分`; }
   $("choices").querySelectorAll(".choice").forEach(b => b.onclick = () => { cur = +b.dataset.i; renderChoices(); showChoice(); });
   const tips = [];
   if (S.hint.opens < 3) tips.push("歩いた道のまわりだけ、地図の色が戻ります。");
   if (same) tips.push(Math.min(...pcts) >= 95 ? "どれも初めての道。行き先で選んで。" : "新しい道はどれも同じくらい。行き先で選んで。");
   if (isNight()) tips.push("夜は階段少なめ。");
-  $("planHint").textContent = tips.join(""); $("planHint").style.display = tips.length ? "block" : "none";
+  if (stop) tips.length = 0; // 寄るところを選んだ時は説明を出さず、地図を広く
+  $("planHint").textContent = tips.join(""); $("planHint").style.display = tips.length ? "" : "none";
 }
-function showChoice() { const c = choices[cur]; if (!c) return; userMoved = false; setCourse(c.pts); cUni.uProg.value = 0; frameCourse(c); S.plan = { date: today(), list: choices.map(c => c.edges), cur }; save(); }
+function showChoice() { const c = choices[cur]; if (!c) return; userMoved = false; setCourse(c.pts); cUni.uProg.value = 0; frameCourse(c); S.plan = { date: today(), list: choices.map(c => c.edges), cur, stop: stop?.id || null }; save(); }
 let busy = false;
 async function newChoices(avoidPrev) {
   if (busy) return; busy = true; $("startBtn").disabled = $("rerollBtn").disabled = true; $("planTitle").textContent = $("sumLm").textContent = "コースを考えています…"; $("sumMeta").textContent = "";
   choices = await makeChoices(avoidPrev); cur = 0;
-  busy = false; $("startBtn").disabled = $("rerollBtn").disabled = false; $("planTitle").textContent = "今日のさんぽ";
+  busy = false; $("startBtn").disabled = $("rerollBtn").disabled = false;
   if (!choices.length) { toast("コースが作れませんでした。読み込み直してください。"); return; }
   renderChoices(); showChoice();
 }
@@ -621,7 +655,7 @@ function fromEdges(edges) { return describe({ edges, ...measure(edges) }); }
 $("rerollBtn").onclick = () => { const prev = choices; S.skipped.push(...prev.map(c => c.edges)); S.skipped = S.skipped.slice(-9); newChoices(prev); };
 
 // ---------- 歩く ----------
-let watchId = null, wakeLock = null, prog = 0, walkNew = 0, turns = [], dense = [], sim = null, walkStart = 0;
+let walkStop = null, watchId = null, wakeLock = null, prog = 0, walkNew = 0, turns = [], dense = [], sim = null, walkStart = 0;
 let lastFix = null, gotFix = false, misses = 0, offCourse = false, offCount = 0, badAcc = 0, errShown = false, openedAtStart = 0;
 let trailM = 0, lastSavedProg = 0, walkedAtStart = null, cover = new Map(), courseSet = new Set(), track = [], lastSaveActive = 0, lastFixAt = 0;
 const ARROW = `<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 6 L46 26 H34 V50 H22 V26 H10 Z" fill="currentColor"/></svg>`;
@@ -665,7 +699,7 @@ function saveActive() {
 function startWalk(useSim, resume) {
   const c = choices[cur]; if (!c) return;
   if (!useSim && !("geolocation" in navigator)) { toast("この端末では場所が取れません"); return; }
-  mode = "walk"; document.body.classList.add("walking");
+  mode = "walk"; document.body.classList.add("walking"); walkStop = stop && c.edges.some(k => E[2 * k] === stop.node || E[2 * k + 1] === stop.node) ? { ...stop, reached: false } : null;
   prog = resume?.prog || 0; walkNew = resume?.walkNew || 0; walkStart = resume?.walkStart || Date.now(); openedAtStart = resume?.openedAtStart ?? openedMeters();
   track = resume?.track || []; trailM = resume ? 1e9 : 0; lastFix = null; gotFix = !!resume; misses = 0; offCourse = false; offCount = 0; badAcc = 0; errShown = false;
   walkedAtStart = walked.slice(); cover = new Map(); courseSet = new Set(c.edges);
@@ -746,6 +780,7 @@ function step(x, z, acc, speed) {
   if (offCourse && ahead) { const a = Math.atan2(ahead[0] - x, -(ahead[1] - z)); const rel = ((a - heading) * 180 / Math.PI + 540) % 360 - 180; setGuide(rel, "コースから外れています", `矢印の方へ 約${Math.round(ad / 10) * 10}m で青い線に戻れます（寄り道も記録しています）`); }
   else updateGuide();
   if (!sim && (Date.now() - lastSaveActive > 10000 || prog - lastSavedProg > 40)) { lastSaveActive = Date.now(); lastSavedProg = prog; saveActive(); }
+  if (walkStop && !walkStop.reached && Math.hypot(x - walkStop.x, z - walkStop.z) < 35) { walkStop.reached = true; toast(`${walkStop.name}に着きました。用事のあとは、青い線の続きへ`, 6000); }
   const nearHome = Math.hypot(x - HX, z - HZ) < 30;
   const enoughWalk = sim || Date.now() - walkStart > 5 * 60e3 || trailM > 300;
   if (enoughWalk && (prog > courseL - 25 || (prog > courseL * .6 && nearHome))) finishWalk();
@@ -862,9 +897,10 @@ S.hint.opens = (S.hint.opens || 0) + 1;
 updateOpened();
 $("loading").style.display = "none";
 requestAnimationFrame(frame);
-setSheet("s"); resize();
+renderStops(); setSheet("s"); resize();
 const act = S.active;
 if (S.plan && S.plan.date === today() && S.plan.list?.length === 3) {
+  stop = STOPS.find(q => q.id === S.plan.stop) || null; renderStops();
   choices = dedupeMarks(S.plan.list.map(fromEdges)); cur = S.plan.cur || 0; renderChoices(); showChoice();
 } else await newChoices();
 if (act && act.date === today() && Date.now() - act.at < 3 * 3600e3) {
