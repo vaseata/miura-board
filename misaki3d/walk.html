@@ -18,22 +18,29 @@
   - 2026-12-17 /tougi（プロダクトデザイナー・位置情報エンジニア・安全とアクセシビリティ・本人役）の指摘を反映
 -->
 <style>
-  :root { --bg:#1d2733; --card:rgba(255,255,255,.97); --ink:#1f2328; --sub:#4a535c; --blue:#2f7cf6; --red:#c0392b; --orange:#b4520f; }
+  :root { --bg:#1d2733; --card:rgba(255,255,255,.97); --ink:#1f2328; --sub:#4a535c; --blue:#2f7cf6; --blueUI:#1f66d1; --red:#c0392b; --orange:#b4520f; --edge:12px; --shadow:0 2px 6px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.18); }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); -webkit-tap-highlight-color:transparent; }
   canvas#gl { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
-  .card { background:var(--card); border-radius:16px; box-shadow:0 4px 18px rgba(0,0,0,.22); }
+  .card { background:var(--card); border-radius:20px; box-shadow:var(--shadow); }
+  /* 細部の決まり（2026-12-18 プロ4人の点検）：端の余白12px／角20・12・8px／影1種類／文字を載せる青は濃いめ／数字は等幅 */
+  button:disabled { opacity:.45; cursor:default; }
+  button:active:not(:disabled) { transform:scale(.97); }
+  button:focus-visible, [role="button"]:focus-visible { outline:3px solid var(--blueUI); outline-offset:2px; }
+  .nb { display:inline-block; }
+  .ic { display:flex; align-items:center; justify-content:center; padding:0; }
+  .gl svg { vertical-align:-1px; margin-right:3px; }
   button { font:inherit; border:0; border-radius:12px; cursor:pointer; color:var(--ink); }
   #top { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 10px); display:flex; gap:8px; align-items:flex-start; pointer-events:none; }
   #top > * { pointer-events:auto; }
-  #opened { height:44px; padding:6px 14px 0; font-size:13px; line-height:1.2; display:flex; flex-direction:column; justify-content:center; min-width:132px; transition:box-shadow .4s; }
-  #opened b { font-size:19px; margin-left:4px; }
-  #lvDot { display:inline-block; width:10px; height:10px; border-radius:5px; margin-right:6px; vertical-align:1px; background:#e9b730; }
-  #opened.glow { box-shadow:0 0 0 3px #f2b84b, 0 4px 18px rgba(0,0,0,.22); }
-  #opened .bar { height:3px; background:#e6e9ee; border-radius:2px; margin-top:4px; width:100%; overflow:hidden; }
+  #opened { height:48px; padding:7px 14px 8px; cursor:pointer; font-size:13px; line-height:1.2; display:flex; flex-direction:column; justify-content:center; min-width:132px; transition:box-shadow .4s; }
+  #opened b { font-size:19px; margin-left:4px; font-variant-numeric:tabular-nums; }
+  #lvDot { display:inline-block; width:8px; height:8px; border-radius:4px; margin-right:6px; vertical-align:2px; background:#e9b730; }
+  #opened.glow { box-shadow:0 0 0 3px #f2b84b, var(--shadow); }
+  #opened .bar { height:4px; background:#dde2e8; border-radius:2px; margin-top:5px; width:100%; overflow:hidden; }
   #opened .bar i { display:block; height:100%; background:linear-gradient(90deg,#f2b84b,#e8783c); width:0; transition:width 1.2s; }
   #opened .next { font-size:13px; color:var(--sub); margin-top:3px; }
-  #menuBtn { margin-left:auto; width:44px; height:44px; border-radius:22px; font-size:20px; }
+  #menuBtn { margin-left:auto; width:44px; height:44px; border-radius:22px; color:var(--sub); }
   #guide { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 10px); padding:10px 14px; display:none; align-items:center; gap:14px; }
   #gArrow { width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:800; color:var(--blue); }
   #gArrow svg { width:44px; height:44px; transition:transform .4s; }
@@ -42,7 +49,7 @@
   #sheet { position:fixed; left:0; right:0; bottom:0; padding:12px 12px calc(env(safe-area-inset-bottom) + 18px); }
   #sheet .card { padding:14px; }
   #sheet h2 { margin:0 0 2px; font-size:18px; }
-  #sheet .hint { font-size:13px; color:var(--sub); margin:0 0 10px; line-height:1.5; }
+  #sheet .hint { font-size:13px; color:var(--sub); margin:0 0 10px; line-height:1.5; text-wrap:pretty; word-break:auto-phrase; }
   #choices { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
   .choice { display:flex; align-items:center; gap:10px; background:#f1f3f6; border:2px solid transparent; padding:8px 12px; text-align:left; border-radius:12px; min-height:60px; }
   .choice.sel { border-color:var(--blue); background:#eaf2ff; }
@@ -55,66 +62,75 @@
   .choice .r { text-align:right; white-space:nowrap; }
   .choice .new { font-size:13px; font-weight:700; color:var(--orange); line-height:1.1; }
   .choice .new b { font-size:20px; }
-  .choice .min { font-size:15px; font-weight:700; }
+  .choice .min { font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
   .choice .sm2 { font-size:13px; color:#1d6b40; font-weight:700; }
   #sheet.s .choice .sm2 { display:none; }
   .choice .meta { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pillRow { margin:0 0 6px; }
-  .pills { display:flex; gap:6px; overflow-x:auto; padding:2px 0; scrollbar-width:none; }
+  .pills { display:flex; gap:6px; overflow-x:auto; padding:2px 14px; margin:0 -14px; scroll-padding:0 14px; scrollbar-width:none; }
+  .pills.more { -webkit-mask-image:linear-gradient(90deg,#000 82%,transparent); mask-image:linear-gradient(90deg,#000 82%,transparent); }
   .pills::-webkit-scrollbar { display:none; }
-  .pills button { flex:none; padding:0 11px; height:40px; border-radius:20px; background:#f1f3f6; font-size:14px; font-weight:700; border:2px solid transparent; }
+  .pills button { flex:none; padding:0 13px; height:44px; border-radius:20px; background:#f1f3f6; font-size:14px; font-weight:700; border:2px solid transparent; }
   #mins button { flex:1; padding:0 4px; }
-  .pills button[aria-pressed="true"] { background:var(--blue); color:#fff; }
+  .pills button[aria-pressed="true"] { background:var(--blueUI); color:#fff; }
   .pills .tog { background:#fff; border-color:#c9d2dc; }
   .pills .tog[aria-pressed="true"] { background:#e8f5ec; border-color:#2e8b57; color:#1d6b40; }
   .row { display:flex; gap:8px; }
-  .primary { flex:1; background:var(--blue); color:#fff; font-weight:800; font-size:18px; padding:15px; }
+  .primary { flex:1; background:var(--blueUI); color:#fff; font-weight:800; font-size:18px; padding:15px; }
   .ghost { background:#eef1f5; padding:13px 14px; font-size:15px; }
   #walkBar { display:none; }
   #walkBar .prog { height:10px; background:#e6e9ee; border-radius:5px; overflow:hidden; margin:2px 0 10px; }
   #walkBar .prog i { display:block; height:100%; background:var(--blue); width:0; }
   #walkBar .stat { display:flex; justify-content:space-between; font-size:14px; color:var(--sub); margin-bottom:6px; }
-  #walkBar .stat b { color:var(--ink); font-size:17px; }
+  #walkBar .stat b { color:var(--ink); font-size:17px; font-variant-numeric:tabular-nums; margin:0 1px 0 4px; }
   #walkBar .note { font-size:13px; color:var(--sub); margin-top:8px; }
-  #toast { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); padding:12px 18px; background:rgba(20,28,38,.9); color:#fff; border-radius:12px; font-size:15px; display:none; text-align:center; max-width:86vw; line-height:1.5; white-space:pre-line; }
-  #recenter { position:fixed; right:12px; bottom:300px; width:52px; height:52px; font-size:22px; display:none; }
+  #toast { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); box-shadow:var(--shadow); text-wrap:balance; word-break:auto-phrase; padding:12px 18px; background:rgba(20,28,38,.9); color:#fff; border-radius:12px; font-size:15px; display:none; text-align:center; max-width:min(300px,78vw); line-height:1.5; white-space:pre-line; }
+  #toast.low { top:auto; transform:translateX(-50%); }
+  #recenter { position:fixed; right:var(--edge); bottom:300px; width:56px; height:56px; border-radius:28px; color:var(--blueUI); display:none; }
   /* 写真（2026-12-18 ハカセ「写真・動画を撮って、コースの上に置きたい」。YAMAP・ヤマレコの調査から） */
-  #camBtn { position:fixed; right:10px; bottom:230px; width:60px; height:60px; border-radius:30px; font-size:27px; display:none; align-items:center; justify-content:center; padding:0; box-shadow:0 3px 12px rgba(0,0,0,.3); }
+  #camBtn { position:fixed; right:var(--edge); bottom:230px; width:56px; height:56px; border-radius:28px; color:var(--blueUI); display:none; align-items:center; justify-content:center; padding:0; }
   body.walking #camBtn { display:flex; }
-  #pview .card { padding:14px; }
-  #pvMedia img, #pvMedia video { display:block; width:100%; max-height:62vh; object-fit:contain; border-radius:10px; background:#111; }
-  #pvCap { font-size:14px; color:var(--sub); margin:10px 2px 8px; padding-right:4px; }
+  #pview h2 { min-height:44px; display:flex; align-items:center; margin:-6px 0 8px !important; }
+  #pvMedia img, #pvMedia video { display:block; width:100%; max-height:60vh; object-fit:contain; border-radius:12px; background:#111; }
+  #pvCap { font-size:13px; color:var(--sub); margin:10px 0 8px; }
+  #pvCap:empty { display:none; }
   #pvNav { display:flex; gap:8px; }
   #pvNav button { flex:1; }
-  #pvDel { color:var(--red); }
+  #pvDel { color:var(--red); background:none; font-size:14px; padding:12px 0; min-height:44px; }
   #sStrip { display:flex; gap:6px; overflow-x:auto; margin:-4px 0 12px; }
   #sStrip img { width:64px; height:64px; object-fit:cover; border-radius:8px; flex:none; }
+  #summary .big small { font-size:24px; margin-left:2px; }
   .modal { position:fixed; inset:0; background:rgba(15,22,30,.55); display:none; align-items:center; justify-content:center; padding:20px; }
   .modal .card { width:100%; max-width:400px; padding:20px; max-height:90vh; overflow:auto; }
   .modal h2 { margin:0 0 6px; font-size:21px; }
-  #summary .big { font-size:42px; font-weight:800; color:var(--orange); margin:2px 0 0; }
+  [tabindex="-1"]:focus { outline:none; }
+  @media (max-height:700px) { #sheet.l .hint { display:none !important; } } /* 読み上げ用に見出しへ移すフォーカスの枠は、目には見せない */
+  #summary .big { font-size:42px; font-weight:800; color:var(--orange); margin:2px 0 0 -2px; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
   #summary .sub { color:var(--sub); font-size:14px; margin-bottom:10px; }
-  .modal ul { padding-left:20px; margin:10px 0 16px; font-size:15px; line-height:1.7; }
-  #menu button { display:block; width:100%; margin-top:8px; text-align:left; }
+  .modal ul { padding-left:1.1em; margin:10px 0 18px; font-size:15px; line-height:1.55; text-wrap:pretty; word-break:auto-phrase; }
+  .modal li + li { margin-top:8px; }
+  .modal h2 { padding-right:48px; }
+  #menu button:not(.xBtn) { display:block; width:100%; margin-top:8px; text-align:left; }
   .modal .card { position:relative; }
-  .xBtn, #menu .xBtn { position:absolute; margin:0; top:12px; right:12px; width:44px; height:44px; border-radius:22px; background:#eef1f5; font-size:26px; line-height:1; color:var(--sub); display:flex; align-items:center; justify-content:center; padding:0; }
-  #menu h2 { padding-right:48px; }
-  #menu .danger { color:var(--red); margin-top:22px; }
-  #menu p { font-size:13px; color:var(--sub); line-height:1.6; }
+  .xBtn { position:absolute; margin:0; top:14px; right:14px; width:44px; height:44px; border-radius:22px; background:#eef1f5; color:var(--sub); display:flex; align-items:center; justify-content:center; padding:0; }
+    #menu .danger { color:var(--red); margin-top:24px; }
+  #menu p { font-size:13px; color:var(--sub); line-height:1.6; margin:8px 4px 16px; text-wrap:pretty; word-break:auto-phrase; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:16px; background:var(--bg); flex-direction:column; gap:8px; padding:20px; text-align:center; }
-  #credit { position:fixed; right:6px; bottom:calc(env(safe-area-inset-bottom) + 2px); font-size:10px; color:rgba(255,255,255,.85); text-shadow:0 0 3px #000; }
+  #credit { position:fixed; right:var(--edge); bottom:calc(env(safe-area-inset-bottom) + 3px); font-size:10px; color:rgba(255,255,255,.85); text-shadow:0 0 3px #000; }
   #credit a { color:inherit; }
   body.walking #credit { pointer-events:none; }
   /* しまえるシート（2026-12-18 ハカセ「地図がほとんど見えない」→ UI/UX監修で小・大の2段に。切り替えボタンは置かず、引く・払う・タップ・地図に触れる） */
   .grip, .smOnly { display:none; }
   .choice .new .sm { display:none; }
-  #planHead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-  #pctNext { font-size:13px; color:var(--sub); white-space:nowrap; flex:none; }
-  #planTitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  #planHead { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; margin-bottom:4px; }
+  #pctNext { font-size:13px; color:var(--sub); flex-basis:100%; }
+  #planTitle { min-width:0; }
   #sheet .card { animation:pop .26s ease-out; }
   @keyframes pop { from { transform:translateY(10px); opacity:.85; } to { transform:none; opacity:1; } }
   @media (max-width:699px) {
-    #sheet { padding:0 8px calc(env(safe-area-inset-bottom) + 14px); }
+    #sheet { padding:0 var(--edge) calc(env(safe-area-inset-bottom) + 20px); }
+    #sheet .card { max-height:calc(100dvh - env(safe-area-inset-top) - 72px); overflow-y:auto; overscroll-behavior:contain; }
+    #sheet .grip { position:sticky; top:0; background:var(--card); z-index:1; }
     #sheet .card { padding:0 14px 12px; }
     .grip { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; height:40px; padding-top:6px; touch-action:none; cursor:grab; }
     .grip i { width:48px; height:5px; border-radius:3px; background:#b9c0c9; }
@@ -122,7 +138,7 @@
     #sheet.s .grip .gl.smOnly { display:block; }
     #sheet.l .smOnly, #sheet.s .lgOnly { display:none !important; }
     #sheet.s .smOnly { display:block; }
-    #planSum { touch-action:none; padding:0 2px 8px; cursor:pointer; }
+    #planSum { touch-action:none; padding:0 0 8px; cursor:pointer; }
     #sumLm { font-size:15px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #sumMeta { font-size:13px; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #walkSum { touch-action:none; cursor:pointer; }
@@ -134,8 +150,8 @@
     #sheet.s .choice .min { font-size:13px; font-weight:600; }
     #sheet.s .choice .new { font-size:13px; line-height:inherit; } #sheet.s .choice .new b { font-size:13px; }
     #sheet.s .choice .new .lg { display:none; } #sheet.s .choice .new .sm { display:inline; }
-    #sheet.s .choice.sel { background:var(--blue); border-color:var(--blue); color:#fff; }
-    #sheet.s .choice.sel .new { color:#ffe2c4; }
+    #sheet.s .choice.sel { background:var(--blueUI); border-color:var(--blueUI); color:#fff; }
+    #sheet.s .choice.sel .new { color:#fff; }
     #sheet.l .choice .lm { -webkit-line-clamp:1; }
     #sheet.l .hint { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     #walkBar .stat { margin-bottom:4px; }
@@ -143,7 +159,7 @@
     #sheet.l #walkBar .prog { margin-bottom:10px; }
     button { touch-action:manipulation; }
   }
-  @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:96px; right:452px; } #camBtn { bottom:24px; right:452px; } }
+  @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:92px; right:452px; } #camBtn { bottom:24px; right:452px; } #sheet .card { max-height:calc(100vh - 32px); overflow-y:auto; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
@@ -153,16 +169,16 @@
 <canvas id="gl" aria-label="三崎の地図。歩いた道のまわりだけ色が戻ります"></canvas>
 
 <div id="top">
-  <div id="opened" class="card" role="status"><div><i id="lvDot" aria-hidden="true"></i>地図 ひらいた<b id="pct">0%</b></div><div class="bar"><i id="pctBar"></i></div></div>
-  <button id="menuBtn" class="card" aria-label="メニュー">⋯</button>
+  <div id="opened" class="card" role="button" tabindex="0" aria-label="地図がひらいた割合（押すと説明）"><div><i id="lvDot" aria-hidden="true"></i>地図 ひらいた<b id="pct">0%</b></div><div class="bar"><i id="pctBar"></i></div></div>
+  <button id="menuBtn" class="card ic" aria-label="メニュー"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button>
 </div>
 
 <div id="guide" class="card" aria-live="polite"><div id="gArrow" aria-hidden="true"></div><div><div id="gT1">場所をさがしています…</div><div id="gT2"></div></div></div>
 
 <div id="sheet">
   <div class="card" id="planCard">
-    <div class="grip" id="planGrip" aria-hidden="true"><i></i><span class="gl smOnly">▲ 時間・寄るところ</span><span class="gl lgOnly">▼ しまう</span></div>
-    <div class="smOnly" id="planSum" role="button" aria-label="コースの案を広げる"><div id="sumLm"></div><div id="sumMeta"></div></div>
+    <div class="grip" id="planGrip" aria-hidden="true"><i></i><span class="gl smOnly"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>時間・寄るところ</span><span class="gl lgOnly"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>しまう</span></div>
+    <div class="smOnly" id="planSum" role="button" tabindex="0" aria-label="コースの案を広げる"><div id="sumLm"></div><div id="sumMeta"></div></div>
     <div class="lgOnly" id="planHead"><h2 id="planTitle">今日のさんぽ</h2><span id="pctNext"></span></div>
     <p class="hint lgOnly" id="planHint">家から出て、家に帰る輪のコースです。オレンジの数字は、まだ歩いていない道の割合です。</p>
     <div class="lgOnly pillRow"><div id="mins" class="pills" role="group" aria-label="歩く時間"></div></div>
@@ -175,8 +191,8 @@
     <button id="resumeNew">この途中はやめて、新しく選ぶ</button>
   </div>
   <div class="card" id="walkBar">
-    <div id="walkSum"><div class="grip" aria-hidden="true"><i></i><span class="gl smOnly">▲ 道を変える・おわる</span><span class="gl lgOnly">▼ しまう</span></div>
-    <div class="stat"><span>のこり <b id="wLeft">0</b> m</span><span>新しくひらいた道 <b id="wNew">0</b> m</span></div>
+    <div id="walkSum" role="button" tabindex="0" aria-label="道を変える・おわるを広げる"><div class="grip" aria-hidden="true"><i></i><span class="gl smOnly"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>道を変える・おわる</span><span class="gl lgOnly"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>しまう</span></div>
+    <div class="stat"><span>のこり<b id="wLeft">0</b>m</span><span>新しくひらいた道<b id="wNew">0</b>m</span></div>
     <div class="prog"><i id="wProg"></i></div></div>
     <div class="lgOnly">
     <div class="row">
@@ -184,45 +200,48 @@
       <button class="ghost" id="endBtn" style="flex:1">おわる</button>
     </div>
     <div class="row" id="backRow" style="display:none;margin-top:8px"><button class="primary" id="backBtn">コース選びに戻る</button></div>
-    <div class="note" id="wakeNote" style="display:none">画面は点けたままで。消えている間は道がひらきません。</div>
+    <div class="note" id="wakeNote" style="display:none">画面はつけたままに。消えている間は、道がひらきません。</div>
     </div>
   </div>
 </div>
 
-<button id="recenter" class="card" aria-label="いまの場所へ">◎</button>
-<button id="camBtn" class="card" aria-label="写真・動画を撮って、地図に置く">📷</button>
+<button id="recenter" class="card" aria-label="いまの場所へ"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
+<button id="camBtn" class="card" aria-label="写真・動画を撮って、地図に置く"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
 <input type="file" id="camFile" accept="image/*,video/*" capture="environment" hidden>
 <input type="file" id="libFile" accept="image/*,video/*" multiple hidden>
 <div id="toast" role="status"></div>
 
 <div id="intro" class="modal" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="card">
+  <button class="xBtn" id="introX" aria-label="とじる"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="introH" tabindex="-1">歩く前に</h2>
   <ul>
-    <li><b>画面は点けたまま</b>にしてください。画面が消えている間は、場所が取れず道がひらきません。iPhone の「設定 → 画面表示と明るさ → 自動ロック」を「なし」にしておくと安心です。</li>
-    <li>前を見て歩いてください。曲がる手前で、画面をちらっと見るくらいで大丈夫です。</li>
-    <li>階段と、歩道の無い車道に気をつけて。通れない道があったら「この道は通れない」を押すと、次から出しません。</li>
+    <li><b>画面はつけたまま</b>にしてください。消えている間は、場所が取れず道がひらきません。</li>
+    <li>自動ロックを「なし」にしておくと安心です（設定 → 画面表示と明るさ → 自動ロック）。</li>
+    <li>前を見て歩いてください。曲がる手前で、ちらっと見るくらいで大丈夫です。</li>
+    <li>階段と、歩道のない車道に気をつけてください。通れない道は「この道は通れない」を押すと、次から出しません。</li>
     <li>途中でやめても、歩いた道はひらいたまま残ります。</li>
   </ul>
   <button class="primary" id="introOk" style="width:100%">わかった、歩く</button>
 </div></div>
 
 <div id="summary" class="modal" role="dialog" aria-modal="true" aria-labelledby="sumH"><div class="card">
+  <button class="xBtn" id="sumX" aria-label="とじる"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="sumH" tabindex="-1">おかえりなさい</h2>
   <div class="sub" id="sDate"></div>
   <div>今日ひらいた新しい道</div>
   <div class="big" id="sNew">0 m</div>
   <ul id="sList"></ul>
   <div id="sStrip"></div>
-  <button class="ghost" id="sPhotos" style="width:100%;margin-bottom:8px">📷 カメラで撮った写真を、地図に置く</button>
+  <button class="ghost" id="sPhotos" style="width:100%;margin-bottom:8px">写真アプリから選んで、地図に置く</button>
   <button class="primary" id="sClose" style="width:100%">今日ひらいた道を見る</button>
 </div></div>
 
 <div id="menu" class="modal" role="dialog" aria-modal="true" aria-labelledby="menuH"><div class="card">
-  <button class="xBtn" id="closeMenu" aria-label="とじる">×</button>
+  <button class="xBtn" id="closeMenu" aria-label="とじる"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="menuH" tabindex="-1">メニュー</h2>
-  <button class="ghost" id="simBtn">早送りで試しに歩く（家の中で・記録しない）</button>
-  <button class="ghost" id="libBtn">📷 カメラで撮った写真を、地図に置く</button>
-  <p>歩いている間に撮った写真を選ぶと、撮った時刻と歩いた記録を合わせて、その場所に置きます。写真も、この端末の中だけに残ります（書き出しには入りません）。</p>
+  <button class="ghost" id="simBtn">早送りで試す（記録しない）</button>
+  <button class="ghost" id="libBtn">写真アプリから選んで、地図に置く</button>
+  <p>歩いている間に撮った写真を選ぶと、撮った時刻と歩いた記録を合わせて、その場所に置きます。写真もこの端末の中だけに残り、書き出しには入りません。</p>
   <button class="ghost" id="exportBtn">記録をファイルに書き出す</button>
   <button class="ghost" id="importBtn">書き出した記録を読み込む</button>
   <p>「ひらいた」は、家から1kmの中にある道のうち、歩いた道の割合です。</p>
@@ -232,12 +251,12 @@
 </div></div>
 
 <div id="pview" class="modal" role="dialog" aria-modal="true" aria-labelledby="pvH"><div class="card">
-  <button class="xBtn" id="pvClose" aria-label="とじる">×</button>
-  <h2 id="pvH" tabindex="-1" style="font-size:17px;padding-right:48px">写真</h2>
+  <button class="xBtn" id="pvClose" aria-label="とじる"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2 id="pvH" tabindex="-1" style="font-size:17px">写真</h2>
   <div id="pvMedia"></div>
   <div id="pvCap"></div>
   <div id="pvNav"><button class="ghost" id="pvPrev">← まえ</button><button class="ghost" id="pvNext">つぎ →</button></div>
-  <button class="ghost" id="pvDel" style="width:100%;margin-top:8px">この写真を消す</button>
+  <button id="pvDel">この写真を消す</button>
 </div></div>
 
 <div id="loading"><div>三崎の地図を読み込んでいます…</div><div id="loadMsg" style="font-size:13px;opacity:.75"></div></div>
@@ -250,8 +269,10 @@ import { MapControls } from "three/addons/controls/MapControls.js";
 const $ = id => document.getElementById(id);
 const toast = (msg, ms = 2800) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); };
 const fail = msg => { $("loadMsg").textContent = msg; };
-const openModal = id => { $(id).style.display = "flex"; $(id).querySelector("h2")?.focus(); };
-const closeModal = id => { $(id).style.display = "none"; };
+// 開いている間は後ろを読み上げ・操作の外に（inert）。閉じたら、開いたボタンへフォーカスを戻す
+let modalFrom = null; const BACK = ["gl", "top", "guide", "sheet", "camBtn", "recenter", "credit"];
+const openModal = id => { modalFrom = document.activeElement; BACK.forEach(b => $(b) && ($(b).inert = true)); $(id).style.display = "flex"; $(id).querySelector("h2")?.focus(); };
+const closeModal = id => { $(id).style.display = "none"; if (![...document.querySelectorAll(".modal")].some(m => m.style.display === "flex")) { BACK.forEach(b => $(b) && ($(b).inert = false)); modalFrom?.focus?.(); modalFrom = null; } };
 
 // ---------- データ（並べて読む） ----------
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
@@ -437,7 +458,7 @@ async function makeChoices(avoidPrev) {
   const cands = [], t0 = performance.now();
   // 寄るところが遠くて、選んだ時間では行って帰れない時は、行って帰れる時間まで延ばす
   tgt = goalMin; minNote = "";
-  if (stop) { let dm = 1e9; for (let i = 0; i < 4; i++) { const c = loopOnce(ctx, 0, 0, 0, 0, false, true); if (c) dm = Math.min(dm, c.min); } stop.dmin = dm; if (dm * 1.02 > goalMin + 1) { tgt = Math.ceil(dm); minNote = `${stop.name}は、${komichi ? "小道を通ると、" : ""}行って帰るだけで約${Math.round(dm)}分です。いちばん短いコースにしました。`; } }
+  if (stop) { let dm = 1e9; for (let i = 0; i < 4; i++) { const c = loopOnce(ctx, 0, 0, 0, 0, false, true); if (c) dm = Math.min(dm, c.min); } stop.dmin = dm; if (dm * 1.02 > goalMin + 1) { tgt = Math.ceil(dm); minNote = `${stop.name}は、${komichi ? "小道を通ると、" : ""}行って帰るだけで約${Math.round(dm)}分かかります。その長さに近いコースにしました。`; } }
   const tol = Math.max(1.5, tgt * 0.15);
   for (const [lo, hi] of stop ? [[tgt - tol, tgt + tol], [tgt - 2 * tol, tgt + 2 * tol], [tgt - 3 * tol, tgt + 3.5 * tol]] : [[tgt - tol, tgt + tol], [tgt - 2 * tol, tgt + 2 * tol]]) {
     for (let i = 0; i < 160 && (cands.length < 40 || performance.now() - t0 < 300) && performance.now() - t0 < 3000; i++) { const c = makeLoop(ctx, lo, hi); if (c) { const key = c.edges.slice().sort((a, b) => a - b).join(); if (!cands.some(o => o.key === key)) { c.key = key; cands.push(c); } } if (i % 8 === 7) await idle(); }
@@ -591,7 +612,8 @@ function setSheet(sz) {
   if (sh.classList.contains(sz)) return layoutView();
   sh.classList.remove("s", "l"); sh.classList.add(sz);
   sh.querySelectorAll(".card").forEach(c => { c.style.animation = "none"; void c.offsetWidth; c.style.animation = ""; });
-  $("planSum").setAttribute("aria-label", sz === "s" ? "コースの案を広げる" : "しまう"); layoutView();
+  $("planSum").setAttribute("aria-label", sz === "s" ? "コースの案を広げる" : "しまう");
+  ["planSum", "walkSum"].forEach(id => $(id).setAttribute("aria-expanded", sz === "l")); layoutView();
 }
 // 見えている地図の四角（上の札・案内カードの下から、シートの上まで）のまん中に、カメラの中心を寄せる
 function layoutView() {
@@ -601,7 +623,9 @@ function layoutView() {
       const up = mode === "walk" ? $("guide") : $("top"); top = Math.max(0, up.getBoundingClientRect().bottom + 8);
       const card = [$("planCard"), $("walkBar")].find(c => c.offsetParent); bot = card ? Math.max(0, H - card.getBoundingClientRect().top + 8) : 0;
       $("camBtn").style.bottom = (bot + 8) + "px"; $("recenter").style.bottom = (bot + 76) + "px";
-    } else $("recenter").style.bottom = $("camBtn").style.bottom = "";
+      $("toast").classList.add("low"); $("toast").style.bottom = (bot + 84) + "px"; // 知らせは地図の下の方に（いまの場所と、置いた写真を隠さない）
+    } else { $("recenter").style.bottom = $("camBtn").style.bottom = $("toast").style.bottom = ""; $("toast").classList.remove("low"); }
+    document.querySelectorAll(".pills").forEach(pillMore);
     camera.setViewOffset(W, H, 0, (bot - top) / 2, W, H); camera.updateProjectionMatrix();
     viewFrac = Math.max(.3, (H - top - bot) / H); dirty = true;
     if (mode === "plan" && !userMoved && choices[cur]) frameCourse(choices[cur]);
@@ -619,6 +643,14 @@ function dragZone(el) {
   el.addEventListener("pointercancel", () => { y0 = null; });
 }
 ["planGrip", "planSum", "walkSum"].forEach(id => dragZone($(id)));
+// キーボード・読み上げでも開け閉めできるように
+["planSum", "walkSum"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSheet($("sheet").classList.contains("l") ? "s" : "l"); } }));
+// 横に流れる粒の列：続きがある間だけ、右端を薄くして「まだある」を見せる
+function pillMore(el) { el.classList.toggle("more", el.scrollLeft + el.clientWidth < el.scrollWidth - 4); }
+document.querySelectorAll(".pills").forEach(el => el.addEventListener("scroll", () => pillMore(el), { passive: true }));
+// 「地図 ひらいた」を押すと、何の数字かを一言
+const openedTip = () => toast("歩いた道のぶん、地図に色が戻ります\n家から1kmの道のうち、歩いた割合です", 4500);
+$("opened").onclick = openedTip; $("opened").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openedTip(); } };
 addEventListener("resize", resize); window.visualViewport?.addEventListener("resize", resize); resize();
 controls.addEventListener("start", () => {
   if (mode === "walk") { follow = false; $("recenter").style.display = "block"; } else userMoved = true;
@@ -673,7 +705,7 @@ function updateOpened() {
   if (lastPct != null && p > lastPct + 0.05) { $("opened").classList.add("glow"); setTimeout(() => $("opened").classList.remove("glow"), 1500); } lastPct = p;
   $("pct").textContent = (p < 10 ? p.toFixed(1) : Math.round(p)) + "%"; $("pctBar").style.width = Math.min(100, p) + "%";
   const step = p < 10 ? 1 : 5, goal = (Math.floor(p / step) + 1) * step;
-  $("pctNext").textContent = p >= 100 ? "ぜんぶ ひらきました" : `次の ${goal}% まで あと ${fmtM(goal / 100 * nearTotal - o)}`;
+  $("pctNext").textContent = p >= 100 ? "ぜんぶひらきました" : `あと${fmtM(goal / 100 * nearTotal - o)}で次の${goal}%`;
 }
 function renderStops() {
   placeStopPin();
@@ -696,8 +728,8 @@ function renderChoices() {
   $("choices").querySelectorAll(".choice").forEach(b => b.onclick = () => { cur = +b.dataset.i; renderChoices(); showChoice(); });
   const tips = [];
   if (S.hint.opens < 3) tips.push("歩いた道のまわりだけ、地図の色が戻ります。");
-  if (same) tips.push(Math.min(...pcts) >= 95 ? "どれも初めての道。行き先で選んで。" : "新しい道はどれも同じくらい。行き先で選んで。");
-  if (isNight()) tips.push("夜は階段少なめ。");
+  if (same) tips.push(Math.min(...pcts) >= 95 ? "どれもはじめての道です。行き先で選んでください。" : "新しい道はどれも同じくらいです。行き先で選んでください。");
+  if (isNight()) tips.push("夜なので、階段の少ない道にしています。");
   if (stop) tips.length = 0; // 寄るところを選んだ時は説明を出さず、地図を広く
   if (minNote) tips.splice(0, tips.length, minNote);
   $("planHint").textContent = tips.join(""); $("planHint").style.display = tips.length ? "" : "none";
@@ -708,7 +740,7 @@ async function newChoices(avoidPrev) {
   if (busy) return; busy = true; $("startBtn").disabled = $("rerollBtn").disabled = true; $("planTitle").textContent = $("sumLm").textContent = "コースを考えています…"; $("sumMeta").textContent = "";
   choices = await makeChoices(avoidPrev); cur = 0;
   busy = false; $("startBtn").disabled = $("rerollBtn").disabled = false;
-  if (!choices.length) { toast("コースが作れませんでした。読み込み直してください。"); return; }
+  if (!choices.length) { toast("コースが作れませんでした\n読み込み直してください"); return; }
   renderChoices(); showChoice();
 }
 function fromEdges(edges) { return describe({ edges, ...measure(edges) }); }
@@ -837,10 +869,10 @@ function step(x, z, acc, speed) {
   let ahead = null, ad = 1e9; for (const p of dense) { if (p[2] < prog - 20) continue; const d = Math.hypot(p[0] - x, p[1] - z); if (d < ad) { ad = d; ahead = p; } }
   if (ad > 50) offCount++; else offCount = 0;
   if (offCount >= 2) offCourse = true; if (ad < 30) offCourse = false;
-  if (offCourse && ahead) { const a = Math.atan2(ahead[0] - x, -(ahead[1] - z)); const rel = ((a - heading) * 180 / Math.PI + 540) % 360 - 180; setGuide(rel, "コースから外れています", `矢印の方へ 約${Math.round(ad / 10) * 10}m で青い線に戻れます（寄り道も記録しています）`); }
+  if (offCourse && ahead) { const a = Math.atan2(ahead[0] - x, -(ahead[1] - z)); const rel = ((a - heading) * 180 / Math.PI + 540) % 360 - 180; setGuide(rel, "青い線から外れています", `矢印の方へ約${Math.round(ad / 10) * 10}mで青い線に戻れます`); }
   else updateGuide();
   if (!sim && (Date.now() - lastSaveActive > 10000 || prog - lastSavedProg > 40)) { lastSaveActive = Date.now(); lastSavedProg = prog; saveActive(); }
-  if (walkStop && !walkStop.reached && Math.hypot(x - walkStop.x, z - walkStop.z) < 35) { walkStop.reached = true; toast(`${walkStop.name}に着きました。用事のあとは、青い線の続きへ`, 6000); }
+  if (walkStop && !walkStop.reached && Math.hypot(x - walkStop.x, z - walkStop.z) < 35) { walkStop.reached = true; toast(`${walkStop.name}に着きました\n用事のあとは、青い線の続きへ`, 6000); }
   const nearHome = Math.hypot(x - HX, z - HZ) < 30;
   const enoughWalk = sim || Date.now() - walkStart > Math.min(5, goalMin * 0.6) * 60e3 || trailM > Math.min(300, courseL * 0.7);
   if (enoughWalk && (prog > courseL - 25 || (prog > courseL * .6 && nearHome))) finishWalk();
@@ -848,16 +880,16 @@ function step(x, z, acc, speed) {
 function updateBar() { $("wLeft").textContent = Math.max(0, Math.round(courseL - prog)); $("wNew").textContent = Math.round(walkNew); $("wProg").style.width = (prog / courseL * 100) + "%"; }
 function updateGuide() {
   const left = courseL - prog, nt = turns.find(t => t.d > prog + 4);
-  const t2 = `家まで 約${Math.max(0, Math.round(left / pace()))}分`;
+  const t2 = `家まで約${Math.max(0, Math.round(left / pace()))}分`;
   if (nt && nt.d - prog < left - 20) {
     const m = Math.round(nt.d - prog), r = nt.da > 0, near = m < 15;
-    if (nt.back) return setGuide(180, near ? "ここで引き返す" : `${m}m 先で引き返す`, t2);
-    if (Math.abs(nt.da) < 0.52) return setGuide(0, near ? "分かれ道を まっすぐ" : `${m}m 先の分かれ道を まっすぐ`, t2);
+    if (nt.back) return setGuide(180, near ? "ここで引き返す" : `${m}m先で引き返す`, t2);
+    if (Math.abs(nt.da) < 0.52) return setGuide(0, near ? "分かれ道をまっすぐ" : `${m}m先の分かれ道をまっすぐ`, t2);
     const deg = Math.max(45, Math.min(135, Math.abs(nt.da) * 180 / Math.PI)) * (r ? 1 : -1);
-    if (m > 60) return setGuide(0, "まっすぐ", `${m}m 先で${r ? "右" : "左"}へ・${t2}`);
-    return setGuide(deg, near ? `ここを${r ? "右" : "左"}へ` : `${m}m 先を${r ? "右" : "左"}へ`, t2);
+    if (m > 60) return setGuide(0, "まっすぐ", `${m}m先で${r ? "右" : "左"}へ・${t2}`);
+    return setGuide(deg, near ? `ここを${r ? "右" : "左"}へ` : `${m}m先を${r ? "右" : "左"}へ`, t2);
   }
-  setGuide("⌂", `家まで あと ${Math.round(left)}m`, t2);
+  setGuide("⌂", `家まであと${Math.round(left)}m`, t2);
 }
 function stopWalkIO() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; wakeLock?.release?.().catch(() => {}); wakeLock = null; }
 document.addEventListener("visibilitychange", () => {
@@ -893,20 +925,20 @@ async function finishWalk() {
   if (real) {
     // はじめての道の割合の新記録（5分の日でも取れる記録）
     const ratio = last.dist >= 100 ? last.newM / last.dist : 0;
-    if (ratio > (S.bestNew || 0) + 0.005) { if (S.bestNew) extra.push(`<b>新記録！</b> 今日の道は ${Math.round(Math.min(1, ratio) * 100)}% が はじめての道でした`); S.bestNew = ratio; }
+    if (ratio > (S.bestNew || 0) + 0.005) { if (S.bestNew) extra.push(`<b>新記録！</b>今日の道は${Math.round(Math.min(1, ratio) * 100)}%が<span class="nb">はじめての道でした</span>`); S.bestNew = ratio; }
     // 短い日も、ちゃんと数える
-    if (last.min < 15 || goalMin <= 10) extra.push(`${Math.max(1, last.min)}分でも、地図は ${fmtM(walkNew)} 晴れました。短い日も、霧はちゃんと減っています`);
+    if (last.min < 15 || goalMin <= 10) extra.push(`${Math.max(1, last.min)}分でも、地図は${fmtM(walkNew)}<span class="nb">ひらきました。</span>短い日も、<span class="nb">ちゃんと広がっています</span>`);
     // 累計の色
     const lb = levelOf(kmBefore), la = levelOf(totalKm()), nx = LEVELS[la + 1];
-    if (la > lb) extra.push(`<b>累計 ${totalKm().toFixed(1)}km。</b>晴れた道のふちが <b style="color:${LEVELS[la][2]}">${LEVELS[la][1]}色</b> になりました`);
-    else if (nx) extra.push(`累計 ${totalKm().toFixed(1)}km・次の色（${nx[1]}）まで あと ${(nx[0] - totalKm()).toFixed(1)}km`);
+    if (la > lb) extra.push(`<b>累計${totalKm().toFixed(1)}km。</b>ひらいた道のふちが <b style="color:${LEVELS[la][2]}">${LEVELS[la][1]}色</b> になりました`);
+    else if (nx) extra.push(`累計${totalKm().toFixed(1)}km・<span class="nb">次の色（${nx[1]}）まで</span><span class="nb">あと${(nx[0] - totalKm()).toFixed(1)}km</span>`);
     save(); applyLevel();
   }
-  $("sDate").textContent = `${d.getMonth() + 1}月${d.getDate()}日${wasSim ? "（早送りの試し・記録はしていません）" : ""}`;
-  $("sNew").textContent = fmtM(walkNew);
+  $("sDate").textContent = `${d.getMonth() + 1}月${d.getDate()}日${wasSim ? "・早送りの試し（記録なし）" : ""}`;
+  $("sNew").innerHTML = fmtM(walkNew).replace(/(km|m)$/, "<small>$1</small>");
   const items = [
-    `家から1kmの道の ${before.toFixed(1)}% → <b>${after.toFixed(1)}%</b> がひらいた`,
-    doneM < courseL * 0.9 ? `コースの ${Math.round(doneM / courseL * 100)}% を歩きました。途中まででも、歩いた道はひらいたまま残ります` : `コースを一周しました（${fmtM(doneM)}）`,
+    `家から1kmの道の<span class="nb">${before.toFixed(1)}% → <b>${after.toFixed(1)}%</b>が</span><span class="nb">ひらきました</span>`,
+    doneM < courseL * 0.9 ? `コースの${Math.round(doneM / courseL * 100)}%を歩きました。<span class="nb">途中まででも、</span><span class="nb">歩いた道はひらいたまま残ります</span>` : "コースを一周しました",
     ...extra,
     wasSim ? "" : (walkWeeks() <= 1 ? "歩いた週：1週目。ここから地図が育ちます" : `歩いた週：${walkWeeks()}週目・歩いた日：${days}日`),
   ];
@@ -917,17 +949,17 @@ async function finishWalk() {
   const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   if (!wasSim && ios && !standalone && !S.hint.homeTip) { items.push("ホーム画面に置くと、すぐ開けて記録も消えにくくなります（共有ボタン →「ホーム画面に追加」）"); S.hint.homeTip = 1; save(); }
   $("sList").innerHTML = items.filter(Boolean).map(s => `<li>${s}</li>`).join("") + `<li id="sNext">次のおすすめを考えています…</li>`;
-  if (wasSim) { $("pct").textContent = after.toFixed(1) + "%"; $("pctBar").style.width = after + "%"; } else updateOpened();
+  updateOpened(); // 早送りは塗った道を戻してあるので、上の数字も動かない
   toast("おかえりなさい", 2000);
   await new Promise(r => setTimeout(r, 2600)); // まず地図の上で、今日ひらいた輪を見せる
   openModal("summary");
-  if (wasSim) { redrawReveal(); $("sNext").textContent = "本番で歩くと、ひらいた色が残ります"; return; }
+  if (wasSim) { redrawReveal(); $("sNext").textContent = "ふだん歩くと、ひらいた色がそのまま残ります"; return; }
   const keep = c; await newChoices(); setCourse(keep.pts); cUni.uProg.value = doneM;
   const n = choices[0]; if (n) $("sNext").textContent = `次のおすすめ：${n.dir}へ・${n.mark}・新しい道 ${Math.round(n.newM / n.L * 100)}%`;
 }
 $("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); };
 $("introOk").onclick = () => { S.hint.intro = 1; save(); closeModal("intro"); startWalk(false); };
-$("endBtn").onclick = () => { if (!sim && prog < courseL * .6 && !confirm("ここで終わりにしますか？ 歩いた道は、ひらいたまま残ります。")) return; finishWalk(); };
+$("endBtn").onclick = () => { if (!sim && prog < courseL * .6 && !confirm("ここでおわりにしますか？ 歩いた道は、ひらいたまま残ります。")) return; finishWalk(); };
 $("backBtn").onclick = () => { sim = null; exitWalkUI(); S.active = null; save(); showChoice(); };
 $("blockBtn").onclick = () => {
   if (!me.visible) { toast("場所が取れてから押してください"); return; }
@@ -955,6 +987,9 @@ $("recenter").onclick = () => { follow = true; $("recenter").style.display = "no
 $("sClose").onclick = () => { closeModal("summary"); updateOpened(); if (lastDone) frameCourse(lastDone); setTimeout(() => { if (mode === "plan" && choices.length) showChoice(); }, 6000); };
 $("menuBtn").onclick = () => openModal("menu");
 $("closeMenu").onclick = () => closeModal("menu");
+$("introX").onclick = () => closeModal("intro");
+$("sumX").onclick = () => $("sClose").click();
+addEventListener("keydown", e => { if (e.key !== "Escape") return; const m = [...document.querySelectorAll(".modal")].find(m => m.style.display === "flex"); if (m) m.querySelector(".xBtn")?.click(); });
 $("menu").onclick = e => { if (e.target.id === "menu") closeModal("menu"); };
 $("simBtn").onclick = () => { closeModal("menu"); startWalk(true); };
 $("exportBtn").onclick = () => { save(); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = `misaki-sanpo-${today()}.json`; a.click(); };
@@ -1110,7 +1145,8 @@ async function showPhoto() {
   const rec = await phTx("readonly", st => st.get(p.id)); const m = $("pvMedia");
   if (rec?.blob) { pvURL = URL.createObjectURL(rec.blob); m.innerHTML = p.kind === "video" ? `<video src="${pvURL}" controls playsinline></video>` : `<img src="${pvURL}" alt="">`; } else m.innerHTML = `<img src="${p.thumb}" alt="">`;
   const d = new Date(p.at); $("pvH").textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-  $("pvCap").textContent = (pvList.length > 1 ? `${pvI + 1} / ${pvList.length}　` : "") + (p.how === "time" ? "撮った時刻から、歩いた道の上に置きました" : p.how === "gps" ? "写真の位置情報から置きました" : "撮った場所に置きました");
+  $("pvCap").textContent = [pvList.length > 1 ? `${pvI + 1} / ${pvList.length}` : "", p.how === "time" ? "撮った時刻から、歩いた道の上に置きました" : ""].filter(Boolean).join("・");
+  $("pvDel").textContent = p.kind === "video" ? "この動画を消す" : "この写真を消す";
   $("pvNav").style.display = pvList.length > 1 ? "flex" : "none";
 }
 function openPhotos(items) { pvList = items; pvI = items.length - 1; openModal("pview"); showPhoto(); }
@@ -1156,7 +1192,7 @@ if (act && act.date === today() && Date.now() - act.at < 3 * 3600e3) {
   $("startBtn").onclick = () => { $("startBtn").textContent = "歩きはじめる"; $("planTitle").textContent = "今日のさんぽ"; $("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); }; startWalk(false, act); };
 } else if (act) { S.active = null; }
 save();
-window.__walk = { choices: () => choices, S: () => S, stats: () => ({ NE, nearTotal, opened: openedMeters(), homeNode, pace: pace() }) };
+window.__walk = { choices: () => choices, S: () => S, photos: () => PH, openPhotos, stats: () => ({ NE, nearTotal, opened: openedMeters(), homeNode, pace: pace() }) };
 </script>
 </body>
 </html>
