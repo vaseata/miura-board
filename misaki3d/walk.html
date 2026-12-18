@@ -943,7 +943,7 @@ async function finishWalk() {
     wasSim ? "" : (walkWeeks() <= 1 ? "歩いた週：1週目。ここから地図が育ちます" : `歩いた週：${walkWeeks()}週目・歩いた日：${days}日`),
   ];
   const walkPh = wasSim ? [] : PH.filter(p => p.at >= walkStart - 60e3);
-  if (walkPh.length) items.push(`📷 写真 ${walkPh.length}枚を、歩いた道の上に置きました`);
+  if (walkPh.length) items.push(`写真${walkPh.length}枚を、歩いた道の上に置きました`);
   $("sStrip").innerHTML = walkPh.slice(0, 12).map(p => `<img src="${p.thumb}" alt="">`).join(""); $("sStrip").style.display = walkPh.length ? "flex" : "none";
   $("sPhotos").style.display = wasSim ? "none" : "block";
   const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
@@ -955,7 +955,7 @@ async function finishWalk() {
   openModal("summary");
   if (wasSim) { redrawReveal(); $("sNext").textContent = "ふだん歩くと、ひらいた色がそのまま残ります"; return; }
   const keep = c; await newChoices(); setCourse(keep.pts); cUni.uProg.value = doneM;
-  const n = choices[0]; if (n) $("sNext").textContent = `次のおすすめ：${n.dir}へ・${n.mark}・新しい道 ${Math.round(n.newM / n.L * 100)}%`;
+  const n = choices[0]; if (n) { const e = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]); $("sNext").innerHTML = `次のおすすめ：<span class="nb">${e(n.dir)}へ・</span>${e(n.mark).split(" ").map(w => `<span class="nb">${w}</span>`).join(" ")}・<span class="nb">新しい道${Math.round(n.newM / n.L * 100)}%</span>`; }
 }
 $("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); };
 $("introOk").onclick = () => { S.hint.intro = 1; save(); closeModal("intro"); startWalk(false); };
