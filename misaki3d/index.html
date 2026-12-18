@@ -545,11 +545,12 @@
   #gimbal b { position: relative; display: block; width: 10px; height: 170px; border-radius: 999px; background: rgba(13,43,126,.45); border: 1.5px solid rgba(255,255,255,.8); }
   #gimbal i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 999px; background: #fff; border: 3px solid var(--dn-royal); pointer-events: none; }
   #gimbal b { cursor: ns-resize; }
-  /* スマホの向きで見回す（2026-12-16 ヤヌキ依頼「直進中、スマホを右へ向けると視点が同期」） */
+  /* 傾けて見る＝スマホの向きで見回す（2026-12-16 ヤヌキ依頼「直進中、スマホを右へ向けると視点が同期」） */
   #lookBtn { display: none; }
   body.m.sh-peek.flyon:not(.touring) #lookBtn.can { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: fixed; right: 4px; top: calc(318px + var(--sat)); z-index: 9;
     width: 48px; height: 48px; padding: 0; border: 2px solid rgba(255,255,255,.85); border-radius: 14px; background: rgba(13,43,126,.55); color: #fff; font: inherit; font-size: 10px; font-weight: 900; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
-  #lookBtn svg { width: 20px; height: 20px; }
+  #lookBtn svg { width: 21px; height: 21px; flex: none; margin-bottom: -2px; }
+  #lookBtn span { display: block; text-align: center; letter-spacing: -.02em; line-height: 1.05; }
   #lookBtn[aria-pressed="true"] { background: #fff; color: var(--dn-royal); border-color: var(--dn-royal); }
   #lookMsg { display: none; }
   body.m.sh-peek.flyon:not(.touring) #lookMsg.show { display: block; position: fixed; right: 58px; top: calc(322px + var(--sat)); z-index: 9; max-width: 200px; padding: 6px 10px; border-radius: 10px; background: rgba(13,43,126,.88); color: #fff; font-size: 12px; line-height: 1.4; }
@@ -629,7 +630,7 @@ setTimeout(() => { const e = document.getElementById("loadSlow"); if (e && !wind
   <div class="stk" id="stkR"><span class="lb t">前へ</span><span class="lb b">後ろ</span><span class="lb l">◀</span><span class="lb r">▶</span><i></i></div>
 </div>
 <div id="gimbal" aria-label="カメラの上下"><span>カメラ</span><b><i></i></b></div>
-<button type="button" id="lookBtn" aria-pressed="false" title="スマホの向きで見回す（進む向きはそのまま）"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3.5 9a9 9 0 0 0 0 6M20.5 9a9 9 0 0 1 0 6"/></svg>見回す</button>
+<button type="button" id="lookBtn" aria-pressed="false" aria-label="傾けて見る（スマホの向きで見る向きが変わる。進む向きはそのまま）" title="スマホを傾けて見る（進む向きはそのまま）"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="2" width="7" height="11" rx="1.5"/><path d="M3 14.5a9 5 0 0 0 18 0"/><path d="M18.4 16 21 13.6l.8 3.2"/></svg><span>傾けて<br>見る</span></button>
 <div id="lookMsg" role="status"></div>
 <div id="pad" class="panel" aria-label="飛ぶためのボタン">
   <button type="button" id="compass" title="北を向く"><svg viewBox="-22 -22 44 44"><g id="needle"><path d="M0-19L6 0H-6Z" fill="#D97757"/><path d="M0 19L6 0H-6Z" fill="#c9d3db"/><text y="-7" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">N</text></g></svg></button>
@@ -3371,7 +3372,9 @@ const look = { on: false, yaw: 0, pitch: 0, ty: 0, tp: 0, base: null, got: false
     look.on = true; look.base = null; look.got = false;
     addEventListener("deviceorientation", onOri);
     btn.setAttribute("aria-pressed", "true");
-    say("いまの向きが正面です。スマホを向けた方を見ます");
+    // 説明は、この端末で初めて押したときだけ出す（2026-12-17 ヤヌキ判断）
+    let seen = false; try { seen = localStorage.getItem("m3d.lookHint") === "1"; localStorage.setItem("m3d.lookHint", "1"); } catch (er) {}
+    if (!seen) say("いまの向きが正面です。スマホを傾けた方を見ます（進む向きはそのまま）");
     setTimeout(() => { if (look.on && !look.got) { stop(); say("この端末・このページでは向きを読み取れませんでした（https のページで開いてください）"); } }, 1500);
   });
 }
