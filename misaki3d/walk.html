@@ -76,8 +76,19 @@
   #walkBar .stat { display:flex; justify-content:space-between; font-size:14px; color:var(--sub); margin-bottom:6px; }
   #walkBar .stat b { color:var(--ink); font-size:17px; }
   #walkBar .note { font-size:13px; color:var(--sub); margin-top:8px; }
-  #toast { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); padding:12px 18px; background:rgba(20,28,38,.9); color:#fff; border-radius:12px; font-size:15px; display:none; text-align:center; max-width:86vw; line-height:1.5; }
-  #recenter { position:fixed; right:12px; bottom:230px; width:52px; height:52px; font-size:22px; display:none; }
+  #toast { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); padding:12px 18px; background:rgba(20,28,38,.9); color:#fff; border-radius:12px; font-size:15px; display:none; text-align:center; max-width:86vw; line-height:1.5; white-space:pre-line; }
+  #recenter { position:fixed; right:12px; bottom:300px; width:52px; height:52px; font-size:22px; display:none; }
+  /* 写真（2026-12-18 ハカセ「写真・動画を撮って、コースの上に置きたい」。YAMAP・ヤマレコの調査から） */
+  #camBtn { position:fixed; right:10px; bottom:230px; width:60px; height:60px; border-radius:30px; font-size:27px; display:none; align-items:center; justify-content:center; padding:0; box-shadow:0 3px 12px rgba(0,0,0,.3); }
+  body.walking #camBtn { display:flex; }
+  #pview .card { padding:14px; }
+  #pvMedia img, #pvMedia video { display:block; width:100%; max-height:62vh; object-fit:contain; border-radius:10px; background:#111; }
+  #pvCap { font-size:14px; color:var(--sub); margin:10px 2px 8px; padding-right:4px; }
+  #pvNav { display:flex; gap:8px; }
+  #pvNav button { flex:1; }
+  #pvDel { color:var(--red); }
+  #sStrip { display:flex; gap:6px; overflow-x:auto; margin:-4px 0 12px; }
+  #sStrip img { width:64px; height:64px; object-fit:cover; border-radius:8px; flex:none; }
   .modal { position:fixed; inset:0; background:rgba(15,22,30,.55); display:none; align-items:center; justify-content:center; padding:20px; }
   .modal .card { width:100%; max-width:400px; padding:20px; max-height:90vh; overflow:auto; }
   .modal h2 { margin:0 0 6px; font-size:21px; }
@@ -132,7 +143,7 @@
     #sheet.l #walkBar .prog { margin-bottom:10px; }
     button { touch-action:manipulation; }
   }
-  @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:24px; right:452px; } }
+  @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:96px; right:452px; } #camBtn { bottom:24px; right:452px; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
@@ -179,6 +190,9 @@
 </div>
 
 <button id="recenter" class="card" aria-label="いまの場所へ">◎</button>
+<button id="camBtn" class="card" aria-label="写真・動画を撮って、地図に置く">📷</button>
+<input type="file" id="camFile" accept="image/*,video/*" capture="environment" hidden>
+<input type="file" id="libFile" accept="image/*,video/*" multiple hidden>
 <div id="toast" role="status"></div>
 
 <div id="intro" class="modal" role="dialog" aria-modal="true" aria-labelledby="introH"><div class="card">
@@ -198,6 +212,8 @@
   <div>今日ひらいた新しい道</div>
   <div class="big" id="sNew">0 m</div>
   <ul id="sList"></ul>
+  <div id="sStrip"></div>
+  <button class="ghost" id="sPhotos" style="width:100%;margin-bottom:8px">📷 カメラで撮った写真を、地図に置く</button>
   <button class="primary" id="sClose" style="width:100%">今日ひらいた道を見る</button>
 </div></div>
 
@@ -205,12 +221,23 @@
   <button class="xBtn" id="closeMenu" aria-label="とじる">×</button>
   <h2 id="menuH" tabindex="-1">メニュー</h2>
   <button class="ghost" id="simBtn">早送りで試しに歩く（家の中で・記録しない）</button>
+  <button class="ghost" id="libBtn">📷 カメラで撮った写真を、地図に置く</button>
+  <p>歩いている間に撮った写真を選ぶと、撮った時刻と歩いた記録を合わせて、その場所に置きます。写真も、この端末の中だけに残ります（書き出しには入りません）。</p>
   <button class="ghost" id="exportBtn">記録をファイルに書き出す</button>
   <button class="ghost" id="importBtn">書き出した記録を読み込む</button>
   <p>「ひらいた」は、家から1kmの中にある道のうち、歩いた道の割合です。</p>
   <p>記録はこの端末の中だけにあります。ホーム画面に置いて開くと、記録が消えにくくなります（Safari の共有ボタン →「ホーム画面に追加」）。</p>
   <button class="ghost danger" id="resetBtn">歩いた記録を全部消す</button>
   <input type="file" id="importFile" accept="application/json" hidden>
+</div></div>
+
+<div id="pview" class="modal" role="dialog" aria-modal="true" aria-labelledby="pvH"><div class="card">
+  <button class="xBtn" id="pvClose" aria-label="とじる">×</button>
+  <h2 id="pvH" tabindex="-1" style="font-size:17px;padding-right:48px">写真</h2>
+  <div id="pvMedia"></div>
+  <div id="pvCap"></div>
+  <div id="pvNav"><button class="ghost" id="pvPrev">← まえ</button><button class="ghost" id="pvNext">つぎ →</button></div>
+  <button class="ghost" id="pvDel" style="width:100%;margin-top:8px">この写真を消す</button>
 </div></div>
 
 <div id="loading"><div>三崎の地図を読み込んでいます…</div><div id="loadMsg" style="font-size:13px;opacity:.75"></div></div>
@@ -547,10 +574,13 @@ const stopPin = new THREE.Group();
 { const pole = mk(new THREE.CylinderGeometry(.06, .06, 1.6, 8), 0xffffff); pole.position.y = .8; const ball = mk(new THREE.SphereGeometry(.42, 20, 14), 0xe8783c); ball.position.y = 1.8;
   stopPin.add(pole, ball); stopPin.children.forEach(m => m.renderOrder = 20); stopPin.visible = false; scene.add(stopPin); }
 function placeStopPin() { stopPin.visible = !!stop; if (stop) stopPin.position.set(stop.x, groundAt(stop.x, stop.z), stop.z); dirty = true; }
-const me = new THREE.Group();
-{ const ring = mk(new THREE.CircleGeometry(.62, 32), 0xffffff); ring.rotation.x = -Math.PI / 2; const dot = mk(new THREE.CircleGeometry(.46, 32), 0x2f7cf6); dot.rotation.x = -Math.PI / 2; dot.position.y = .01;
-  const cone = mk(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.35, -.55), new THREE.Vector2(0, -1.25), new THREE.Vector2(.35, -.55)])), 0x2f7cf6); cone.rotation.x = -Math.PI / 2; cone.material.opacity = .7;
-  me.add(ring, dot, cone); me.children.forEach(m => m.renderOrder = 21); me.visible = false; scene.add(me); }
+const me = new THREE.Group(); let meHalo;
+// 現在地は、青いコースと見分けやすいピンク。白いふちと、ゆっくり広がる輪をつける
+{ const ME = 0xe5397d;
+  meHalo = mk(new THREE.CircleGeometry(1, 40), ME); meHalo.rotation.x = -Math.PI / 2; meHalo.position.y = -.01; meHalo.material.opacity = .3;
+  const ring = mk(new THREE.CircleGeometry(.72, 32), 0xffffff); ring.rotation.x = -Math.PI / 2; const dot = mk(new THREE.CircleGeometry(.5, 32), ME); dot.rotation.x = -Math.PI / 2; dot.position.y = .01;
+  const cone = mk(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.42, -.66), new THREE.Vector2(0, -1.5), new THREE.Vector2(.42, -.66)])), ME); cone.rotation.x = -Math.PI / 2; cone.material.opacity = .85;
+  me.add(meHalo, ring, dot, cone); me.children.forEach(m => m.renderOrder = 21); me.visible = false; scene.add(me); }
 
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 58 : 45; camera.updateProjectionMatrix(); dirty = true; layoutView(); }
 let follow = false, camGoal = null, heading = 0, userMoved = false, viewFrac = 1;
@@ -570,8 +600,8 @@ function layoutView() {
     if (isMob()) {
       const up = mode === "walk" ? $("guide") : $("top"); top = Math.max(0, up.getBoundingClientRect().bottom + 8);
       const card = [$("planCard"), $("walkBar")].find(c => c.offsetParent); bot = card ? Math.max(0, H - card.getBoundingClientRect().top + 8) : 0;
-      $("recenter").style.bottom = (bot + 4) + "px";
-    } else $("recenter").style.bottom = "";
+      $("camBtn").style.bottom = (bot + 8) + "px"; $("recenter").style.bottom = (bot + 76) + "px";
+    } else $("recenter").style.bottom = $("camBtn").style.bottom = "";
     camera.setViewOffset(W, H, 0, (bot - top) / 2, W, H); camera.updateProjectionMatrix();
     viewFrac = Math.max(.3, (H - top - bot) / H); dirty = true;
     if (mode === "plan" && !userMoved && choices[cur]) frameCourse(choices[cur]);
@@ -603,7 +633,8 @@ function frame(now) {
   const dt = Math.min(clock.getDelta(), .1); common.uT.value += dt; lastDraw = now; dirty = false;
   const camD = camera.position.distanceTo(controls.target);
   cUni.uW.value = THREE.MathUtils.clamp(camD * 0.0075, 2.2, 14);
-  const sc = THREE.MathUtils.clamp(camD * 0.022, 4, 40); homePin.scale.setScalar(sc); stopPin.scale.setScalar(sc * .85); me.scale.setScalar(sc * .8);
+  const sc = THREE.MathUtils.clamp(camD * 0.022, 4, 40); homePin.scale.setScalar(sc); stopPin.scale.setScalar(sc * .85); me.scale.setScalar(sc * 1.15); photoScale(sc);
+  if (me.visible) { const ph = (common.uT.value * .6) % 1; meHalo.scale.setScalar(.8 + ph * 1.2); meHalo.material.opacity = .35 * (1 - ph); }
   if (common.uFlash.value.z > 0) common.uFlash.value.z = Math.max(0, common.uFlash.value.z - dt * 1.5);
   if (follow && me.visible) {
     const t = me.position, d = 420, tilt = 0.62;
@@ -852,7 +883,7 @@ async function finishWalk() {
   if (!wasSim && (prog > 100 || walkNew > 0)) {
     kmBefore = totalKm(); S.walks.push({ date: today(), at: new Date().toISOString(), course: Math.round(courseL), done: Math.round(prog), dist: Math.round(trailM < 1e8 ? Math.max(trailM, prog) : prog), newM: Math.round(walkNew), min: Math.round((Date.now() - walkStart) / 60000), goal: goalMin });
     S.recent.push(c.edges); S.recent = S.recent.slice(-12); S.plan = null; S.active = null;
-    S.tracks.push({ date: today(), pts: track }); S.tracks = S.tracks.slice(-10);
+    S.tracks.push({ date: today(), start: walkStart, pts: track }); S.tracks = S.tracks.slice(-10);
     save();
   } else if (!wasSim) { S.active = null; save(); }
   // 今日の輪を見せる（歩いた所は破線）
@@ -879,6 +910,10 @@ async function finishWalk() {
     ...extra,
     wasSim ? "" : (walkWeeks() <= 1 ? "歩いた週：1週目。ここから地図が育ちます" : `歩いた週：${walkWeeks()}週目・歩いた日：${days}日`),
   ];
+  const walkPh = wasSim ? [] : PH.filter(p => p.at >= walkStart - 60e3);
+  if (walkPh.length) items.push(`📷 写真 ${walkPh.length}枚を、歩いた道の上に置きました`);
+  $("sStrip").innerHTML = walkPh.slice(0, 12).map(p => `<img src="${p.thumb}" alt="">`).join(""); $("sStrip").style.display = walkPh.length ? "flex" : "none";
+  $("sPhotos").style.display = wasSim ? "none" : "block";
   const ios = /iPhone|iPad/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   if (!wasSim && ios && !standalone && !S.hint.homeTip) { items.push("ホーム画面に置くと、すぐ開けて記録も消えにくくなります（共有ボタン →「ホーム画面に追加」）"); S.hint.homeTip = 1; save(); }
   $("sList").innerHTML = items.filter(Boolean).map(s => `<li>${s}</li>`).join("") + `<li id="sNext">次のおすすめを考えています…</li>`;
@@ -934,6 +969,170 @@ setInterval(() => {
   const now = performance.now(); sim.t ??= now; const goal = Math.min(sim.d + (now - sim.t) / 1000 * 40, courseL + 5); sim.t = now;
   while (sim && mode === "walk" && sim.d < goal) { sim.d += 2.5; const p = dense.find(q => q[2] >= sim.d) || dense[dense.length - 1]; step(p[0] + (Math.random() - .5), p[1] + (Math.random() - .5), 5, 1.2); }
 }, 60);
+
+// ---------- 写真（端末の中の IndexedDB に置く。外には出さない） ----------
+// 置く場所：アプリの📷で撮った時は、その時の現在地。カメラで撮った写真を後で選んだ時は、撮った時刻を歩いた記録に合わせる
+// （iPhone の Safari は、選んだ写真から位置を消すため。調査：logs/R10_散歩/写真機能_YAMAP調査.md）
+let PH = [], phDB = null;
+const phOpen = () => phDB || (phDB = new Promise((ok, ng) => { const r = indexedDB.open("misakiWalkPhotos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); }));
+const phTx = async (mode, fn) => { const db = await phOpen(); return new Promise((ok, ng) => { const t = db.transaction("p", mode), st = t.objectStore("p"); const r = fn(st); t.oncomplete = () => ok(r?.result); t.onerror = () => ng(t.error); }); };
+const phGroup = new THREE.Group(); scene.add(phGroup);
+let phSc = 0, phClusters = [];
+function pinTexture(thumb, n, video) {
+  const c = document.createElement("canvas"); c.width = 132; c.height = 150; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 6;
+  g.beginPath(); g.roundRect(6, 6, 120, 120, 16); g.fill(); g.beginPath(); g.moveTo(52, 124); g.lineTo(66, 144); g.lineTo(80, 124); g.fill(); g.shadowBlur = 0;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const im = new Image(); im.onload = () => {
+    g.save(); g.beginPath(); g.roundRect(13, 13, 106, 106, 11); g.clip(); const s = Math.min(im.width, im.height); g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 13, 13, 106, 106); g.restore();
+    if (video) { g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.arc(66, 66, 22, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(58, 54); g.lineTo(80, 66); g.lineTo(58, 78); g.fill(); }
+    if (n > 1) { g.fillStyle = "#e5397d"; g.beginPath(); g.arc(108, 24, 21, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 24px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n > 99 ? "99" : String(n), 108, 25); }
+    tex.needsUpdate = true; dirty = true;
+  }; im.src = thumb;
+  return tex;
+}
+// 近い写真は、1つの札にまとめて枚数を出す（地図の縮尺で、まとめる広さを変える）
+function rebuildPins() {
+  phGroup.children.forEach(o => { o.material.map?.dispose(); o.material.dispose(); }); phGroup.clear(); phClusters = [];
+  const R = Math.max(phSc * 3.4, 8), list = PH.slice().sort((a, b) => a.at - b.at);
+  for (const p of list) { const cl = phClusters.find(c => Math.hypot(c.x - p.x, c.z - p.z) < R); if (cl) cl.items.push(p); else phClusters.push({ x: p.x, z: p.z, items: [p] }); }
+  for (const cl of phClusters) {
+    const top = cl.items[cl.items.length - 1], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pinTexture(top.thumb, cl.items.length, top.kind === "video"), depthTest: false, transparent: true }));
+    sp.center.set(.5, 0); sp.renderOrder = 19; sp.position.set(cl.x, groundAt(cl.x, cl.z) + 1, cl.z); sp.userData.cl = cl; phGroup.add(sp);
+  }
+  photoScale(phSc, true); dirty = true;
+}
+function photoScale(sc, force) {
+  if (!phGroup.children.length) return;
+  if (!force && (sc / phSc > 1.35 || phSc / sc > 1.35)) { phSc = sc; rebuildPins(); return; }
+  const w = sc * 3.8; phGroup.children.forEach(o => o.scale.set(w, w * 150 / 132, 1));
+}
+async function loadPhotos() {
+  try { PH = (await phTx("readonly", st => st.getAll())) || []; } catch { PH = []; }
+  PH.forEach(p => delete p.blob); phSc = phSc || 10; rebuildPins();
+}
+// 撮った時刻 → 歩いた記録の上の場所
+function walkWindows() {
+  const out = [], n = S.tracks.length;
+  S.tracks.forEach((tr, i) => {
+    const pts = tr.pts || []; if (!pts.length) return;
+    let start = tr.start;
+    if (!start) { const w = S.walks[S.walks.length - n + i]; if (w?.at) start = Date.parse(w.at) - pts[pts.length - 1][3] * 1000 - 20e3; }
+    if (start) out.push({ start, pts });
+  });
+  if (mode === "walk" && !sim && track.length) out.push({ start: walkStart, pts: track });
+  return out;
+}
+function placeByTime(T) {
+  let best = null, bd = 1e18;
+  for (const w of walkWindows()) {
+    const t = (T - w.start) / 1000, a = w.pts[0][3], b = w.pts[w.pts.length - 1][3];
+    const gap = t < a ? a - t : t > b ? t - b : 0; if (gap > 600 || gap * 1000 >= bd) continue;
+    let p; if (t <= a) p = w.pts[0]; else if (t >= b) p = w.pts[w.pts.length - 1];
+    else { let i = 1; while (w.pts[i][3] < t) i++; const p0 = w.pts[i - 1], p1 = w.pts[i], f = (t - p0[3]) / Math.max(1, p1[3] - p0[3]); p = [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; }
+    bd = gap * 1000; best = { x: p[0], z: p[1] };
+  }
+  return best;
+}
+// JPEG の撮影時刻（DateTimeOriginal）と、残っていれば位置を読む
+async function readExif(file) {
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer()); if (v.getUint16(0) !== 0xFFD8) return {};
+    let o = 2, found = false; while (o < v.byteLength - 10) { const m = v.getUint16(o), len = v.getUint16(o + 2); if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { o += 10; found = true; break; } if (m === 0xFFDA || (m & 0xFF00) !== 0xFF00) return {}; o += 2 + len; } if (!found) return {};
+    const le = v.getUint16(o) === 0x4949, u16 = i => v.getUint16(o + i, le), u32 = i => v.getUint32(o + i, le);
+    const ifd = at => { const n = u16(at), e = {}; for (let i = 0; i < n; i++) { const b = at + 2 + i * 12; e[u16(b)] = { type: u16(b + 2), cnt: u32(b + 4), off: b + 8 }; } return e; };
+    const str = t => { const p = t.cnt > 4 ? u32(t.off) : t.off - 0; let s = ""; for (let i = 0; i < t.cnt - 1; i++) s += String.fromCharCode(v.getUint8(o + p + i)); return s; };
+    const rat3 = t => { const p = u32(t.off); let r = 0; for (let i = 0; i < 3; i++) r += u32(p + i * 8) / Math.max(1, u32(p + i * 8 + 4)) / [1, 60, 3600][i]; return r; };
+    const i0 = ifd(u32(4)), out = {};
+    if (i0[0x8769]) { const ex = ifd(u32(i0[0x8769].off)); const dt = ex[0x9003] || ex[0x9004]; if (dt) { const m = str(dt).match(/(\d+):(\d+):(\d+) (\d+):(\d+):(\d+)/); if (m) { const off = ex[0x9011] ? str(ex[0x9011]) : null; out.at = off ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${off}`) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime(); } } }
+    if (i0[0x8825]) { const g = ifd(u32(i0[0x8825].off)); if (g[2] && g[4]) { const lat = rat3(g[2]) * (g[1] && str(g[1]) === "S" ? -1 : 1), lon = rat3(g[4]) * (g[3] && str(g[3]) === "W" ? -1 : 1); if (lat) out.ll = [lat, lon]; } }
+    return out;
+  } catch { return {}; }
+}
+async function shrink(file, max) {
+  let src; try { src = await createImageBitmap(file); } catch { src = await new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = URL.createObjectURL(file); }); }
+  const s = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement("canvas"); c.width = Math.round(src.width * s); c.height = Math.round(src.height * s);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); return c;
+}
+const squareThumb = (src, w, h) => { const c = document.createElement("canvas"); c.width = c.height = 160; const s = Math.min(w, h); c.getContext("2d").drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 160, 160); return c.toDataURL("image/jpeg", .8); };
+function videoThumb(file) {
+  return new Promise(ok => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file), done = r => { clearTimeout(tm); URL.revokeObjectURL(url); ok(r); };
+    const tm = setTimeout(() => done(null), 5000);
+    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+    v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 2); };
+    v.onseeked = () => { try { done(squareThumb(v, v.videoWidth, v.videoHeight)); } catch { done(null); } };
+    v.onerror = () => done(null);
+  });
+}
+const PLAIN_VIDEO = (() => { const c = document.createElement("canvas"); c.width = c.height = 160; const g = c.getContext("2d"); g.fillStyle = "#3a4654"; g.fillRect(0, 0, 160, 160); return c.toDataURL(); })();
+async function addPhoto(file, where, at) {
+  const video = file.type.startsWith("video/");
+  let blob = file, thumb;
+  if (video) thumb = (await videoThumb(file)) || PLAIN_VIDEO;
+  else { const c = await shrink(file, 1600); blob = await new Promise(r => c.toBlob(r, "image/jpeg", .85)); thumb = squareThumb(c, c.width, c.height); }
+  const p = { id: `${at}-${Math.random().toString(36).slice(2, 7)}`, at, x: Math.round(where.x * 10) / 10, z: Math.round(where.z * 10) / 10, kind: video ? "video" : "img", how: where.how, thumb, name: file.name, size: file.size };
+  await phTx("readwrite", st => st.put({ ...p, blob }));
+  PH.push(p); return p;
+}
+let camWhere = null; // ボタンを押した時の場所（撮っている間に動いても、押した所に置く）
+$("camBtn").onclick = () => { if (!me.visible) { toast("場所が取れてから撮ってください"); return; } camWhere = { x: me.position.x, z: me.position.z, how: "here" }; $("camFile").value = ""; $("camFile").click(); };
+$("camFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const where = camWhere || (me.visible ? { x: me.position.x, z: me.position.z, how: "here" } : null); camWhere = null; if (!where) return;
+  try { await addPhoto(f, where, Date.now()); rebuildPins(); toast(f.type.startsWith("video/") ? "動画を、いまの場所に置きました" : "写真を、いまの場所に置きました"); }
+  catch { toast("この写真は保存できませんでした"); }
+};
+const pickLib = () => { $("libFile").value = ""; $("libFile").click(); };
+$("libBtn").onclick = () => { closeModal("menu"); pickLib(); };
+$("sPhotos").onclick = pickLib;
+$("libFile").onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  toast(`${files.length}枚を、歩いた記録に合わせています…`, 20000);
+  let ok = 0, miss = 0, dup = 0;
+  for (const f of files) {
+    if (PH.some(p => p.name === f.name && p.size === f.size)) { dup++; continue; }
+    const ex = f.type.startsWith("video/") ? {} : await readExif(f), at = ex.at || f.lastModified;
+    let where = null;
+    if (ex.ll) { const q = ll(ex.ll[0], ex.ll[1]); if (Math.hypot(q.x - HX, q.z - HZ) < 1500) where = { ...q, how: "gps" }; }
+    if (!where && at) { const q = placeByTime(at); if (q) where = { ...q, how: "time" }; }
+    if (!where) { miss++; continue; }
+    try { await addPhoto(f, where, at); ok++; } catch { miss++; }
+  }
+  rebuildPins(); if ($("summary").style.display === "flex") $("sStrip").innerHTML = PH.slice(-12).map(p => `<img src="${p.thumb}" alt="">`).join(""), $("sStrip").style.display = "flex";
+  toast([ok ? `${ok}枚を、撮った時の場所に置きました` : "", miss ? `${miss}枚は、歩いた時間と合わず置けませんでした` : "", dup ? `${dup}枚は、もう置いてあります` : ""].filter(Boolean).join("\n"), 5000);
+  if (ok && mode === "plan") { const last = PH[PH.length - 1]; camGoal = null; controls.target.set(last.x, groundAt(last.x, last.z), last.z); dirty = true; }
+};
+// 札をタップ → 写真を見る（まとまった札は、まえ・つぎで送る）
+let pvList = [], pvI = 0, pvURL = null;
+async function showPhoto() {
+  const p = pvList[pvI]; if (pvURL) URL.revokeObjectURL(pvURL); pvURL = null;
+  const rec = await phTx("readonly", st => st.get(p.id)); const m = $("pvMedia");
+  if (rec?.blob) { pvURL = URL.createObjectURL(rec.blob); m.innerHTML = p.kind === "video" ? `<video src="${pvURL}" controls playsinline></video>` : `<img src="${pvURL}" alt="">`; } else m.innerHTML = `<img src="${p.thumb}" alt="">`;
+  const d = new Date(p.at); $("pvH").textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  $("pvCap").textContent = (pvList.length > 1 ? `${pvI + 1} / ${pvList.length}　` : "") + (p.how === "time" ? "撮った時刻から、歩いた道の上に置きました" : p.how === "gps" ? "写真の位置情報から置きました" : "撮った場所に置きました");
+  $("pvNav").style.display = pvList.length > 1 ? "flex" : "none";
+}
+function openPhotos(items) { pvList = items; pvI = items.length - 1; openModal("pview"); showPhoto(); }
+const closePv = () => { closeModal("pview"); $("pvMedia").innerHTML = ""; if (pvURL) URL.revokeObjectURL(pvURL); pvURL = null; };
+$("pvClose").onclick = closePv; $("pview").onclick = e => { if (e.target.id === "pview") closePv(); };
+$("pvPrev").onclick = () => { pvI = (pvI + pvList.length - 1) % pvList.length; showPhoto(); };
+$("pvNext").onclick = () => { pvI = (pvI + 1) % pvList.length; showPhoto(); };
+$("pvDel").onclick = async () => {
+  const p = pvList[pvI]; if (!confirm("この写真を消しますか？ 元に戻せません（iPhone の写真アプリの方は消えません）")) return;
+  await phTx("readwrite", st => st.delete(p.id)); PH = PH.filter(q => q.id !== p.id); pvList.splice(pvI, 1); rebuildPins();
+  if (!pvList.length) closePv(); else { pvI = Math.min(pvI, pvList.length - 1); showPhoto(); }
+};
+{ const cv = renderer.domElement, ray = new THREE.Raycaster(); let d0 = null;
+  cv.addEventListener("pointerdown", e => { d0 = [e.clientX, e.clientY, performance.now()]; });
+  cv.addEventListener("pointerup", e => {
+    if (!d0 || !phGroup.children.length) return; const [x0, y0, t0] = d0; d0 = null;
+    if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8 || performance.now() - t0 > 600) return;
+    const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera); ray.camera = camera;
+    const hit = ray.intersectObjects(phGroup.children, false)[0]; if (hit) openPhotos(hit.object.userData.cl.items);
+  });
+}
+loadPhotos();
 
 // ---------- はじめに ----------
 S.hint.opens = (S.hint.opens || 0) + 1;
