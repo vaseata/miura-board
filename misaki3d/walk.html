@@ -943,7 +943,7 @@ requestAnimationFrame(frame);
 renderStops(); applyLevel(); setSheet("s"); resize();
 const act = S.active;
 if (S.plan && S.plan.date === today() && S.plan.list?.length === 3) {
-  stop = STOPS.find(q => q.id === S.plan.stop) || null; goalMin = S.plan.mins || 20; komichi = !!S.plan.komichi; renderStops();
+  stop = STOPS.find(q => q.id === S.plan.stop) || null; goalMin = tgt = S.plan.mins || 20; komichi = !!S.plan.komichi; renderStops();
   choices = dedupeMarks(S.plan.list.map(fromEdges)); cur = S.plan.cur || 0; renderChoices(); showChoice();
 } else await newChoices();
 if (act && act.date === today() && Date.now() - act.at < 3 * 3600e3) {
