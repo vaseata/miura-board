@@ -15,6 +15,7 @@
   - 家から往復約20分の輪のコースを、まだ歩いていない道を多めに3案出す（時間は歩く速さ＋のぼり10mごとに1分）
   - 歩いた道のまわりだけ、霧が晴れて本当の色になる
   - 記録はこの端末の中だけ（localStorage "misakiWalk"）。道の表を作り直しても、歩いた道の場所（座標）から引き継ぐ
+  - 2026-12-19 ホームをダッシュボードに（光る道の地図・100マス・8つのエリア・三崎ずかん・さんぽ帳）。見本Bを /tougi で点検してから作った
   - 2026-12-17 /tougi（プロダクトデザイナー・位置情報エンジニア・安全とアクセシビリティ・本人役）の指摘を反映
 -->
 <style>
@@ -160,6 +161,103 @@
     button { touch-action:manipulation; }
   }
   @media (min-width:700px) { #sheet { left:auto; right:16px; bottom:16px; width:420px; padding:0; } #recenter { bottom:92px; right:452px; } #camBtn { bottom:24px; right:452px; } #sheet .card { max-height:calc(100vh - 32px); overflow-y:auto; } }
+  /* ホーム（2026-12-19 ハカセ依頼「ホームをダッシュボードに」→ 見本B。地図の上にかぶせて、3Dは読み直さない） */
+  .modal { z-index:10; } #toast { z-index:11; } #loading { z-index:20; }
+  body.home #top, body.home #sheet, body.home #credit, body.home #recenter, body.home #camBtn { visibility:hidden; }
+  #homeBtn { width:48px; height:48px; flex:none; color:var(--ink); }
+  #dash { --ink:#16202c; --sub:#5b6878; --mute:#7b8797; --line:#e6e9ee; --bg2:#f4f5f7; --new:#ef7d12; --newT:#b5530a; --newL:#ffe1c2; --glow:#ffa53a; --zk:#1f8a7a; --fog:#1c2735; --blue2:#1f66d1;
+    position:fixed; inset:0; z-index:5; display:none; overflow-y:auto; overscroll-behavior:contain; background:var(--bg2); color:var(--ink); font-feature-settings:"palt"; line-break:strict; padding:0 0 calc(env(safe-area-inset-bottom) + 112px); -webkit-font-smoothing:antialiased; }
+  #dash .in { max-width:560px; margin:0 auto; }
+  #dash .num { font-variant-numeric:tabular-nums; }
+  #dash header { display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top) + 10px) 16px 2px; }
+  #dash header h1 { font-size:20px; font-weight:800; letter-spacing:.02em; margin:0; }
+  #dash header button { width:44px; height:44px; border-radius:22px; background:#fff; box-shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06); color:var(--sub); }
+  #dash section { margin:12px 16px 0; background:#fff; border-radius:20px; box-shadow:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06); padding:18px; }
+  #dash h2 { font-size:16px; font-weight:700; display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 14px; }
+  #dash h2 small { font-size:13px; font-weight:500; color:var(--sub); }
+  #dash .more { display:inline-flex; align-items:center; min-height:44px; margin:-14px -6px -14px 0; padding:0 6px; background:none; font-size:13px; color:var(--sub); border-radius:8px; }
+  #dash .hero { background:var(--fog); color:#fff; padding:0; overflow:hidden; }
+  #dash .hero .top { padding:18px 18px 0; display:flex; justify-content:space-between; align-items:flex-end; }
+  #dash .hero .k { font-size:13px; color:#b9c4d2; line-height:1.4; }
+  #dash .hero .big { font-size:56px; font-weight:800; line-height:1.05; letter-spacing:-.02em; }
+  #dash .hero .big small { font-size:24px; font-weight:700; margin-left:2px; }
+  #dash .hero .km { text-align:right; font-size:13px; color:#b9c4d2; line-height:1.5; padding-bottom:1px; }
+  #dash .hero .km b { color:#fff; font-size:15px; }
+  #dash .map { display:block; width:100%; height:auto; margin-top:4px; }
+  #dash .map .all { stroke:#4a5d76; stroke-width:.7; fill:none; stroke-linecap:round; }
+  #dash .map .fogw { fill:rgba(12,18,28,.62); pointer-events:none; }
+  #dash .map .halo { stroke:rgba(255,165,58,.28); stroke-width:4.5; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  #dash .map .rev { stroke:var(--glow); stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  #dash .map .sec { fill:transparent; cursor:pointer; outline:none; }
+  #dash .map .sec:focus-visible { fill:rgba(91,155,255,.18); }
+  #dash .map .sl { pointer-events:none; }
+  #dash .map .sl circle { fill:rgba(20,29,41,.9); stroke:rgba(255,255,255,.28); stroke-width:.8; }
+  #dash .map .sl text { fill:#a9b5c6; font-size:11px; font-weight:700; text-anchor:middle; }
+  #dash .map .sl text.s2 { font-size:8.5px; }
+  #dash .map .sl circle.pr { fill:none; stroke:var(--glow); stroke-width:2.2; stroke-linecap:round; transform:rotate(-90deg); }
+  #dash .map .sl.off circle { stroke-dasharray:2 2; }
+  #dash .map .sl.on text { fill:#fff; }
+  #dash .map .today { fill:none; stroke:#5b9bff; stroke-width:1.6; stroke-dasharray:3 3; stroke-linejoin:round; pointer-events:none; }
+  #dash .map .tag { pointer-events:none; } #dash .map .tag rect { fill:var(--blue2); } #dash .map .tag text { fill:#fff; font-size:10px; font-weight:700; text-anchor:middle; }
+  #dash .map .home { fill:#e5397d; stroke:#fff; stroke-width:1.5; pointer-events:none; }
+  #dash .legend { display:flex; flex-wrap:wrap; gap:4px 16px; padding:8px 18px 16px; font-size:12px; color:#b9c4d2; }
+  #dash .legend i { display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  #dash .empty { padding:0 18px 18px; font-size:14px; line-height:1.6; color:#d5dce6; }
+  #dash .waf { display:grid; grid-template-columns:repeat(20,1fr); gap:3px; margin-bottom:12px; }
+  #dash .waf i { aspect-ratio:1; border-radius:3px; background:#e9ecf1; }
+  #dash .waf i.f { background:var(--new); }
+  #dash .waf i.h { background:linear-gradient(90deg,var(--new) var(--h),var(--newL) var(--h)); }
+  #dash .waf i.t { background:var(--newL); box-shadow:inset 0 0 0 1.5px var(--new); }
+  #dash .wl { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--sub); margin-bottom:12px; }
+  #dash .wl i { display:inline-block; width:11px; height:11px; border-radius:3px; vertical-align:-1px; margin-right:5px; }
+  #dash .wt { font-size:14px; line-height:1.75; margin:0; }
+  #dash .wt b { color:var(--newT); }
+  #dash .next { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  #dash .next .badge { flex:none; width:44px; height:44px; border-radius:50%; border:2px solid var(--new); display:grid; place-items:center; font-size:13px; font-weight:800; color:var(--newT); }
+  #dash .next p { font-size:14px; line-height:1.6; margin:0; } #dash .next p span { display:block; font-size:12px; color:var(--sub); }
+  #dash .areas { display:grid; gap:8px; }
+  #dash .area { display:flex; align-items:center; gap:12px; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:14px; padding:10px 12px; min-height:64px; }
+  #dash .area.rec { border-color:var(--blue2); box-shadow:inset 4px 0 0 var(--blue2); }
+  #dash .area .at { display:flex; flex-direction:column; gap:3px; min-width:0; flex:1; }
+  #dash .area .at b { font-size:14px; line-height:1.4; }
+  #dash .area .at span { font-size:12px; color:var(--sub); line-height:1.45; }
+  #dash .area .at em { font-style:normal; font-size:11px; color:var(--blue2); font-weight:700; }
+  #dash .ring { --p:0; width:46px; height:46px; flex:none; border-radius:50%; background:conic-gradient(var(--new) calc(var(--p)*1%),#e9ecf1 0); display:grid; place-items:center; }
+  #dash .ring span { width:34px; height:34px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #dash .ring span small { font-size:10px; font-weight:700; }
+  #dash .ring.done { background:var(--new); } #dash .ring.done span { background:var(--newL); color:var(--newT); font-size:11px; }
+  #dash .chev { margin-left:auto; color:#a6b0bd; flex:none; }
+  #dash .sub2 { font-size:12px; color:var(--sub); margin:16px 0 8px; }
+  #dash .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #dash .tile { border:1px solid #dfe4eb; border-radius:14px; min-height:72px; padding:10px 12px; text-align:left; color:var(--ink); background:#eef1f6; }
+  #dash .tile b { display:block; font-size:14px; margin-bottom:3px; }
+  #dash .tile span { font-size:12px; line-height:1.45; color:var(--sub); }
+  #dash .tile.rec { background:#eaf2ff; border:2px solid var(--blue2); padding:9px 11px; }
+  #dash .tile .tg { display:inline-block; font-size:10px; font-weight:700; background:var(--blue2); color:#fff; border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:2px; }
+  #dash .rule { margin-top:14px; font-size:12px; color:var(--sub); line-height:1.6; background:#f6f7f9; border-radius:12px; padding:10px 12px; }
+  #dash .rule b { color:var(--ink); }
+  #dash .stamps { display:grid; grid-template-columns:repeat(4,1fr); gap:14px 8px; }
+  #dash .st { text-align:center; font-size:11px; line-height:1.35; color:var(--ink); background:none; padding:0; border-radius:8px; word-break:auto-phrase; }
+  #dash .st i { display:grid; place-items:center; width:56px; height:56px; margin:0 auto 6px; border-radius:50%; border:2px solid var(--zk); background:#e8f5f2 center/cover; color:var(--zk); font-style:normal; font-size:14px; font-weight:800; overflow:hidden; }
+  #dash .st.mo i { border:2px dashed #c3cad4; background:#fff; color:var(--mute); }
+  #dash .st.mo { color:var(--mute); }
+  #dash .note2 { font-size:13px; color:var(--sub); line-height:1.6; margin:0; }
+  #dash .lrow { display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--line); align-items:center; width:100%; background:none; border-radius:0; text-align:left; }
+  #dash .lrow:first-child { border-top:0; padding-top:0; }
+  #dash .mini { width:64px; height:64px; flex:none; border-radius:12px; background:var(--fog); }
+  #dash .mini .o { stroke:#566a83; stroke-width:1.4; fill:none; stroke-linecap:round; }
+  #dash .mini .n { stroke:var(--glow); stroke-width:2.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  #dash .lrow .t { flex:1; min-width:0; }
+  #dash .lrow .t b { font-size:14px; display:block; }
+  #dash .lrow .t span { font-size:12px; color:var(--sub); display:block; line-height:1.5; }
+  #dash .lrow .t em { font-style:normal; font-size:12px; color:var(--newT); font-weight:700; }
+  #dash .ph { display:flex; gap:4px; margin-top:6px; }
+  #dash .ph img { width:30px; height:30px; border-radius:7px; object-fit:cover; }
+  #dash .ph small { font-size:11px; color:var(--sub); align-self:center; margin-left:2px; }
+  #dash .cta { position:fixed; left:0; right:0; bottom:0; padding:8px 16px calc(12px + env(safe-area-inset-bottom)); background:var(--bg2); box-shadow:0 -1px 0 var(--line); }
+  #dash .cta button { display:flex; width:100%; max-width:528px; margin:0 auto; min-height:60px; border-radius:16px; background:var(--blue2); color:#fff; box-shadow:0 6px 18px rgba(31,102,209,.3); flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:8px 14px; }
+  #dash .cta b { font-size:17px; }
+  #dash .cta span { font-size:12px; opacity:.92; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
@@ -169,6 +267,7 @@
 <canvas id="gl" aria-label="三崎の地図。歩いた道のまわりだけ色が戻ります"></canvas>
 
 <div id="top">
+  <button id="homeBtn" class="card ic" aria-label="ホームへ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button>
   <div id="opened" class="card" role="button" tabindex="0" aria-label="地図がひらいた割合（押すと説明）"><div><i id="lvDot" aria-hidden="true"></i>地図 ひらいた<b id="pct">0%</b></div><div class="bar"><i id="pctBar"></i></div></div>
   <button id="menuBtn" class="card ic" aria-label="メニュー"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button>
 </div>
@@ -259,6 +358,15 @@
   <button id="pvDel">この写真を消す</button>
 </div></div>
 
+<div id="dash" role="main" aria-label="ホーム"><div class="in">
+  <header><h1>三崎さんぽ</h1><button id="dMenu" class="ic" aria-label="メニュー"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg></button></header>
+  <section class="hero" id="dHero"></section>
+  <section id="dWaf"></section>
+  <section id="dArea"></section>
+  <section id="dZk"></section>
+  <section id="dLog"></section>
+  <div class="cta"><button id="dGo"><b>今日のコースを選ぶ</b><span id="dGoSub">コースを考えています…</span></button></div>
+</div></div>
 <div id="loading"><div>三崎の地図を読み込んでいます…</div><div id="loadMsg" style="font-size:13px;opacity:.75"></div></div>
 <div id="credit">地形・写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a> ／ 道・建物：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 
@@ -270,7 +378,7 @@ const $ = id => document.getElementById(id);
 const toast = (msg, ms = 2800) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms); };
 const fail = msg => { $("loadMsg").textContent = msg; };
 // 開いている間は後ろを読み上げ・操作の外に（inert）。閉じたら、開いたボタンへフォーカスを戻す
-let modalFrom = null; const BACK = ["gl", "top", "guide", "sheet", "camBtn", "recenter", "credit"];
+let modalFrom = null; const BACK = ["gl", "top", "guide", "sheet", "camBtn", "recenter", "credit", "dash"];
 const openModal = id => { modalFrom = document.activeElement; BACK.forEach(b => $(b) && ($(b).inert = true)); $(id).style.display = "flex"; $(id).querySelector("h2")?.focus(); };
 const closeModal = id => { $(id).style.display = "none"; if (![...document.querySelectorAll(".modal")].some(m => m.style.display === "flex")) { BACK.forEach(b => $(b) && ($(b).inert = false)); modalFrom?.focus?.(); modalFrom = null; } };
 
@@ -404,7 +512,7 @@ const STOPS = STOP_DEF.map(([id, name, key]) => { const p = (shops || []).find(q
 let stop = null; // いま選んでいる寄るところ
 // 時間：体の調子で 5〜30分 から選ぶ（2026-12-18 ハカセ依頼「歩きたくない・元気のない日も」）。tgt は実際に合わせる分（寄るところが遠いと延びる）
 // 小道：路地・歩道・小径を多めに、県道・国道を少なめに（2026-12-18 ハカセ依頼）
-let komichi = false; const KW = [0.4, 1, 3];
+let aimMiss = false, SEC_E = null; let komichi = false; const KW = [0.4, 1, 3];
 const MINS = [5, 10, 15, 20, 25, 30]; let goalMin = 20, tgt = 20, minNote = "";
 function loopOnce(ctx, th, th2, r1, r2, flip, direct) {
   let A = nearestNode(HX + r1 * Math.cos(th), HZ + r1 * Math.sin(th)), B = nearestNode(HX + r2 * Math.cos(th2), HZ + r2 * Math.sin(th2));
@@ -423,6 +531,10 @@ function loopOnce(ctx, th, th2, r1, r2, flip, direct) {
 function makeLoop(ctx, lo, hi) {
   let th = rnd() * Math.PI * 2, sgn = rnd() < .5 ? -1 : 1, r1 = (330 + rnd() * 200) * tgt / 20, r2 = (330 + rnd() * 200) * tgt / 20, th2 = th + sgn * (0.9 + rnd() * 0.8);
   const flip = rnd() < .5;
+  // エリアを選んだ時：2つの曲がり点を、その方角の中に置く
+  // （海の方角は点が岸に吸い寄せられるので、そのエリアの中の道から曲がり点を選ぶ）
+  if (aim != null && !stop) { const L = SEC_E[aim], rmax = 260 + 340 * tgt / 20, pickE = () => { for (let t = 0; t < 30; t++) { const k = L[Math.floor(rnd() * L.length)], [x, z] = eMid(k), r = Math.hypot(x - HX, z - HZ); if (r < rmax) return [Math.atan2(z - HZ, x - HX), r]; } return null; };
+    const a1 = L?.length && pickE(), a2 = L?.length && pickE(); if (a1 && a2) { [th, r1] = a1; [th2, r2] = a2; } }
   // 遠い寄るところ（行って帰るだけで約20分）は、行きと帰りで別の道を通る形も作る
   if (stop) { const rs = Math.hypot(stop.x - HX, stop.z - HZ); if (tgt < stop.dmin * 1.25 || rnd() < (rs > 380 ? 0.6 : 0.15)) { const c = loopOnce(ctx, 0, 0, 0, 0, false, true); return c && c.min >= lo && c.min <= hi ? c : null; } }
   // 寄るところがある時：もう1つの曲がり点は、寄るところの方角の左右に置く（行って戻るだけの形にしない）
@@ -465,6 +577,10 @@ async function makeChoices(avoidPrev) {
     if (cands.length >= 3 && (!stop || distinctCount(cands) >= 3)) break;
   }
   cands.sort((a, b) => b.score - a.score);
+  // エリアを選んだ時：いちばん遠い所がそのエリアに入る案を先に
+  aimMiss = false;
+  if (aim != null && !stop) { const far = c => { let fd = 0, fx = 0, fz = 0; let n = homeNode; for (const k of c.edges) { n = other(k, n); const d = Math.hypot(px(n) - HX, pz(n) - HZ); if (d > fd) { fd = d; fx = px(n); fz = pz(n); } } return secOf(fx, fz) === aim; };
+    const ok = cands.filter(far); aimMiss = !ok.length; if (ok.length) cands.splice(0, cands.length, ...ok, ...cands.filter(c => !ok.includes(c))); }
   const pick = [];
   // 重なりの少ない順に拾う（35%未満→50%→65%と、そろわない時だけゆるめる）
   for (const lim of [0.35, 0.5, 0.65]) for (const c of cands) { if (pick.length >= 3) break; if (pick.includes(c)) continue; const s = new Set(c.edges); if (pick.every(p => { let ov = 0; for (const k of p.edges) if (s.has(k)) ov += eLen[k]; return ov / p.L < lim; })) pick.push(c); }
@@ -660,6 +776,7 @@ controls.addEventListener("change", () => dirty = true);
 const clock = new THREE.Clock(); let lastDraw = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (dashOn) return; // ホームを見ている間は、地図を描かない
   // 歩いている間は電池と熱のために、こま数を約20に落とす
   if (mode === "walk" && now - lastDraw < 48 && !dirty) return;
   const dt = Math.min(clock.getDelta(), .1); common.uT.value += dt; lastDraw = now; dirty = false;
@@ -713,7 +830,7 @@ function renderStops() {
   $("mins").querySelectorAll("button").forEach(b => b.onclick = () => { if (busy) return; const m = +b.dataset.m; if (m === goalMin) return; goalMin = m; renderStops(); newChoices().then(() => setSheet("s")); });
   $("stops").innerHTML = `<button id="komichiBtn" class="tog" aria-pressed="${komichi}">${komichi ? "✓ " : ""}小道多め</button>` + [{ id: "", name: "寄り道なし" }, ...STOPS].map(q => `<button data-s="${q.id}" aria-pressed="${(stop?.id || "") === q.id}">${q.name}</button>`).join("");
   $("komichiBtn").onclick = () => { if (busy) return; komichi = !komichi; renderStops(); newChoices().then(() => setSheet("s")); };
-  $("stops").querySelectorAll("button[data-s]").forEach(b => b.onclick = () => { if (busy) return; const n = STOPS.find(q => q.id === b.dataset.s) || null; if (n === stop) return; stop = n; renderStops(); newChoices().then(() => setSheet("s")); });
+  $("stops").querySelectorAll("button[data-s]").forEach(b => b.onclick = () => { if (busy) return; const n = STOPS.find(q => q.id === b.dataset.s) || null; if (n === stop) return; stop = n; if (n) aim = null; renderStops(); newChoices().then(() => setSheet("s")); });
 }
 function renderChoices() {
   const names = ["A", "B", "C"], pcts = choices.map(c => Math.round(c.newM / c.L * 100));
@@ -723,7 +840,7 @@ function renderChoices() {
     <div class="meta">${(c.L / 1000).toFixed(1)}km・のぼり${c.climb}m${c.steps ? `・階段${c.steps}か所` : ""}</div></div>
     <div class="r"><div class="min">約${c.min}分</div>${komichi ? `<div class="sm2">小道${Math.round(c.small / c.L * 100)}%</div>` : ""}${same ? "" : `<div class="new"><span class="lg">新しい道 </span><span class="sm">・新</span><b>${pcts[i]}</b>%</div>`}</div></button>`).join("");
   $("choices").querySelectorAll(".choice").forEach((b, i) => b.setAttribute("aria-label", `${names[i]} ${choices[i].dir}へ ${choices[i].mark} 約${choices[i].min}分`));
-  $("planTitle").textContent = (stop ? `${stop.name}に寄る` : "今日のさんぽ") + `・${tgt}分`;
+  $("planTitle").textContent = (stop ? `${stop.name}に寄る` : aim != null ? `${DIRS[aim]}へ行く` : "今日のさんぽ") + `・${tgt}分`;
   const cc = choices[cur]; if (cc) { $("sumLm").textContent = stop ? `${stop.name}に寄る・${cc.mark}` : cc.mark; $("sumMeta").textContent = `${names[cur]}・${(cc.L / 1000).toFixed(1)}km・のぼり${cc.climb}m${cc.steps ? `・階段${cc.steps}か所` : ""}${komichi ? `・小道${Math.round(cc.small / cc.L * 100)}%` : ""}`; }
   $("choices").querySelectorAll(".choice").forEach(b => b.onclick = () => { cur = +b.dataset.i; renderChoices(); showChoice(); });
   const tips = [];
@@ -731,6 +848,7 @@ function renderChoices() {
   if (same) tips.push(Math.min(...pcts) >= 95 ? "どれもはじめての道です。行き先で選んでください。" : "新しい道はどれも同じくらいです。行き先で選んでください。");
   if (isNight()) tips.push("夜なので、階段の少ない道にしています。");
   if (stop) tips.length = 0; // 寄るところを選んだ時は説明を出さず、地図を広く
+  if (aim != null && aimMiss && !stop) tips.splice(0, tips.length, `${DIRS[aim]}は海や坂が多く、${tgt}分では輪にできる道がありませんでした。時間を長くすると届くかもしれません。`);
   if (minNote) tips.splice(0, tips.length, minNote);
   $("planHint").textContent = tips.join(""); $("planHint").style.display = tips.length ? "" : "none";
 }
@@ -741,7 +859,7 @@ async function newChoices(avoidPrev) {
   choices = await makeChoices(avoidPrev); cur = 0;
   busy = false; $("startBtn").disabled = $("rerollBtn").disabled = false;
   if (!choices.length) { toast("コースが作れませんでした\n読み込み直してください"); return; }
-  renderChoices(); showChoice();
+  renderChoices(); showChoice(); if (dashOn) renderDash();
 }
 function fromEdges(edges) { return describe({ edges, ...measure(edges) }); }
 $("rerollBtn").onclick = () => { const prev = choices; S.skipped.push(...prev.map(c => c.edges)); S.skipped = S.skipped.slice(-9); newChoices(prev); };
@@ -789,6 +907,7 @@ function saveActive() {
   save();
 }
 function startWalk(useSim, resume) {
+  if (dashOn) goMap(); // メニューの「早送りで試す」はホームからも押せる
   const c = choices[cur]; if (!c) return;
   if (!useSim && !("geolocation" in navigator)) { toast("この端末では場所が取れません"); return; }
   mode = "walk"; document.body.classList.add("walking"); walkStop = stop && c.edges.some(k => E[2 * k] === stop.node || E[2 * k + 1] === stop.node) ? { ...stop, reached: false } : null;
@@ -1168,7 +1287,168 @@ $("pvDel").onclick = async () => {
     const hit = ray.intersectObjects(phGroup.children, false)[0]; if (hit) openPhotos(hit.object.userData.cl.items);
   });
 }
-loadPhotos();
+loadPhotos().then(() => dashOn && renderDash());
+
+// ---------- ホーム（ダッシュボード）2026-12-19 ハカセ依頼／見本B（/tougi：ゲームUI・情報デザイン・モバイル・本人役） ----------
+// 地図の上にかぶせる（3Dは読み直さない）。戻るのは左上の家のボタンと、iPhone の戻るスワイプ
+// 途切れたら0に戻る数・ノルマ・期限・催促は入れない（記憶：続ける工夫の決まり）
+const DIRS = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"];
+const secOf = (x, z) => ((Math.round(Math.atan2(z - HZ, x - HX) / (Math.PI / 4)) % 8) + 8) % 8;
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+// ずかん：家から1kmの名所とお店（コンビニなどのチェーンは入れない）。名前は短く（「中華料理 ポパイ」→「ポパイ」）
+const ZGEN = new Set(["三崎", "中華料理", "喫茶", "居酒屋", "食堂", "金目鯛専門店", "おさかな工房", "まぐろ料理", "寿司", "朝めし", "本店", "三崎本店", "COFFEE", "BEANS", "ごはんとおさけ", "1号店", "食道楽", "たべごとや", "鮨", "サカナと酒菜", "三崎鮪と旬の魚", "漁師のいえ", "ミサキ", "cafe"]);
+const zShort = n => { const t = n.replace(/（.*?）|\(.*?\)/g, "").split(/\s+/).filter(x => x && !ZGEN.has(x)); return t[0] || n.replace(/（.*?）/g, ""); };
+const ZK = []; { const seen = new Set();
+  for (const m of [...(places || []).map(p => ({ ...p, cat: "spot" })), ...(shops || [])]) {
+    const r = Math.hypot(m.x - HX, m.z - HZ); if (r >= 1000 || /ファミリーマート|セブン|ローソン|ミニストップ/.test(m.name)) continue;
+    const s = zShort(m.name); if (seen.has(s)) continue; seen.add(s); ZK.push({ name: m.name, s, x: m.x, z: m.z, r, cat: m.cat || "spot", sec: secOf(m.x, m.z) }); } }
+// エリア：家から150〜1000mを8つの方角に分ける（家のすぐそばは、いつも通るのでどこにも入れない）
+const secK = new Int8Array(NE).fill(-1), SEC_T = new Float64Array(8);
+for (const k of NEAR) { const [x, z] = eMid(k); if (Math.hypot(x - HX, z - HZ) >= 150) { const s = secOf(x, z); secK[k] = s; SEC_T[s] += eLen[k]; } }
+SEC_E = DIRS.map(() => []); for (const k of NEAR) if (secK[k] >= 0) SEC_E[secK[k]].push(k);
+const secWalked = () => { const r = new Float64Array(8); for (const k of NEAR) if (walked[k] && secK[k] >= 0) r[secK[k]] += eLen[k]; return r; };
+const AREA_NAME = DIRS.map((d, i) => { const c = ZK.filter(m => m.sec === i && m.r >= 150).sort((a, b) => (a.cat === "spot" ? 0 : 1) - (b.cat === "spot" ? 0 : 1) || a.r - b.r)[0]; return c ? `${d}・${c.s}のあたり` : `${d}のエリア`; });
+const zFound = m => edgesNear(m.x, m.z, 30).some(([k]) => walked[k]);
+// 見つけた日を残す（さんぽ帳の「ずかん＋N」に使う）。はじめての時は、歩いた記録から見つけた日を探す
+function syncZukan() {
+  if (sim) return; const first = !S.zukan; if (first) S.zukan = {}; let add = 0;
+  for (const m of ZK) if (!S.zukan[m.s] && zFound(m)) {
+    let d = today(); if (first) for (const t of S.tracks) if (t.pts.some(p => Math.hypot(p[0] - m.x, p[1] - m.z) < 35)) { d = t.date; break; }
+    S.zukan[m.s] = d; add++;
+  }
+  if (add || first) save();
+}
+const DS = 0.15, dX = x => (150 + (x - HX) * DS).toFixed(1), dY = z => (150 + (z - HZ) * DS).toFixed(1);
+const edgePath = list => { let s = ""; for (const k of list) { const a = E[2 * k], b = E[2 * k + 1]; s += `M${dX(px(a))} ${dY(pz(a))}L${dX(px(b))} ${dY(pz(b))}`; } return s; };
+let dashAll = null, dashOn = false, aim = null, pushed = false, zkAll = false, logAll = false;
+const CHEV = `<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+const ZICON = { "食べる": '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/>', "買う": '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>', spot: '<path d="M3 6h18M5 10h14M7 6v14M17 6v14"/>' };
+const zIcon = c => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ZICON[c] || ZICON.spot}</svg>`;
+const wk = "日月火水木金土", dLabel = ds => { const d = new Date(ds + "T12:00:00"); return `${d.getMonth() + 1}月${d.getDate()}日（${wk[d.getDay()]}）`; };
+function renderDash() {
+  syncZukan();
+  const o = openedMeters(), p = o / nearTotal * 100, pS = p < 10 ? (Math.floor(p * 10) / 10).toFixed(1) : String(Math.floor(p)); // 切り捨て（3%に届く前に「3.0%」と見せない）
+  const sw = secWalked(), vis = [...sw].map((m, i) => m > 20 ? i : -1).filter(i => i >= 0), visSet = new Set(vis);
+  const c = choices[cur], recS = c ? DIRS.indexOf(c.dir) : -1, cP = c ? c.newM / nearTotal * 100 : 0;
+  const empty = !S.walks.length && o < 1;
+  // 1. 光る道の地図
+  dashAll ??= edgePath(NEAR);
+  const wl = []; for (const k of NEAR) if (walked[k]) wl.push(k); const rev = edgePath(wl);
+  const q = (a, r) => [150 + Math.cos(a) * r, 150 + Math.sin(a) * r];
+  let fog = "", secs = "", lab = "";
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i * 45 - 22.5) * Math.PI / 180, a1 = (i * 45 + 22.5) * Math.PI / 180, [x0, y0] = q(a0, 150), [x1, y1] = q(a1, 150), w = `M150 150L${x0.toFixed(1)} ${y0.toFixed(1)}A150 150 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z`;
+    if (!visSet.has(i)) fog += `<path class="fogw" d="${w}"/>`;
+    const f = sw[i] / SEC_T[i];
+    secs += `<path class="sec" d="${w}" data-a="${i}" tabindex="0" role="button" aria-label="${DIRS[i]}のエリアへ行くコースを出す${visSet.has(i) ? `。${Math.round(f * 100)}パーセント` : "。まだ"}"/>`;
+    const [lx, ly] = q(i * Math.PI / 4, 128), C = 2 * Math.PI * 12;
+    lab += `<g class="sl ${visSet.has(i) ? "on" : "off"}" transform="translate(${lx.toFixed(0)} ${ly.toFixed(0)})"><circle r="12"/>${visSet.has(i) ? `<circle class="pr" r="12" stroke-dasharray="${(C * Math.max(.06, f)).toFixed(1)} ${C.toFixed(1)}"/>` : ""}<text dy="${DIRS[i].length > 1 ? 3.5 : 4}"${DIRS[i].length > 1 ? ' class="s2"' : ""}>${DIRS[i]}</text></g>`;
+  }
+  let today_ = "", tag = "";
+  if (c) {
+    today_ = `<path class="today" d="M${c.pts.map(([x, z]) => `${dX(x)} ${dY(z)}`).join("L")}"/>`;
+    let far = 0, fx = HX, fz = HZ; for (const [x, z] of c.pts) { const d = Math.hypot(x - HX, z - HZ); if (d > far) { far = d; fx = x; fz = z; } }
+    const a = Math.atan2(fz - HZ, fx - HX), r = Math.min(104, far * DS + 16), [tx, ty] = q(a, r);
+    tag = `<g class="tag" transform="translate(${Math.min(268, Math.max(32, tx)).toFixed(0)} ${ty.toFixed(0)})"><rect x="-26" y="-9" width="52" height="18" rx="9"/><text dy="3.5">今日はここ</text></g>`;
+  }
+  $("dHero").setAttribute("aria-label", `家から1kmの道、${pS}パーセントひらきました。ひらいた道${(o / 1000).toFixed(1)}キロ、まだの道${((nearTotal - o) / 1000).toFixed(1)}キロ`);
+  $("dHero").innerHTML = `<div class="top" aria-hidden="true"><div><div class="k">家から1kmの道</div><div class="big">${pS}<small>%</small></div><div class="k">ひらきました</div></div>
+    <div class="km num">ひらいた道 <b>${(o / 1000).toFixed(1)}km</b><br><span>まだの道 ${((nearTotal - o) / 1000).toFixed(1)}km</span></div></div>
+    <svg class="map" viewBox="0 0 300 300"><defs><clipPath id="dClip"><circle cx="150" cy="150" r="150"/></clipPath></defs>
+    <g clip-path="url(#dClip)" aria-hidden="true"><path class="all" d="${dashAll}"/>${fog}<path class="halo" d="${rev}"/><path class="rev" d="${rev}"/>${today_}</g>
+    <g clip-path="url(#dClip)">${secs}</g><circle cx="150" cy="150" r="149" fill="none" stroke="rgba(255,255,255,.18)" aria-hidden="true"/><g aria-hidden="true">${lab}${tag}</g><circle class="home" cx="150" cy="150" r="5"/></svg>
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--glow)"></i>ひらいた道</span><span><i style="background:#6b7d94"></i>まだの道</span><span><i style="background:#5b9bff"></i>今日のおすすめ</span></div>
+    ${empty ? `<p class="empty">歩いた道が、ここでオレンジに光ります。<span class="nb">方角を押すと、そっちへ行くコースが出ます</span></p>` : ""}`;
+  $("dHero").querySelectorAll(".sec").forEach(el => { el.onclick = () => goArea(+el.dataset.a); el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goArea(+el.dataset.a); } }; });
+  ["dWaf", "dArea", "dZk", "dLog"].forEach(id => $(id).style.display = empty ? "none" : "");
+  // CTA
+  $("dGoSub").textContent = c ? `おすすめ：${c.dir}へ・${recS >= 0 && !visSet.has(recS) ? "はじめてのエリア" : c.mark}・＋${cP.toFixed(1)}%ひらく` : "コースを考えています…";
+  $("dGo").setAttribute("aria-label", `今日のコースを選ぶ。${$("dGoSub").textContent}`);
+  if (empty) return;
+  // 2. 「◯%って、どれくらい？」100マス
+  const fi = Math.floor(p), fr = p - fi, end = p + cP; let cells = "";
+  for (let k = 0; k < 100; k++) cells += k < fi ? '<i class="f"></i>' : k === fi && fr > 0.02 ? `<i class="h" style="--h:${(fr * 100).toFixed(0)}%"></i>` : k < end ? '<i class="t"></i>' : "<i></i>";
+  const step = p < 10 ? 1 : 5, goal = Math.min(100, (Math.floor(p / step) + 1) * step), toGoal = goal / 100 * nearTotal - o;
+  $("dWaf").innerHTML = `<h2>${pS}%って、どれくらい？</h2><div class="waf" aria-hidden="true">${cells}</div>
+    <div class="wl" aria-hidden="true"><span><i style="background:var(--new)"></i>ひらいた</span>${c ? `<span><i style="background:var(--newL);box-shadow:inset 0 0 0 1.5px var(--new)"></i>今日のおすすめで増える分</span>` : ""}</div>
+    <p class="wt">家から1kmの中には、<span class="nb">道が全部で<b class="num">${(nearTotal / 1000).toFixed(1)}km</b>あります。</span><span class="nb">マス1つが${Math.round(nearTotal / 100)}m。</span>${p >= 100 ? "" : `<span class="nb">いまは${fi + 1}マス目${fr > 0.02 ? "の途中" : ""}です。</span>`}</p>
+    ${p >= 100 ? "" : `<div class="next"><div class="badge num">${goal}%</div><p>次の節目まで、あと<b class="num">${fmtM(toGoal)}</b><span>${c ? (c.newM >= toGoal ? "今日のおすすめを歩くと届きます" : `今日のおすすめで、新しい道が${fmtM(c.newM)}ひらきます`) : ""}</span></p></div>`}`;
+  // 3. 8つのエリア
+  let cards = "", tiles = "";
+  for (const i of vis.slice().sort((a, b) => sw[b] / SEC_T[b] - sw[a] / SEC_T[a])) {
+    const f = Math.min(1, sw[i] / SEC_T[i]), done = f > 0.995, left = (SEC_T[i] - sw[i]) / 1000, nm = ZK.filter(m => m.sec === i && m.r >= 150);
+    const info = done ? "全部歩きました・バッジ" : f >= 0.5 && nm.length ? `あと${left.toFixed(1)}km・<span class="nb">名所：${nm.slice(0, 3).map(m => esc(m.s)).join("・") || "なし"}</span>` : nm.length ? `あと${left.toFixed(1)}km・<span class="nb">50%で名所の名前がわかる</span>` : `あと${left.toFixed(1)}km`;
+    cards += `<button class="area${i === recS ? " rec" : ""}" data-a="${i}" aria-label="${AREA_NAME[i]}、${Math.round(f * 100)}パーセント。押すとこのエリアへ行くコース"><div class="ring${done ? " done" : ""}" style="--p:${(f * 100).toFixed(1)}" aria-hidden="true"><span>${done ? "済" : `${Math.round(f * 100)}<small>%</small>`}</span></div><div class="at"><b>${esc(AREA_NAME[i])}</b><span>${info}</span>${i === recS ? "<em>今日のおすすめ</em>" : ""}</div>${CHEV}</button>`;
+  }
+  for (const i of [...Array(8).keys()].filter(i => !visSet.has(i)).sort((a, b) => (a !== recS) - (b !== recS) || SEC_T[a] - SEC_T[b])) {
+    const n = ZK.filter(m => m.sec === i && m.r >= 150).length;
+    tiles += `<button class="tile${i === recS ? " rec" : ""}" data-a="${i}"><b>${DIRS[i]}${i === recS ? '<span class="tg">今日のおすすめ</span>' : ""}</b><span>${n ? `名所${n}か所が眠っている` : '<span class="nb">名所はまだ</span><span class="nb">見つかっていない</span>'}<br>道${(SEC_T[i] / 1000).toFixed(1)}km</span></button>`;
+  }
+  $("dArea").innerHTML = `<h2>8つのエリア<small class="num">${vis.length ? `${vis.length}つに足をふみ入れた` : "まだ、どこにも"}</small></h2>
+    ${cards ? `<div class="areas">${cards}</div>` : ""}${tiles ? `${cards ? '<div class="sub2">まだ足をふみ入れていないエリア（道が短い順）</div>' : ""}<div class="tiles">${tiles}</div>` : ""}
+    <div class="rule">エリアに<b>一歩入ると</b>、<span class="nb">エリアの名前がわかります。</span><span class="nb"><b>半分</b>歩くと</span><span class="nb">眠っている名所の名前が、</span><span class="nb"><b>全部</b>歩くと</span><span class="nb">エリアのバッジがもらえます。</span></div>`;
+  $("dArea").querySelectorAll("[data-a]").forEach(b => b.onclick = () => goArea(+b.dataset.a));
+  // 全部歩いたエリア：一度だけお祝い
+  S.hint.badge ??= []; for (const i of vis) if (sw[i] / SEC_T[i] > 0.995 && !S.hint.badge.includes(i)) { S.hint.badge.push(i); save(); toast(`${DIRS[i]}のエリアを全部歩きました！\nバッジをもらいました`, 4500); }
+  // 4. 三崎ずかん（見つけた順。近くで撮った写真があれば、その写真を丸に入れる）
+  const found = ZK.filter(m => S.zukan?.[m.s]).sort((a, b) => S.zukan[a.s] < S.zukan[b.s] ? -1 : S.zukan[a.s] > S.zukan[b.s] ? 1 : a.r - b.r);
+  const showN = zkAll ? found.length : Math.min(found.length, found.length > 8 ? 7 : 8), photoAt = m => PH.filter(q => q.kind !== "video" && Math.hypot(q.x - m.x, q.z - m.z) < 40).pop();
+  let st = found.slice(0, showN).map((m, j) => { const ph = photoAt(m); return `<button class="st" data-z="${ZK.indexOf(m)}" aria-label="${esc(m.s)}。押すと地図でこの場所を見る"><i aria-hidden="true"${ph ? ` style="background-image:url(${ph.thumb})"` : ""}>${ph ? "" : zIcon(m.cat)}</i>${esc(m.s)}</button>`; }).join("");
+  if (found.length > showN) st += `<button class="st mo" id="dZkMore"><i aria-hidden="true">＋${found.length - showN}</i>ほか${found.length - showN}件</button>`;
+  $("dZk").innerHTML = `<h2>三崎ずかん<button class="more num" id="dZkAll">${found.length} / ${ZK.length}${found.length > 8 ? (zkAll ? "　たたむ" : "　すべて見る ›") : ""}</button></h2>
+    ${found.length ? `<div class="stamps">${st}</div>` : `<p class="note2">通ったお店や名所が、ここに集まります。</p>`}`;
+  $("dZk").querySelectorAll("[data-z]").forEach(b => b.onclick = () => goPlace(ZK[+b.dataset.z]));
+  const tz = () => { zkAll = !zkAll; renderDash(); }; $("dZkAll").onclick = found.length > 8 ? tz : null; if ($("dZkMore")) $("dZkMore").onclick = tz;
+  // 5. さんぽ帳（新しい日から）
+  const ws = S.walks.map((w, j) => ({ w, j })).reverse(), shown = logAll ? ws : ws.slice(0, 3), lastOfDay = new Set();
+  { const seen = new Set(); for (const { w, j } of ws) if (!seen.has(w.date)) { seen.add(w.date); lastOfDay.add(j); } }
+  const zkOn = d => Object.values(S.zukan || {}).filter(v => v === d).length;
+  $("dLog").innerHTML = `<h2>さんぽ帳${ws.length > 3 ? `<button class="more" id="dLogAll">${logAll ? "たたむ" : "すべて見る ›"}</button>` : ""}</h2>` + shown.map(({ w, j }) => {
+    const end = Date.parse(w.at) || 0, tr = trackOf(w), st0 = tr ? tr.start : end - (w.min || 0) * 60e3, phs = PH.filter(q => q.at >= st0 - 60e3 && q.at <= end + 60e3);
+    const zn = lastOfDay.has(j) ? zkOn(w.date) : 0, np = (w.newM || 0) / nearTotal * 100;
+    return `<button class="lrow" data-w="${j}" aria-label="${dLabel(w.date)}の散歩。押すと地図でこの日の道を見る">${miniMap(tr)}<div class="t"><b>${dLabel(w.date)}</b><span class="num">${Math.max(1, w.min || 0)}分・${fmtM(walkDist(w))}・新しい道${fmtM(w.newM || 0)}</span>${np >= 0.05 || zn ? `<em>${np >= 0.05 ? `＋${np.toFixed(1)}%` : ""}${np >= 0.05 && zn ? "・" : ""}${zn ? `ずかん＋${zn}` : ""}</em>` : ""}${phs.length ? `<div class="ph">${phs.slice(0, 4).map(q => `<img src="${q.thumb}" alt="">`).join("")}${phs.length > 4 ? `<small>ほか${phs.length - 4}</small>` : ""}</div>` : ""}</div>${CHEV}</button>`;
+  }).join("");
+  $("dLog").querySelectorAll("[data-w]").forEach(b => b.onclick = () => goDay(S.walks[+b.dataset.w]));
+  if ($("dLogAll")) $("dLogAll").onclick = () => { logAll = !logAll; renderDash(); };
+}
+// 歩いた記録（場所の列）と、散歩の記録を結ぶ：同じ日で、おわった時刻より前に始まった一番近いもの
+function trackOf(w) { const end = Date.parse(w.at) || 0; let best = null; for (const t of S.tracks) if (t.date === w.date && t.start <= end && (!best || t.start > best.start) && t.pts?.length > 1) best = t; return best; }
+function miniMap(tr) {
+  if (!tr) return `<svg class="mini" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="3" fill="#e5397d" stroke="#fff"/></svg>`;
+  let x0 = HX, x1 = HX, z0 = HZ, z1 = HZ; for (const [x, z] of tr.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = 64 / (Math.max(x1 - x0, z1 - z0) * 1.2 + 40), X = x => (32 + (x - cx) * k).toFixed(1), Z = z => (32 + (z - cz) * k).toFixed(1);
+  let ctx = ""; for (const e of NEAR) if (walked[e]) { const a = E[2 * e], b = E[2 * e + 1]; if (Math.abs(px(a) - cx) * k < 34 && Math.abs(pz(a) - cz) * k < 34) ctx += `M${X(px(a))} ${Z(pz(a))}L${X(px(b))} ${Z(pz(b))}`; }
+  return `<svg class="mini" viewBox="0 0 64 64" aria-hidden="true"><path class="o" d="${ctx}"/><path class="n" d="M${tr.pts.map(([x, z]) => `${X(x)} ${Z(z)}`).join("L")}"/><circle cx="${X(HX)}" cy="${Z(HZ)}" r="2.6" fill="#e5397d" stroke="#fff" stroke-width="1"/></svg>`;
+}
+function goMap() {
+  if (!dashOn) return; dashOn = false; document.body.classList.remove("home"); $("dash").style.display = "none";
+  if (!pushed) { history.pushState({ sanpo: "map" }, ""); pushed = true; } resize(); dirty = true;
+}
+function goHome() {
+  if (mode !== "plan" || dashOn) return; dashOn = true; pushed = false; renderDash();
+  document.body.classList.add("home"); $("dash").style.display = "block";
+}
+addEventListener("popstate", () => { if (!dashOn && mode === "plan") { pushed = false; [...document.querySelectorAll(".modal")].forEach(m => m.style.display === "flex" && closeModal(m.id)); goHome(); } });
+$("homeBtn").onclick = () => pushed ? history.back() : goHome();
+$("opened").onclick = $("homeBtn").onclick; $("opened").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("homeBtn").onclick(); } };
+$("opened").setAttribute("aria-label", "地図がひらいた割合（押すとホーム）");
+$("dMenu").onclick = () => openModal("menu");
+$("dGo").onclick = () => { goMap(); if (aim != null) { aim = null; newChoices().then(() => setSheet("s")); } else if (choices.length) showChoice(); };
+// エリアを押す → そのエリアへ行くコースの3案
+function goArea(i) { aim = i; stop = null; renderStops(); goMap(); setSheet("l"); newChoices(); }
+// さんぽ帳の日を押す → その日に歩いた道を地図に
+function goDay(w) {
+  const tr = w && trackOf(w); goMap();
+  if (!tr) { toast("この日の歩いた道の記録はありません"); return; }
+  userMoved = true; const pts = tr.pts.map(p => [p[0], p[1]]); setCourse(pts); cUni.uProg.value = 0; setSheet("s");
+  requestAnimationFrame(() => requestAnimationFrame(() => frameCourse({ pts }))); toast(`${dLabel(w.date)}に歩いた道です\nコースを押すと、今日の案に戻ります`, 4000);
+}
+// ずかんを押す → その場所を地図で
+function goPlace(m) {
+  userMoved = true; goMap(); setSheet("s");
+  requestAnimationFrame(() => requestAnimationFrame(() => { const y = groundAt(m.x, m.z), d = 320; camGoal = { t: new THREE.Vector3(m.x, y, m.z), p: new THREE.Vector3(m.x, y + d * .82, m.z + d * .55) }; }));
+  toast(m.name.replace(/（.*?）/g, ""), 3000);
+}
 
 // ---------- はじめに ----------
 S.hint.opens = (S.hint.opens || 0) + 1;
@@ -1177,6 +1457,7 @@ $("loading").style.display = "none";
 requestAnimationFrame(frame);
 renderStops(); applyLevel(); setSheet("s"); resize();
 const act = S.active;
+if (!(act && act.date === today() && Date.now() - act.at < 3 * 3600e3)) goHome(); // 歩いている途中なら地図から、それ以外はホームから
 if (S.plan && S.plan.date === today() && S.plan.list?.length === 3) {
   stop = STOPS.find(q => q.id === S.plan.stop) || null; goalMin = tgt = S.plan.mins || 20; komichi = !!S.plan.komichi; renderStops();
   choices = dedupeMarks(S.plan.list.map(fromEdges)); cur = S.plan.cur || 0; renderChoices(); showChoice();
@@ -1191,8 +1472,8 @@ if (act && act.date === today() && Date.now() - act.at < 3 * 3600e3) {
   $("resumeNew").onclick = () => { S.active = null; save(); location.reload(); };
   $("startBtn").onclick = () => { $("startBtn").textContent = "歩きはじめる"; $("planTitle").textContent = "今日のさんぽ"; $("startBtn").onclick = () => { if (!S.hint.intro) { openModal("intro"); return; } startWalk(false); }; startWalk(false, act); };
 } else if (act) { S.active = null; }
-save();
-window.__walk = { choices: () => choices, S: () => S, photos: () => PH, openPhotos, stats: () => ({ NE, nearTotal, opened: openedMeters(), homeNode, pace: pace() }) };
+save(); if (dashOn) renderDash();
+window.__walk = { dash: () => ({ on: dashOn, ZK, SEC_T: [...SEC_T], AREA_NAME }), goHome, goArea,  choices: () => choices, S: () => S, photos: () => PH, openPhotos, stats: () => ({ NE, nearTotal, opened: openedMeters(), homeNode, pace: pace() }) };
 </script>
 </body>
 </html>
